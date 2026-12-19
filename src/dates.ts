@@ -60,14 +60,19 @@ export function dayNumber(key: string): number {
   return fromKey(key).getDate();
 }
 
+/** Gün işaretli mi? Miktar girilmeden işaretlenen günün değeri 0'dır. */
+export function isDone(done: Record<string, number>, day: string): boolean {
+  return day in done;
+}
+
 /**
  * Kesintisiz yapılan gün sayısı. Bugün henüz işaretlenmediyse seri bozulmuş
  * sayılmaz; dünden geriye doğru sayılır.
  */
 export function getStreak(done: Record<string, number>, today: string): number {
-  let day = done[today] ? today : addDays(today, -1);
+  let day = isDone(done, today) ? today : addDays(today, -1);
   let streak = 0;
-  while (done[day]) {
+  while (isDone(done, day)) {
     streak += 1;
     day = addDays(day, -1);
   }
@@ -75,12 +80,13 @@ export function getStreak(done: Record<string, number>, today: string): number {
 }
 
 /** Haftanın ilk günü (Pazartesi). */
-function weekStart(key: string): string {
+export function weekStart(key: string): string {
   return addDays(key, -((fromKey(key).getDay() + 6) % 7));
 }
 
 function countWeek(done: Record<string, number>, monday: string): number {
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((day) => done[day]).length;
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((day) => isDone(done, day))
+    .length;
 }
 
 /** İçinde bulunulan haftada (Pazartesi-Pazar) yapılan gün sayısı. */

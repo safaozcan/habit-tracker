@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { toKey } from './dates';
-import { isSkipAmountPreset } from './presets';
+import { getPresetTemplate, isSkipAmountPreset } from './presets';
+import type { Details, TemplateId } from './templates';
 
 export type Habit = {
   id: string;
@@ -12,6 +13,8 @@ export type Habit = {
   unit: string;
   /** Miktar sorulmadan tek dokunuşla işaretlenir; yapılan güne 1 yazılır. */
   skipAmount: boolean;
+  /** Gün için girilebilecek detayların türü */
+  template: TemplateId;
   /** Haftada hedeflenen gün sayısı (1-7) */
   weeklyTarget: number;
   /** Eklendiği gün */
@@ -20,26 +23,34 @@ export type Habit = {
   deletedOn?: string;
   /** Silinen alışkanlık özetlerde de gizlensin mi? */
   hidden?: boolean;
-  /** Yapılan günler ve girilen miktar: { "2026-01-31": 30 } */
+  /** Yapılan günler ve toplam miktar: { "2026-01-31": 30 }. Miktar girilmediyse 0. */
   done: Record<string, number>;
+  /** Detay girilen günler. Yalnızca tek miktar girilenler burada değil, `done` içindedir. */
+  details?: Record<string, Details>;
 };
 
 export type HabitDraft = Pick<
   Habit,
-  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'weeklyTarget'
+  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'template' | 'weeklyTarget'
 >;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 const HABITS_KEY = 'habits.v1';
+/** Detay türleri gelmeden önceki verinin bir defalık yedeği */
+const BACKUP_KEY = 'habits.v1.backup';
 const THEME_KEY = 'theme.v1';
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
-type StoredHabit = Omit<Habit, 'unit' | 'skipAmount' | 'weeklyTarget' | 'createdOn' | 'done'> & {
+type StoredHabit = Omit<
+  Habit,
+  'unit' | 'skipAmount' | 'template' | 'weeklyTarget' | 'createdOn' | 'done'
+> & {
   unit?: string;
   skipAmount?: boolean;
   /** skipAmount'un eski adı; yalnızca bırakma alışkanlıklarında true idi. */
   quit?: boolean;
+  template?: TemplateId;
   weeklyTarget?: number;
   createdOn?: string;
   done: Record<string, number | true>;
@@ -56,6 +67,7 @@ function upgrade({ quit, ...habit }: StoredHabit): Habit {
     ...habit,
     unit,
     skipAmount: habit.skipAmount ?? (quit || (unit === 'kez' && isSkipAmountPreset(habit.name))),
+    template: habit.template ?? getPresetTemplate(habit.name, unit),
     weeklyTarget: habit.weeklyTarget ?? 7,
     createdOn: habit.createdOn ?? toKey(new Date(createdAt)),
     done,
@@ -64,7 +76,12 @@ function upgrade({ quit, ...habit }: StoredHabit): Habit {
 
 export async function loadHabits(): Promise<Habit[]> {
   const raw = await AsyncStorage.getItem(HABITS_KEY);
-  return raw ? (JSON.parse(raw) as StoredHabit[]).map(upgrade) : [];
+  if (!raw) return [];
+  const stored = JSON.parse(raw) as StoredHabit[];
+  if (stored.some((habit) => !habit.template) && !(await AsyncStorage.getItem(BACKUP_KEY))) {
+    await AsyncStorage.setItem(BACKUP_KEY, raw);
+  }
+  return stored.map(upgrade);
 }
 
 // Yazmalar sıraya alınır; böylece hızlı dokunuşlarda son durum kalıcı olur.

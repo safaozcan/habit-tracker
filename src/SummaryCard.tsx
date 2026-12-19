@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
@@ -16,18 +17,33 @@ type Props = {
   /** Verilirse aylara göre dağılım da gösterilir. */
   year?: number;
   onSelectMonth: (month: number) => void;
+  onHistory: () => void;
   onHide: () => void;
 };
 
-export function SummaryCard({ habit, stats, today, theme, year, onSelectMonth, onHide }: Props) {
+export function SummaryCard({
+  habit,
+  stats,
+  today,
+  theme,
+  year,
+  onSelectMonth,
+  onHistory,
+  onHide,
+}: Props) {
   const percent = getPercent(stats);
   // Birim zaten "kez" ise ve sayılar aynıysa toplam satırı tekrar olur.
   const showTotal =
-    !habit.skipAmount && stats.count > 0 && !(habit.unit === 'kez' && stats.total === stats.count);
+    !habit.skipAmount && stats.total > 0 && !(habit.unit === 'kez' && stats.total === stats.count);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
-      <View style={styles.row}>
+      <Pressable
+        onPress={onHistory}
+        accessibilityRole="button"
+        accessibilityLabel={`${habit.name}, yüzde ${percent}. Geçmişi aç`}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
         <View style={[styles.emojiBox, { backgroundColor: habit.color + '26' }]}>
           <Text style={styles.emoji}>{habit.emoji}</Text>
         </View>
@@ -40,7 +56,8 @@ export function SummaryCard({ habit, stats, today, theme, year, onSelectMonth, o
           </Text>
         </View>
         <Text style={[styles.percent, { color: theme.text }]}>%{percent}</Text>
-      </View>
+        <Ionicons name="chevron-forward" size={18} color={theme.muted} />
+      </Pressable>
 
       <View style={[styles.track, { backgroundColor: habit.color + '33' }]}>
         <View

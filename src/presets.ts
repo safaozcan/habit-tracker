@@ -1,4 +1,5 @@
 import type { HabitDraft } from './storage';
+import type { TemplateId } from './templates';
 import { HABIT_COLORS } from './theme';
 
 /**
@@ -20,6 +21,7 @@ const preset = (
   unit: string,
   color: string,
   keywords = '',
+  template: TemplateId = 'amount',
 ): HabitPreset => ({
   emoji,
   name,
@@ -27,6 +29,7 @@ const preset = (
   color,
   // "kez" ile sayılanlar yapıldı/yapılmadı türündedir; miktar sormaya gerek yok.
   skipAmount: unit === 'kez',
+  template,
   keywords,
 });
 
@@ -35,11 +38,11 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('🏋️', 'Egzersiz yap', 'dakika', orange, 'spor hareket antrenman'),
   preset('🍷', 'Alkol içme', 'kez', red, 'içki bırak'),
   preset('🌅', 'Erken kalk', 'kez', orange, 'uyan sabah'),
-  preset('📚', 'Kitap oku', 'sayfa', blue, 'okuma'),
+  preset('📚', 'Kitap oku', 'sayfa', blue, 'okuma', 'reading'),
   preset('📔', 'Günlük yaz', 'sayfa', purple, 'günce'),
   preset('🙏', 'Şükret', 'kez', pink, 'minnet teşekkür'),
   preset('🦷', 'Diş ipi kullan', 'kez', teal, 'ağız bakım'),
-  preset('💧', 'Daha çok su iç', 'bardak', blue, 'sıvı'),
+  preset('💧', 'Daha çok su iç', 'bardak', blue, 'sıvı', 'water'),
   preset('🎯', 'Günün önceliklerini belirle', 'adet', red, 'plan hedef'),
   preset('💪', 'Spor salonuna git', 'dakika', orange, 'gym fitness egzersiz'),
   preset('😊', 'Bugünle ilgili üç olumlu şey yaz', 'adet', pink, 'pozitif günlük'),
@@ -55,7 +58,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('🚭', 'Sigara içme', 'kez', red, 'tütün bırak'),
   preset('🚿', 'Soğuk duş al', 'dakika', blue, 'banyo'),
   preset('⚖️', 'Tartıl', 'kilo', gray, 'kilo takip'),
-  preset('🏃', 'Koş', 'km', orange, 'koşu spor'),
+  preset('🏃', 'Koş', 'km', orange, 'koşu spor', 'run'),
   preset('🚶', 'Yürü', 'dakika', green, 'yürüyüş spor dışarı'),
   preset('💪', 'Şınav çek', 'adet', orange, 'spor egzersiz'),
   preset('🥤', 'Gazlı içecek içme', 'kez', red, 'kola bırak'),
@@ -85,7 +88,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('🌸', 'Durup hayatın tadını çıkar', 'dakika', pink, 'keyif mola'),
   preset('📞', 'Anneni ya da babanı ara', 'kez', pink, 'aile telefon'),
   preset('☕', 'Kahve içme', 'kez', red, 'kafein bırak'),
-  preset('🚰', 'Güne su içerek başla', 'bardak', blue, 'sabah'),
+  preset('🚰', 'Güne su içerek başla', 'bardak', blue, 'sabah', 'water'),
   preset('⏳', 'Aralıklı oruç tut', 'saat', green, 'intermittent fasting diyet'),
   preset('🥦', 'Daha çok sebze ve meyve ye', 'adet', green, 'beslenme'),
   preset('🍭', 'Şeker yeme', 'kez', red, 'tatlı bırak'),
@@ -97,7 +100,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('🥕', 'Vejetaryen beslen', 'kez', green, 'et yeme'),
   preset('🦉', 'Duolingo çalış', 'dakika', green, 'dil ingilizce'),
   preset('👂', 'Konuştuğundan çok dinle', 'kez', teal, 'iletişim'),
-  preset('🏋️', 'Ağırlık kaldır', 'kilo', orange, 'spor fitness'),
+  preset('🏋️', 'Ağırlık kaldır', 'kilo', orange, 'spor fitness antrenman', 'strength'),
   preset('🍲', 'Akşam yemeği pişir', 'kez', orange, 'yemek yap'),
   preset('🔢', 'Kalori say', 'kalori', green, 'diyet beslenme'),
   preset('📧', 'Kahvaltıdan önce e-postaya bakma', 'kez', gray, 'mail sabah bırak'),
@@ -124,6 +127,12 @@ export function isSkipAmountPreset(name: string): boolean {
   );
 }
 
+/** Şablonlar gelmeden önce eklenmiş alışkanlığın detay türü */
+export function getPresetTemplate(name: string, unit: string): TemplateId {
+  const match = HABIT_PRESETS.find((item) => item.name === name && item.unit === unit);
+  return match?.template ?? 'amount';
+}
+
 const FOLD: Record<string, string> = {
   İ: 'i',
   I: 'i',
@@ -141,7 +150,7 @@ const FOLD: Record<string, string> = {
 };
 
 /** Büyük/küçük harf ve Türkçe karakter farkını yok sayar: "ŞINAV" → "sinav" */
-function fold(text: string): string {
+export function fold(text: string): string {
   return text.replace(/[İIıŞşĞğÜüÖöÇç]/g, (letter) => FOLD[letter]).toLowerCase();
 }
 

@@ -1,14 +1,16 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AmountDialog } from '../AmountDialog';
-import { formatLong } from '../dates';
-import { HabitCard } from '../HabitCard';
-import { HabitForm } from '../HabitForm';
-import { useHabits } from '../HabitsContext';
-import { NewHabit } from '../NewHabit';
-import type { Habit, HabitDraft, ThemeMode } from '../storage';
+import { formatLong, isDone } from '../../dates';
+import { DetailSheet } from '../../DetailSheet';
+import { HabitCard } from '../../HabitCard';
+import { HabitForm } from '../../HabitForm';
+import { useHabits } from '../../HabitsContext';
+import { NewHabit } from '../../NewHabit';
+import { confirmUnmark } from '../../records';
+import type { Habit, HabitDraft, ThemeMode } from '../../storage';
 
 const THEME_LABELS: Record<ThemeMode, string> = {
   system: '🌗 Otomatik',
@@ -28,14 +30,15 @@ export default function TodayScreen() {
     updateHabit,
     deleteHabit,
     markDay,
+    saveDetails,
   } = useHabits();
   // Form kapanırken içeriği kaybolmasın diye görünürlük ayrı tutulur.
   const [form, setForm] = useState<{ visible: boolean; habit: Habit | null }>({
     visible: false,
     habit: null,
   });
-  // Miktarı girilen alışkanlık; gün, pencere açıkken gece yarısı geçse de sabit kalır.
-  const [marking, setMarking] = useState<{ habit: Habit; day: string } | null>(null);
+  // Detayı girilen alışkanlık; gün, sayfa açıkken gece yarısı geçse de sabit kalır.
+  const [detail, setDetail] = useState({ visible: false, habitId: '', day: today });
 
   const closeForm = () => setForm((current) => ({ ...current, visible: false }));
 
@@ -50,12 +53,17 @@ export default function TodayScreen() {
     closeForm();
   };
 
-  const saveMark = (amount: number | null) => {
-    if (marking) markDay(marking.habit.id, marking.day, amount);
-    setMarking(null);
+  const toggleToday = (habit: Habit) => {
+    if (isDone(habit.done, today)) {
+      confirmUnmark(habit, today, theme, () => markDay(habit.id, today, false));
+    } else {
+      markDay(habit.id, today, true);
+    }
   };
 
-  const doneCount = habits.filter((habit) => habit.done[today]).length;
+  const closeDetail = () => setDetail((current) => ({ ...current, visible: false }));
+
+  const doneCount = habits.filter((habit) => isDone(habit.done, today)).length;
   const allDone = habits.length > 0 && doneCount === habits.length;
 
   const header = (
@@ -115,10 +123,9 @@ export default function TodayScreen() {
             habit={item}
             today={today}
             theme={theme}
-            onMark={() => {
-              if (item.skipAmount) markDay(item.id, today, item.done[today] ? null : 1);
-              else setMarking({ habit: item, day: today });
-            }}
+            onMark={() => toggleToday(item)}
+            onDetails={() => setDetail({ visible: true, habitId: item.id, day: today })}
+            onHistory={() => router.push({ pathname: '/gecmis/[id]', params: { id: item.id } })}
             onEdit={() => setForm({ visible: true, habit: item })}
           />
         )}
@@ -136,16 +143,17 @@ export default function TodayScreen() {
         <Text style={[styles.addText, { color: theme.onAccent }]}>+ Alışkanlık ekle</Text>
       </Pressable>
 
-      {marking && (
-        <AmountDialog
-          habit={marking.habit}
-          amount={marking.habit.done[marking.day]}
-          theme={theme}
-          onSave={saveMark}
-          onClear={() => saveMark(null)}
-          onCancel={() => setMarking(null)}
-        />
-      )}
+      <DetailSheet
+        visible={detail.visible}
+        habit={habits.find((habit) => habit.id === detail.habitId)}
+        day={detail.day}
+        theme={theme}
+        onSave={(details) => {
+          saveDetails(detail.habitId, detail.day, details);
+          closeDetail();
+        }}
+        onClose={closeDetail}
+      />
 
       <Modal
         visible={form.visible}
@@ -156,6 +164,7 @@ export default function TodayScreen() {
         <SafeAreaProvider>
           {form.habit ? (
             <HabitForm
+              key={form.habit.id}
               habit={form.habit}
               theme={theme}
               onSave={saveForm}

@@ -27,6 +27,7 @@ import {
   type HabitDraft,
   type ThemeMode,
 } from './storage';
+import { getTemplate, getTotal, type Details } from './templates';
 import { darkTheme, lightTheme, type Theme } from './theme';
 import { useToday } from './useToday';
 
@@ -47,8 +48,10 @@ type HabitsValue = {
   deleteHabit: (id: string) => void;
   /** Silinmiş bir alışkanlığı özetlerde gizler ya da yeniden gösterir. */
   setHidden: (id: string, hidden: boolean) => void;
-  /** Miktarı kaydeder; null verilirse o günün işaretini kaldırır. */
-  markDay: (id: string, day: string, amount: number | null) => void;
+  /** Günü detaysız işaretler ya da işaretini detaylarıyla birlikte kaldırır. */
+  markDay: (id: string, day: string, done: boolean) => void;
+  /** Günün detaylarını kaydeder ve günü yapıldı sayar. */
+  saveDetails: (id: string, day: string, details: Details) => void;
 };
 
 const HabitsContext = createContext<HabitsValue | null>(null);
@@ -122,6 +125,28 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     );
   }
 
+  /** Günün kaydını değiştirir; null dönerse kayıt silinir. */
+  const changeDay = (
+    id: string,
+    day: string,
+    change: (habit: Habit) => { amount: number; details?: Details } | null,
+  ) =>
+    setHabits((current) =>
+      current.map((habit) => {
+        if (habit.id !== id) return habit;
+        const done = { ...habit.done };
+        const details = { ...habit.details };
+        delete done[day];
+        delete details[day];
+        const record = change(habit);
+        if (record) {
+          done[day] = record.amount;
+          if (record.details) details[day] = record.details;
+        }
+        return { ...habit, done, details };
+      }),
+    );
+
   const value: HabitsValue = {
     habits: habits.filter((habit) => !habit.deletedOn),
     allHabits: habits,
@@ -160,16 +185,19 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       setHabits((current) =>
         current.map((habit) => (habit.id === id ? { ...habit, hidden } : habit)),
       ),
-    markDay: (id, day, amount) =>
-      setHabits((current) =>
-        current.map((habit) => {
-          if (habit.id !== id) return habit;
-          const done = { ...habit.done };
-          if (amount === null) delete done[day];
-          else done[day] = amount;
-          return { ...habit, done };
-        }),
-      ),
+    markDay: (id, day, done) =>
+      changeDay(id, day, (habit) => (done ? { amount: habit.skipAmount ? 1 : 0 } : null)),
+    saveDetails: (id, day, details) =>
+      changeDay(id, day, (habit) => {
+        const template = getTemplate(details.template);
+        const amount = getTotal(template, details.values);
+        if (Object.keys(details.values).length === 0) {
+          // Detaylar gelmeden önce girilmiş bir toplam, boş kaydetmekle kaybolmasın.
+          const keepsOld = template.fixedUnit && !habit.details?.[day];
+          return { amount: keepsOld ? (habit.done[day] ?? 0) : 0 };
+        }
+        return template.id === 'amount' ? { amount } : { amount, details };
+      }),
   };
 
   return <HabitsContext.Provider value={value}>{children}</HabitsContext.Provider>;

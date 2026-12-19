@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MONTHS } from '../dates';
-import { useHabits } from '../HabitsContext';
-import { firstDay, getHabitStats, getOverallPercent, monthRange, yearRange } from '../stats';
-import { SummaryCard } from '../SummaryCard';
+import { MONTHS } from '../../dates';
+import { useHabits } from '../../HabitsContext';
+import { firstDay, getHabitStats, getOverallPercent, monthRange, yearRange } from '../../stats';
+import { SummaryCard } from '../../SummaryCard';
 
 type Mode = 'month' | 'year';
 
@@ -159,6 +160,12 @@ export default function SummaryScreen() {
           today={today}
           theme={theme}
           year={mode === 'year' ? year : undefined}
+          onHistory={() =>
+            router.push({
+              pathname: '/gecmis/[id]',
+              params: { id: item.habit.id, ...(mode === 'month' && { ay: start.slice(0, 7) }) },
+            })
+          }
           onHide={() => setHidden(item.habit.id, true)}
           onSelectMonth={(selectedMonth) => {
             setSelected(year * 12 + selectedMonth);

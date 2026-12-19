@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Habit, HabitDraft } from './storage';
+import { getTemplate, TEMPLATES } from './templates';
 import { HABIT_COLORS, HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
 
 type Props = {
@@ -43,6 +44,8 @@ export function HabitForm({
   const [unit, setUnit] = useState(initial.unit ?? '');
   const [customUnit, setCustomUnit] = useState(unit !== '' && !HABIT_UNITS.includes(unit));
   const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);
+  const [template, setTemplate] = useState(initial.template ?? 'amount');
+  const { fixedUnit } = getTemplate(template);
   const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
 
   const trimmedName = name.trim();
@@ -61,6 +64,7 @@ export function HabitForm({
       color,
       unit: trimmedUnit || 'kez',
       skipAmount,
+      template,
       weeklyTarget,
     });
   };
@@ -141,7 +145,7 @@ export function HabitForm({
           <View style={styles.optionTexts}>
             <Text style={[styles.optionTitle, { color: theme.text }]}>Miktar sorma</Text>
             <Text style={[styles.optionNote, { color: theme.muted }]}>
-              Tek dokunuşla yapıldı olarak işaretlenir.
+              Miktar ve detay ekleme düğmesi gösterilmez.
             </Text>
           </View>
           <Switch
@@ -154,6 +158,29 @@ export function HabitForm({
         </View>
 
         {!skipAmount && (
+          <>
+            <Text style={labelStyle}>Detay türü</Text>
+            <View style={[styles.panel, styles.chips, { backgroundColor: theme.card }]}>
+              {TEMPLATES.map((item) => (
+                <Chip
+                  key={item.id}
+                  label={item.label}
+                  selected={template === item.id}
+                  theme={theme}
+                  onPress={() => {
+                    setTemplate(item.id);
+                    if (item.unit) {
+                      setUnit(item.unit);
+                      setCustomUnit(false);
+                    }
+                  }}
+                />
+              ))}
+            </View>
+          </>
+        )}
+
+        {!skipAmount && !fixedUnit && (
           <>
             <Text style={labelStyle}>Ölçü birimi</Text>
             <View style={[styles.panel, styles.chips, { backgroundColor: theme.card }]}>

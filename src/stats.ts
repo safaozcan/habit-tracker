@@ -1,4 +1,4 @@
-import { addDays, toKey } from './dates';
+import { addDays, isDone, toKey } from './dates';
 import type { Habit } from './storage';
 
 export type HabitStats = {
@@ -16,10 +16,10 @@ export function firstDay(habit: Habit): string {
 }
 
 /** Takibin son günü: bugün ya da alışkanlık silindiyse silinmeden önceki son gün. */
-function lastDay(habit: Habit, today: string): string {
+export function lastDay(habit: Habit, today: string): string {
   if (!habit.deletedOn) return today;
   // Silindiği gün yapılmışsa o gün de sayılır; yapılmamışsa hedefe eklenmez.
-  return habit.done[habit.deletedOn] ? habit.deletedOn : addDays(habit.deletedOn, -1);
+  return isDone(habit.done, habit.deletedOn) ? habit.deletedOn : addDays(habit.deletedOn, -1);
 }
 
 /** Özetlerde gösterilecek en az bir günü var mı? */
