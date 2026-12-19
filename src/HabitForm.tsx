@@ -1,0 +1,386 @@
+import { useState } from 'react';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import type { Habit, HabitDraft } from './storage';
+import { HABIT_COLORS, HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
+
+type Props = {
+  /** Boşsa yeni alışkanlık ekleniyor demektir. */
+  habit: Habit | null;
+  /** Yeni alışkanlıkta alanların ilk değerleri */
+  initial?: Partial<HabitDraft>;
+  theme: Theme;
+  onSave: (draft: HabitDraft) => void;
+  onDelete?: () => void;
+  onCancel: () => void;
+};
+
+export function HabitForm({
+  habit,
+  initial = habit ?? {},
+  theme,
+  onSave,
+  onDelete,
+  onCancel,
+}: Props) {
+  const insets = useSafeAreaInsets();
+  const [name, setName] = useState(initial.name ?? '');
+  const [emoji, setEmoji] = useState(initial.emoji ?? HABIT_EMOJIS[0]);
+  // Hazır alışkanlığın emojisi listede yoksa başa eklenir; seçim değişse de listede kalır.
+  const [emojis] = useState(HABIT_EMOJIS.includes(emoji) ? HABIT_EMOJIS : [emoji, ...HABIT_EMOJIS]);
+  const [color, setColor] = useState(initial.color ?? HABIT_COLORS[0].hex);
+
+  const [unit, setUnit] = useState(initial.unit ?? '');
+  const [customUnit, setCustomUnit] = useState(unit !== '' && !HABIT_UNITS.includes(unit));
+  const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);
+  const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
+
+  const trimmedName = name.trim();
+  const trimmedUnit = unit.trim();
+  const missing = [
+    !trimmedName && 'isim',
+    !skipAmount && !trimmedUnit && 'ölçü birimi',
+    weeklyTarget === null && 'haftalık hedef',
+  ].filter(Boolean);
+  const canSave = missing.length === 0;
+  const save = () => {
+    if (!canSave || weeklyTarget === null) return;
+    onSave({
+      name: trimmedName,
+      emoji,
+      color,
+      unit: trimmedUnit || 'kez',
+      skipAmount,
+      weeklyTarget,
+    });
+  };
+  const unitChangesHistory =
+    habit !== null &&
+    !skipAmount &&
+    trimmedUnit !== habit.unit &&
+    Object.keys(habit.done).length > 0;
+
+  const confirmDelete = () => {
+    Alert.alert(
+      'Alışkanlık silinsin mi?',
+      `“${habit?.name}” Bugün sayfasından kalkacak. Geçmişi Özet sayfasında kalır, istersen oradan gizleyebilirsin.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Sil', style: 'destructive', onPress: onDelete },
+      ],
+      { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
+    );
+  };
+
+  const labelStyle = [styles.label, { color: theme.muted }];
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable
+          onPress={onCancel}
+          hitSlop={12}
+          accessibilityRole="button"
+          style={styles.headerSide}
+        >
+          <Text style={[styles.headerButton, { color: theme.muted }]}>
+            {habit ? 'Vazgeç' : 'Geri'}
+          </Text>
+        </Pressable>
+        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+          {habit ? 'Düzenle' : 'Yeni alışkanlık'}
+        </Text>
+        <Pressable
+          onPress={save}
+          disabled={!canSave}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canSave }}
+          style={[styles.headerSide, styles.headerRight, !canSave && styles.disabled]}
+        >
+          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>Kaydet</Text>
+        </Pressable>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+      >
+        {!canSave && (
+          <Text style={[styles.note, { color: theme.muted }]}>
+            Kaydetmek için gerekli: {missing.join(', ')}
+          </Text>
+        )}
+
+        <Text style={labelStyle}>İsim</Text>
+        <TextInput
+          value={name}
+          onChangeText={setName}
+          placeholder="Örn. Su iç"
+          placeholderTextColor={theme.muted}
+          accessibilityLabel="Alışkanlık ismi"
+          autoFocus={!initial.name}
+          maxLength={50}
+          returnKeyType="done"
+          keyboardAppearance={theme.dark ? 'dark' : 'light'}
+          style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
+        />
+
+        <View style={[styles.option, { backgroundColor: theme.card }]}>
+          <View style={styles.optionTexts}>
+            <Text style={[styles.optionTitle, { color: theme.text }]}>Miktar sorma</Text>
+            <Text style={[styles.optionNote, { color: theme.muted }]}>
+              Tek dokunuşla yapıldı olarak işaretlenir.
+            </Text>
+          </View>
+          <Switch
+            value={skipAmount}
+            onValueChange={setSkipAmount}
+            accessibilityLabel="Miktar sorma"
+            trackColor={{ true: color }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        {!skipAmount && (
+          <>
+            <Text style={labelStyle}>Ölçü birimi</Text>
+            <View style={[styles.panel, styles.chips, { backgroundColor: theme.card }]}>
+              {HABIT_UNITS.map((item) => (
+                <Chip
+                  key={item}
+                  label={item}
+                  selected={!customUnit && unit === item}
+                  theme={theme}
+                  onPress={() => {
+                    setCustomUnit(false);
+                    setUnit(item);
+                  }}
+                />
+              ))}
+              <Chip
+                label="Diğer…"
+                selected={customUnit}
+                theme={theme}
+                onPress={() => {
+                  if (customUnit) return;
+                  setCustomUnit(true);
+                  setUnit('');
+                }}
+              />
+            </View>
+            {customUnit && (
+              <TextInput
+                value={unit}
+                onChangeText={setUnit}
+                placeholder="Birimi yaz, örn. set"
+                placeholderTextColor={theme.muted}
+                accessibilityLabel="Özel ölçü birimi"
+                autoFocus={unit === ''}
+                autoCapitalize="none"
+                maxLength={12}
+                returnKeyType="done"
+                keyboardAppearance={theme.dark ? 'dark' : 'light'}
+                style={[
+                  styles.input,
+                  styles.customUnit,
+                  { backgroundColor: theme.card, color: theme.text },
+                ]}
+              />
+            )}
+            {unitChangesHistory && (
+              <Text style={[styles.note, { color: theme.muted }]}>
+                Geçmişte girdiğin sayılar değişmez, yeni birimle gösterilir.
+              </Text>
+            )}
+          </>
+        )}
+
+        <Text style={labelStyle}>
+          {weeklyTarget === null
+            ? 'Haftada kaç gün?'
+            : weeklyTarget === 7
+              ? 'Haftada kaç gün? Her gün'
+              : `Haftada kaç gün? ${weeklyTarget} gün`}
+        </Text>
+        <View style={[styles.panel, styles.days, { backgroundColor: theme.card }]}>
+          {[1, 2, 3, 4, 5, 6, 7].map((count) => {
+            const selected = count === weeklyTarget;
+            return (
+              <Pressable
+                key={count}
+                onPress={() => setWeeklyTarget(count)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`Haftada ${count} gün`}
+                style={[
+                  styles.dayButton,
+                  { backgroundColor: selected ? theme.accent : theme.subtle },
+                ]}
+              >
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={[styles.dayText, { color: selected ? theme.onAccent : theme.text }]}
+                >
+                  {count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={labelStyle}>Renk</Text>
+        <View style={[styles.panel, { backgroundColor: theme.card }]}>
+          {HABIT_COLORS.map((item) => {
+            const selected = item.hex === color;
+            return (
+              <Pressable
+                key={item.hex}
+                onPress={() => setColor(item.hex)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={item.name}
+                style={styles.colorCell}
+              >
+                <View style={[styles.swatch, { backgroundColor: item.hex }]}>
+                  {selected && <Text style={styles.swatchCheck}>✓</Text>}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={labelStyle}>Emoji</Text>
+        <View style={[styles.panel, { backgroundColor: theme.card }]}>
+          {emojis.map((item) => {
+            const selected = item === emoji;
+            return (
+              <Pressable
+                key={item}
+                onPress={() => setEmoji(item)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={item}
+                style={styles.emojiCell}
+              >
+                <View
+                  style={[
+                    styles.emojiBox,
+                    selected && { backgroundColor: color + '26', borderColor: color },
+                  ]}
+                >
+                  <Text style={styles.emoji}>{item}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {habit && (
+          <Pressable
+            onPress={confirmDelete}
+            accessibilityRole="button"
+            style={[styles.delete, { backgroundColor: theme.card }]}
+          >
+            <Text style={[styles.deleteText, { color: theme.danger }]}>Alışkanlığı sil</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+type ChipProps = { label: string; selected: boolean; theme: Theme; onPress: () => void };
+
+function Chip({ label, selected, theme, onPress }: ChipProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      style={[styles.chip, { backgroundColor: selected ? theme.accent : theme.subtle }]}
+    >
+      <Text style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  headerSide: { minWidth: 72 },
+  headerRight: { alignItems: 'flex-end' },
+  headerButton: { fontSize: 16 },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
+  bold: { fontWeight: '700' },
+  disabled: { opacity: 0.35 },
+  content: { paddingHorizontal: 20 },
+  label: { fontSize: 14, fontWeight: '600', marginTop: 20, marginBottom: 8, marginLeft: 4 },
+  input: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
+  panel: { borderRadius: 16, padding: 8, flexDirection: 'row', flexWrap: 'wrap' },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 16,
+    padding: 16,
+    marginTop: 12,
+  },
+  optionTexts: { flex: 1, gap: 2 },
+  optionTitle: { fontSize: 16, fontWeight: '600' },
+  optionNote: { fontSize: 14 },
+  note: { fontSize: 14, marginTop: 8, marginLeft: 4 },
+  chips: { gap: 8, padding: 12 },
+  chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },
+  chipText: { fontSize: 15, fontWeight: '600' },
+  customUnit: { marginTop: 8 },
+  days: { gap: 6, padding: 12, flexWrap: 'nowrap' },
+  dayButton: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayText: { fontSize: 16, fontWeight: '700' },
+  colorCell: { width: '25%', alignItems: 'center', paddingVertical: 8 },
+  swatch: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchCheck: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  emojiCell: { width: '16.666%', alignItems: 'center', paddingVertical: 4 },
+  emojiBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 24 },
+  delete: { marginTop: 32, borderRadius: 16, padding: 16, alignItems: 'center' },
+  deleteText: { fontSize: 16, fontWeight: '600' },
+});

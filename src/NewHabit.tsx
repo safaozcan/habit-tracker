@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { HabitForm } from './HabitForm';
+import { searchPresets } from './presets';
+import type { HabitDraft } from './storage';
+import type { Theme } from './theme';
+
+type Props = {
+  theme: Theme;
+  onSave: (draft: HabitDraft) => void;
+  onCancel: () => void;
+};
+
+/** Önce hazır alışkanlık seçtirir, sonra seçimi doldurulmuş formda açar. */
+export function NewHabit({ theme, onSave, onCancel }: Props) {
+  const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
+  const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
+
+  if (initial) {
+    return (
+      <HabitForm
+        habit={null}
+        initial={initial}
+        theme={theme}
+        onSave={onSave}
+        onCancel={() => setInitial(null)}
+      />
+    );
+  }
+
+  const customName = query.trim();
+  const results = searchPresets(query);
+
+  return (
+    <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
+      <View style={styles.header}>
+        <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button" style={styles.side}>
+          <Text style={[styles.cancel, { color: theme.muted }]}>Vazgeç</Text>
+        </Pressable>
+        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+          Alışkanlık seç
+        </Text>
+        <View style={styles.side} />
+      </View>
+
+      <TextInput
+        value={query}
+        onChangeText={setQuery}
+        placeholder="Alışkanlık ara, örn. kitap"
+        placeholderTextColor={theme.muted}
+        accessibilityLabel="Alışkanlık ara"
+        autoCorrect={false}
+        maxLength={50}
+        clearButtonMode="while-editing"
+        returnKeyType="search"
+        keyboardAppearance={theme.dark ? 'dark' : 'light'}
+        style={[styles.search, { backgroundColor: theme.card, color: theme.text }]}
+      />
+
+      <FlatList
+        data={results}
+        keyExtractor={(item) => item.name}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
+        ListHeaderComponent={
+          <>
+            <Pressable
+              onPress={() => setInitial({ name: customName })}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.custom,
+                { backgroundColor: theme.accent },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={1}>
+                {customName ? `“${customName}” oluştur` : 'Kendin oluştur'}
+              </Text>
+            </Pressable>
+            <Text style={[styles.section, { color: theme.muted }]}>
+              {results.length === 0
+                ? 'Hazır alışkanlık bulunamadı. Yukarıdan kendin oluşturabilirsin.'
+                : customName
+                  ? `${results.length} sonuç`
+                  : 'En popüler alışkanlıklar'}
+            </Text>
+          </>
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => {
+              const { keywords, ...draft } = item;
+              setInitial(draft);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={item.name}
+            style={({ pressed }) => [
+              styles.row,
+              { backgroundColor: theme.card },
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={[styles.emojiBox, { backgroundColor: item.color + '26' }]}>
+              <Text style={styles.emoji}>{item.emoji}</Text>
+            </View>
+            <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+              {item.name}
+            </Text>
+            <Text style={[styles.unit, { color: theme.muted }]}>
+              {item.skipAmount ? 'tek dokunuş' : item.unit}
+            </Text>
+          </Pressable>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  side: { minWidth: 72 },
+  cancel: { fontSize: 16 },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
+  search: {
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 17,
+    marginHorizontal: 20,
+    marginBottom: 12,
+  },
+  list: { paddingHorizontal: 20, gap: 8 },
+  custom: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, alignItems: 'center' },
+  customText: { fontSize: 16, fontWeight: '700' },
+  section: { fontSize: 14, fontWeight: '600', marginTop: 16, marginLeft: 4 },
+  pressed: { opacity: 0.6 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },
+  emojiBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: { fontSize: 20 },
+  name: { flex: 1, fontSize: 16, fontWeight: '600' },
+  unit: { fontSize: 14 },
+});

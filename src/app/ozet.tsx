@@ -1,0 +1,209 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { MONTHS } from '../dates';
+import { useHabits } from '../HabitsContext';
+import { firstDay, getHabitStats, getOverallPercent, monthRange, yearRange } from '../stats';
+import { SummaryCard } from '../SummaryCard';
+
+type Mode = 'month' | 'year';
+
+export default function SummaryScreen() {
+  const insets = useSafeAreaInsets();
+  const { allHabits, setHidden, today, theme } = useHabits();
+  const habits = allHabits.filter((habit) => !habit.hidden);
+  const hiddenHabits = allHabits.filter((habit) => habit.hidden);
+  const [showHidden, setShowHidden] = useState(false);
+  const [mode, setMode] = useState<Mode>('month');
+  // Seçili ay tek sayı olarak tutulur: yıl * 12 + ay. null ise içinde bulunulan ay.
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
+  const current = toIndex(today);
+  const earliest = habits.reduce((min, habit) => Math.min(min, toIndex(firstDay(habit))), current);
+  const index = Math.max(earliest, Math.min(selected ?? current, current));
+  const year = Math.floor(index / 12);
+  const month = index % 12;
+
+  const step = mode === 'month' ? 1 : 12;
+  const currentYear = Math.floor(current / 12);
+  const canGoBack = mode === 'month' ? index > earliest : year > Math.floor(earliest / 12);
+  const canGoForward = mode === 'month' ? index < current : year < currentYear;
+  const isCurrent = !canGoForward;
+
+  const [start, end] = mode === 'month' ? monthRange(year, month) : yearRange(year);
+  const items = habits.flatMap((habit) => {
+    const stats = getHabitStats(habit, start, end, today);
+    return stats ? [{ habit, stats }] : [];
+  });
+  const allStats = items.map((item) => item.stats);
+  const totalCount = allStats.reduce((sum, stats) => sum + stats.count, 0);
+
+  const arrow = (direction: -1 | 1, enabled: boolean) => (
+    <Pressable
+      onPress={() => setSelected(index + direction * step)}
+      disabled={!enabled}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !enabled }}
+      accessibilityLabel={direction < 0 ? 'Önceki dönem' : 'Sonraki dönem'}
+      style={[styles.arrow, { backgroundColor: theme.card }, !enabled && styles.disabled]}
+    >
+      <Ionicons
+        name={direction < 0 ? 'chevron-back' : 'chevron-forward'}
+        size={20}
+        color={theme.text}
+      />
+    </Pressable>
+  );
+
+  const header = (
+    <View style={styles.header}>
+      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+        Özet
+      </Text>
+
+      <View
+        style={[styles.segments, { backgroundColor: theme.subtle }]}
+        accessibilityRole="tablist"
+      >
+        {(['month', 'year'] as const).map((item) => (
+          <Pressable
+            key={item}
+            onPress={() => setMode(item)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: mode === item }}
+            style={[styles.segment, mode === item && { backgroundColor: theme.card }]}
+          >
+            <Text style={[styles.segmentText, { color: mode === item ? theme.text : theme.muted }]}>
+              {item === 'month' ? 'Aylık' : 'Yıllık'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.period}>
+        {arrow(-1, canGoBack)}
+        <Text style={[styles.periodText, { color: theme.text }]}>
+          {mode === 'month' ? `${MONTHS[month]} ${year}` : year}
+        </Text>
+        {arrow(1, canGoForward)}
+      </View>
+
+      {items.length > 0 && (
+        <View style={styles.hero}>
+          <Text style={[styles.heroNumber, { color: theme.text }]}>
+            %{getOverallPercent(allStats)}
+          </Text>
+          <Text style={[styles.heroText, { color: theme.text }]}>hedef gerçekleşti</Text>
+          <Text style={[styles.heroNote, { color: theme.muted }]}>
+            {items.length} alışkanlık, toplam {totalCount} kez yapıldı
+            {isCurrent ? '\nHedefler bugüne kadar geçen günlere göre' : ''}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+
+  const footer = hiddenHabits.length > 0 && (
+    <View style={styles.hidden}>
+      <Pressable
+        onPress={() => setShowHidden(!showHidden)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showHidden }}
+        style={styles.hiddenToggle}
+      >
+        <Text style={[styles.hiddenTitle, { color: theme.muted }]}>
+          Gizlenen alışkanlıklar ({hiddenHabits.length})
+        </Text>
+        <Ionicons name={showHidden ? 'chevron-up' : 'chevron-down'} size={16} color={theme.muted} />
+      </Pressable>
+      {showHidden &&
+        hiddenHabits.map((habit) => (
+          <View key={habit.id} style={[styles.hiddenRow, { backgroundColor: theme.card }]}>
+            <Text style={[styles.hiddenName, { color: theme.text }]} numberOfLines={1}>
+              {habit.emoji} {habit.name}
+            </Text>
+            <Pressable
+              onPress={() => setHidden(habit.id, false)}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel={`${habit.name} alışkanlığını özetlerde göster`}
+            >
+              <Text style={[styles.show, { color: theme.text }]}>Göster</Text>
+            </Pressable>
+          </View>
+        ))}
+    </View>
+  );
+
+  return (
+    <FlatList
+      data={items}
+      keyExtractor={(item) => item.habit.id}
+      ListHeaderComponent={header}
+      ListFooterComponent={footer || undefined}
+      ListEmptyComponent={
+        <Text style={[styles.empty, { color: theme.muted }]}>
+          {habits.length === 0
+            ? 'Özet için önce Bugün sekmesinden bir alışkanlık ekle.'
+            : 'Bu dönemde takip edilen alışkanlık yok.'}
+        </Text>
+      }
+      renderItem={({ item }) => (
+        <SummaryCard
+          habit={item.habit}
+          stats={item.stats}
+          today={today}
+          theme={theme}
+          year={mode === 'year' ? year : undefined}
+          onHide={() => setHidden(item.habit.id, true)}
+          onSelectMonth={(selectedMonth) => {
+            setSelected(year * 12 + selectedMonth);
+            setMode('month');
+          }}
+        />
+      )}
+      style={{ backgroundColor: theme.background }}
+      contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
+  header: { gap: 16, marginBottom: 8 },
+  title: { fontSize: 34, fontWeight: '800' },
+  segments: { flexDirection: 'row', borderRadius: 14, padding: 4 },
+  segment: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
+  segmentText: { fontSize: 15, fontWeight: '600' },
+  period: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  periodText: { fontSize: 18, fontWeight: '700' },
+  arrow: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabled: { opacity: 0.35 },
+  hero: { alignItems: 'center', paddingVertical: 8 },
+  heroNumber: { fontSize: 56, fontWeight: '800' },
+  heroText: { fontSize: 16, fontWeight: '600' },
+  heroNote: { fontSize: 14, textAlign: 'center', marginTop: 6, lineHeight: 20 },
+  hidden: { gap: 8 },
+  hiddenToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 14,
+  },
+  hiddenTitle: { fontSize: 14, fontWeight: '600' },
+  hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16 },
+  hiddenName: { flex: 1, fontSize: 16, fontWeight: '600' },
+  show: { fontSize: 14, fontWeight: '700' },
+  empty: { fontSize: 16, textAlign: 'center', paddingTop: 64 },
+});

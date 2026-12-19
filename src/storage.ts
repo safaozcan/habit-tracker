@@ -1,0 +1,86 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { toKey } from './dates';
+import { isSkipAmountPreset } from './presets';
+
+export type Habit = {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  /** Ölçü birimi: "dakika", "kilo"... */
+  unit: string;
+  /** Miktar sorulmadan tek dokunuşla işaretlenir; yapılan güne 1 yazılır. */
+  skipAmount: boolean;
+  /** Haftada hedeflenen gün sayısı (1-7) */
+  weeklyTarget: number;
+  /** Eklendiği gün */
+  createdOn: string;
+  /** Silindiği gün. Silinenler Bugün'de görünmez, geçmişleri özetlerde kalır. */
+  deletedOn?: string;
+  /** Silinen alışkanlık özetlerde de gizlensin mi? */
+  hidden?: boolean;
+  /** Yapılan günler ve girilen miktar: { "2026-01-31": 30 } */
+  done: Record<string, number>;
+};
+
+export type HabitDraft = Pick<
+  Habit,
+  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'weeklyTarget'
+>;
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+const HABITS_KEY = 'habits.v1';
+const THEME_KEY = 'theme.v1';
+
+/** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
+type StoredHabit = Omit<Habit, 'unit' | 'skipAmount' | 'weeklyTarget' | 'createdOn' | 'done'> & {
+  unit?: string;
+  skipAmount?: boolean;
+  /** skipAmount'un eski adı; yalnızca bırakma alışkanlıklarında true idi. */
+  quit?: boolean;
+  weeklyTarget?: number;
+  createdOn?: string;
+  done: Record<string, number | true>;
+};
+
+function upgrade({ quit, ...habit }: StoredHabit): Habit {
+  const unit = habit.unit ?? 'kez';
+  const done = Object.fromEntries(
+    Object.entries(habit.done).map(([day, amount]) => [day, amount === true ? 1 : amount]),
+  );
+  // Kimlikler oluşturulma zamanıyla başlar: "1797710211992-zzv50a"
+  const createdAt = Number(habit.id.split('-')[0]) || Date.now();
+  return {
+    ...habit,
+    unit,
+    skipAmount: habit.skipAmount ?? (quit || (unit === 'kez' && isSkipAmountPreset(habit.name))),
+    weeklyTarget: habit.weeklyTarget ?? 7,
+    createdOn: habit.createdOn ?? toKey(new Date(createdAt)),
+    done,
+  };
+}
+
+export async function loadHabits(): Promise<Habit[]> {
+  const raw = await AsyncStorage.getItem(HABITS_KEY);
+  return raw ? (JSON.parse(raw) as StoredHabit[]).map(upgrade) : [];
+}
+
+// Yazmalar sıraya alınır; böylece hızlı dokunuşlarda son durum kalıcı olur.
+let queue: Promise<void> = Promise.resolve();
+
+export function saveHabits(habits: Habit[]): Promise<void> {
+  const write = () => AsyncStorage.setItem(HABITS_KEY, JSON.stringify(habits));
+  queue = queue.then(write, write);
+  return queue;
+}
+
+export async function loadThemeMode(): Promise<ThemeMode> {
+  const mode = await AsyncStorage.getItem(THEME_KEY);
+  return mode === 'light' || mode === 'dark' ? mode : 'system';
+}
+
+export function saveThemeMode(mode: ThemeMode): Promise<void> {
+  return AsyncStorage.setItem(THEME_KEY, mode);
+}
