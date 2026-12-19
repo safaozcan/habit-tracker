@@ -1,3 +1,4 @@
+import { formatAmount } from './amount';
 import { addDays, isDone, toKey } from './dates';
 import type { Habit } from './storage';
 
@@ -59,9 +60,16 @@ export function getHabitStats(
   };
 }
 
-/** Aşağı yuvarlanır: hedef gerçekten tutmadan %100 görünmez. */
+/** En fazla 100. Aşağı yuvarlanır: hedef gerçekten tutmadan %100 görünmez. */
 export function getPercent({ count, planned }: HabitStats): number {
-  return Math.floor((count / planned) * 100);
+  return Math.min(100, Math.floor((count / planned) * 100));
+}
+
+/** Hedef aşıldıysa kaç katına çıkıldığı: "Hedefin 1,5 katı". Aşılmadıysa null. */
+export function getOverGoal(count: number, planned: number): string | null {
+  if (count <= planned) return null;
+  const ratio = Math.floor((count / planned) * 100) / 100;
+  return ratio > 1 ? `Hedefin ${formatAmount(ratio)} katı` : 'Hedefin üstünde';
 }
 
 /** Genel başarı; bir alışkanlıktaki fazlalık diğerindeki eksiği kapatmaz. */

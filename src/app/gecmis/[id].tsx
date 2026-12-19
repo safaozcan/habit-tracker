@@ -232,7 +232,9 @@ export default function HistoryScreen() {
           .map((day) => (
             <Pressable
               key={day}
-              onPress={() => setSelected(day)}
+              onPress={() =>
+                readOnly || habit.skipAmount ? setSelected(day) : setEditing({ visible: true, day })
+              }
               accessibilityRole="button"
               style={({ pressed }) => [
                 styles.card,

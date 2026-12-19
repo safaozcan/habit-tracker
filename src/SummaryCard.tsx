@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { formatDate, MONTHS } from './dates';
-import { getHabitStats, getPercent, monthRange, type HabitStats } from './stats';
+import { getHabitStats, getOverGoal, getPercent, monthRange, type HabitStats } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
 
@@ -32,6 +32,7 @@ export function SummaryCard({
   onHide,
 }: Props) {
   const percent = getPercent(stats);
+  const overGoal = getOverGoal(stats.count, stats.planned);
   // Birim zaten "kez" ise ve sayılar aynıysa toplam satırı tekrar olur.
   const showTotal =
     !habit.skipAmount && stats.total > 0 && !(habit.unit === 'kez' && stats.total === stats.count);
@@ -60,12 +61,7 @@ export function SummaryCard({
       </Pressable>
 
       <View style={[styles.track, { backgroundColor: habit.color + '33' }]}>
-        <View
-          style={[
-            styles.fill,
-            { backgroundColor: habit.color, width: `${Math.min(percent, 100)}%` },
-          ]}
-        />
+        <View style={[styles.fill, { backgroundColor: habit.color, width: `${percent}%` }]} />
       </View>
 
       <View style={styles.facts}>
@@ -73,6 +69,7 @@ export function SummaryCard({
           {stats.count} {habit.skipAmount ? 'gün tamamlandı' : 'kez yapıldı'}
           <Text style={{ color: theme.muted }}> / hedef {stats.planned}</Text>
         </Text>
+        {overGoal && <Text style={[styles.fact, { color: theme.text }]}>🎯 {overGoal}</Text>}
         {showTotal && (
           <Text style={[styles.detail, { color: theme.muted }]}>
             Toplam {formatAmount(stats.total)} {habit.unit}

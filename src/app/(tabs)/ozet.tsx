@@ -6,7 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MONTHS } from '../../dates';
 import { useHabits } from '../../HabitsContext';
-import { firstDay, getHabitStats, getOverallPercent, monthRange, yearRange } from '../../stats';
+import {
+  firstDay,
+  getHabitStats,
+  getOverallPercent,
+  getOverGoal,
+  monthRange,
+  yearRange,
+} from '../../stats';
 import { SummaryCard } from '../../SummaryCard';
 
 type Mode = 'month' | 'year';
@@ -40,7 +47,12 @@ export default function SummaryScreen() {
     return stats ? [{ habit, stats }] : [];
   });
   const allStats = items.map((item) => item.stats);
+  const overallPercent = getOverallPercent(allStats);
+  const totalPlanned = allStats.reduce((sum, stats) => sum + stats.planned, 0);
   const totalCount = allStats.reduce((sum, stats) => sum + stats.count, 0);
+
+  // Bütün alışkanlıklar hedefini tutturmadan "hedefin üstünde" denmez.
+  const overGoal = overallPercent === 100 ? getOverGoal(totalCount, totalPlanned) : null;
 
   const arrow = (direction: -1 | 1, enabled: boolean) => (
     <Pressable
@@ -95,10 +107,9 @@ export default function SummaryScreen() {
 
       {items.length > 0 && (
         <View style={styles.hero}>
-          <Text style={[styles.heroNumber, { color: theme.text }]}>
-            %{getOverallPercent(allStats)}
-          </Text>
+          <Text style={[styles.heroNumber, { color: theme.text }]}>%{overallPercent}</Text>
           <Text style={[styles.heroText, { color: theme.text }]}>hedef gerçekleşti</Text>
+          {overGoal && <Text style={[styles.heroText, { color: theme.text }]}>🎯 {overGoal}</Text>}
           <Text style={[styles.heroNote, { color: theme.muted }]}>
             {items.length} alışkanlık, toplam {totalCount} kez yapıldı
             {isCurrent ? '\nHedefler bugüne kadar geçen günlere göre' : ''}
