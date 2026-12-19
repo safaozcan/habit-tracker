@@ -14,6 +14,7 @@ import {
   monthRange,
   yearRange,
 } from '../../stats';
+import { Segments } from '../../Segments';
 import { SummaryCard } from '../../SummaryCard';
 
 type Mode = 'month' | 'year';
@@ -78,24 +79,15 @@ export default function SummaryScreen() {
         Özet
       </Text>
 
-      <View
-        style={[styles.segments, { backgroundColor: theme.subtle }]}
-        accessibilityRole="tablist"
-      >
-        {(['month', 'year'] as const).map((item) => (
-          <Pressable
-            key={item}
-            onPress={() => setMode(item)}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: mode === item }}
-            style={[styles.segment, mode === item && { backgroundColor: theme.card }]}
-          >
-            <Text style={[styles.segmentText, { color: mode === item ? theme.text : theme.muted }]}>
-              {item === 'month' ? 'Aylık' : 'Yıllık'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      <Segments
+        options={[
+          { id: 'month', label: 'Aylık' },
+          { id: 'year', label: 'Yıllık' },
+        ]}
+        selected={mode}
+        theme={theme}
+        onSelect={setMode}
+      />
 
       <View style={styles.period}>
         {arrow(-1, canGoBack)}
@@ -174,7 +166,11 @@ export default function SummaryScreen() {
           onHistory={() =>
             router.push({
               pathname: '/gecmis/[id]',
-              params: { id: item.habit.id, ...(mode === 'month' && { ay: start.slice(0, 7) }) },
+              params: {
+                id: item.habit.id,
+                ay: `${year}-${String(month + 1).padStart(2, '0')}`,
+                grafik: mode === 'month' ? 'ay' : 'yil',
+              },
             })
           }
           onHide={() => setHidden(item.habit.id, true)}
@@ -194,9 +190,6 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
   header: { gap: 16, marginBottom: 8 },
   title: { fontSize: 34, fontWeight: '800' },
-  segments: { flexDirection: 'row', borderRadius: 14, padding: 4 },
-  segment: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-  segmentText: { fontSize: 15, fontWeight: '600' },
   period: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   periodText: { fontSize: 18, fontWeight: '700' },
   arrow: {

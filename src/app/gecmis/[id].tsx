@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addDays, dayNumber, formatLong, isDone, MONTHS, weekStart } from '../../dates';
 import { DetailSheet } from '../../DetailSheet';
+import { HabitCharts } from '../../HabitCharts';
 import { useHabits } from '../../HabitsContext';
 import { confirmUnmark, getDaySummary } from '../../records';
+import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
 import { describeItems, getTemplate } from '../../templates';
 
@@ -15,13 +17,22 @@ const WEEK = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
 
-/** Bir alışkanlığın ay ay kayıtları. `ay` parametresi: "2026-11" */
+/**
+ * Bir alışkanlığın kayıtları ve grafikleri. `ay` parametresi: "2026-11".
+ * `grafik` verilirse ("ay" ya da "yil") sayfa grafiklerle açılır.
+ */
 export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
-  const { id, ay } = useLocalSearchParams<{ id: string; ay?: string }>();
+  const { id, ay, grafik } = useLocalSearchParams<{
+    id: string;
+    ay?: string;
+    grafik?: 'ay' | 'yil';
+  }>();
   const { allHabits, today, theme, markDay, saveDetails } = useHabits();
   const habit = allHabits.find((item) => item.id === id);
 
+  const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
+  const [chartMode, setChartMode] = useState<'month' | 'year'>(grafik === 'yil' ? 'year' : 'month');
   // Yıl * 12 + ay; null ise takibin son ayı
   const [month, setMonth] = useState<number | null>(ay ? toIndex(ay) : null);
   const [selected, setSelected] = useState<string | null>(ay ? null : today);
@@ -46,7 +57,13 @@ export default function HistoryScreen() {
   // Takip edilen alışkanlığa eklendiği günden öncesi için de kayıt girilebilir.
   const canSelect = (day: string) => day <= last && (!readOnly || day >= first);
   const index = Math.min(month ?? toIndex(last), toIndex(last));
-  const [start, end] = monthRange(Math.floor(index / 12), index % 12);
+  const year = Math.floor(index / 12);
+  const [start, end] = monthRange(year, index % 12);
+  const yearly = view === 'charts' && chartMode === 'year';
+  const canGoBack = yearly
+    ? year > Math.floor(toIndex(first) / 12)
+    : index > toIndex(first) || (view === 'records' && !readOnly);
+  const canGoForward = yearly ? year < Math.floor(toIndex(last) / 12) : index < toIndex(last);
 
   // Takvim Pazartesi ile başlar; ayın dışında kalan hücreler boştur.
   const days: string[] = [];
@@ -62,14 +79,14 @@ export default function HistoryScreen() {
   const arrow = (direction: -1 | 1, enabled: boolean) => (
     <Pressable
       onPress={() => {
-        setMonth(index + direction);
+        setMonth(index + direction * (yearly ? 12 : 1));
         setSelected(null);
       }}
       disabled={!enabled}
       hitSlop={8}
       accessibilityRole="button"
       accessibilityState={{ disabled: !enabled }}
-      accessibilityLabel={direction < 0 ? 'Önceki ay' : 'Sonraki ay'}
+      accessibilityLabel={`${direction < 0 ? 'Önceki' : 'Sonraki'} ${yearly ? 'yıl' : 'ay'}`}
       style={[styles.round, { backgroundColor: theme.card }, !enabled && styles.disabled]}
     >
       <Ionicons
@@ -160,91 +177,126 @@ export default function HistoryScreen() {
           </Text>
         </View>
 
-        <View style={styles.row}>
-          {arrow(-1, !readOnly || index > toIndex(first))}
-          <Text style={[styles.month, { color: theme.text }]}>
-            {`${MONTHS[index % 12]} ${Math.floor(index / 12)}`}
-          </Text>
-          {arrow(1, index < toIndex(last))}
-        </View>
-
-        <View style={[styles.card, styles.grid, { backgroundColor: theme.card }]}>
-          {WEEK.map((name) => (
-            <Text
-              key={name}
-              maxFontSizeMultiplier={1.2}
-              style={[styles.cell, styles.weekday, { color: theme.muted }]}
-            >
-              {name}
-            </Text>
-          ))}
-          {days.map((day) => {
-            if (day < start) return <View key={day} style={styles.cell} />;
-            const done = isDone(habit.done, day);
-            const enabled = canSelect(day);
-            return (
-              <Pressable
-                key={day}
-                onPress={() => setSelected(day)}
-                disabled={!enabled}
-                accessibilityRole="button"
-                accessibilityState={{ selected: day === selected, disabled: !enabled }}
-                accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : 'yapılmadı'}`}
-                style={styles.cell}
-              >
-                <View
-                  style={[
-                    styles.day,
-                    enabled && { backgroundColor: done ? habit.color : theme.subtle },
-                    day === selected && { borderWidth: 2, borderColor: theme.text },
-                    !enabled && styles.disabled,
-                  ]}
-                >
-                  <Text
-                    maxFontSizeMultiplier={1.2}
-                    style={[styles.dayText, { color: done ? '#FFFFFF' : theme.muted }]}
-                  >
-                    {dayNumber(day)}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {selected && canSelect(selected) && (
-          <View style={[styles.card, { backgroundColor: theme.card }]}>
-            {renderRecord(selected)}
-            {!readOnly && selected < first && (
-              <Text style={[styles.text, { color: theme.muted }]}>
-                Bu güne kayıt eklersen hedefin bu tarihten itibaren hesaplanır.
-              </Text>
-            )}
-            {!readOnly && renderActions(selected)}
-          </View>
+        <Segments
+          options={[
+            { id: 'charts', label: 'Grafikler' },
+            { id: 'records', label: 'Kayıtlar' },
+          ]}
+          selected={view}
+          theme={theme}
+          onSelect={setView}
+        />
+        {view === 'charts' && (
+          <Segments
+            options={[
+              { id: 'month', label: 'Aylık' },
+              { id: 'year', label: 'Yıllık' },
+            ]}
+            selected={chartMode}
+            theme={theme}
+            onSelect={setChartMode}
+          />
         )}
 
-        <Text style={[styles.section, { color: theme.muted }]}>
-          {records.length > 0 ? `Bu ayın kayıtları (${records.length})` : 'Bu ay kayıt yok'}
-        </Text>
-        {records
-          .filter((day) => day !== selected)
-          .map((day) => (
-            <Pressable
-              key={day}
-              onPress={() =>
-                readOnly || habit.skipAmount ? setSelected(day) : setEditing({ visible: true, day })
-              }
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.card,
-                { backgroundColor: theme.card },
-                pressed && styles.pressed,
-              ]}
-            >
-              {renderRecord(day)}
-            </Pressable>
-          ))}
+        <View style={styles.row}>
+          {arrow(-1, canGoBack)}
+          <Text style={[styles.month, { color: theme.text }]}>
+            {yearly ? year : `${MONTHS[index % 12]} ${year}`}
+          </Text>
+          {arrow(1, canGoForward)}
+        </View>
+
+        {view === 'charts' ? (
+          <HabitCharts
+            habit={habit}
+            year={year}
+            month={yearly ? null : index % 12}
+            today={today}
+            theme={theme}
+          />
+        ) : (
+          <>
+            <View style={[styles.card, styles.grid, { backgroundColor: theme.card }]}>
+              {WEEK.map((name) => (
+                <Text
+                  key={name}
+                  maxFontSizeMultiplier={1.2}
+                  style={[styles.cell, styles.weekday, { color: theme.muted }]}
+                >
+                  {name}
+                </Text>
+              ))}
+              {days.map((day) => {
+                if (day < start) return <View key={day} style={styles.cell} />;
+                const done = isDone(habit.done, day);
+                const enabled = canSelect(day);
+                return (
+                  <Pressable
+                    key={day}
+                    onPress={() => setSelected(day)}
+                    disabled={!enabled}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: day === selected, disabled: !enabled }}
+                    accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : 'yapılmadı'}`}
+                    style={styles.cell}
+                  >
+                    <View
+                      style={[
+                        styles.day,
+                        enabled && { backgroundColor: done ? habit.color : theme.subtle },
+                        day === selected && { borderWidth: 2, borderColor: theme.text },
+                        !enabled && styles.disabled,
+                      ]}
+                    >
+                      <Text
+                        maxFontSizeMultiplier={1.2}
+                        style={[styles.dayText, { color: done ? '#FFFFFF' : theme.muted }]}
+                      >
+                        {dayNumber(day)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {selected && canSelect(selected) && (
+              <View style={[styles.card, { backgroundColor: theme.card }]}>
+                {renderRecord(selected)}
+                {!readOnly && selected < first && (
+                  <Text style={[styles.text, { color: theme.muted }]}>
+                    Bu güne kayıt eklersen hedefin bu tarihten itibaren hesaplanır.
+                  </Text>
+                )}
+                {!readOnly && renderActions(selected)}
+              </View>
+            )}
+
+            <Text style={[styles.section, { color: theme.muted }]}>
+              {records.length > 0 ? `Bu ayın kayıtları (${records.length})` : 'Bu ay kayıt yok'}
+            </Text>
+            {records
+              .filter((day) => day !== selected)
+              .map((day) => (
+                <Pressable
+                  key={day}
+                  onPress={() =>
+                    readOnly || habit.skipAmount
+                      ? setSelected(day)
+                      : setEditing({ visible: true, day })
+                  }
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.card,
+                    { backgroundColor: theme.card },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  {renderRecord(day)}
+                </Pressable>
+              ))}
+          </>
+        )}
       </ScrollView>
 
       <DetailSheet

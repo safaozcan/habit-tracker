@@ -1,0 +1,220 @@
+import { formatAmount } from './amount';
+import { addDays, DAYS, dayNumber, formatLong, formatShort, MONTHS, weekStart } from './dates';
+import { lastDay, monthRange } from './stats';
+import type { Habit } from './storage';
+import { getTemplate, type Item, type ListField, type Row } from './templates';
+
+/** Gün → değer */
+export type Series = Record<string, number>;
+
+/** Grafikte tek çubuğa düşen gün aralığı */
+export type Bucket = {
+  start: string;
+  end: string;
+  /** Eksen yazısı; yer açmak için boş olabilir. */
+  axis: string;
+  /** Çubuk seçilince yazan tam ad */
+  name: string;
+};
+
+export type Bar = { axis: string; name: string; value: number };
+
+export const round = (value: number) => Math.round(value * 100) / 100;
+
+/** Ayda her gün, yılda her ay bir çubuktur. month: 0-11, yıl için null */
+export function getBuckets(year: number, month: number | null): Bucket[] {
+  if (month === null) {
+    return MONTHS.map((name, i) => {
+      const [start, end] = monthRange(year, i);
+      return { start, end, axis: name.slice(0, 3), name: `${name} ${year}` };
+    });
+  }
+  const [start, end] = monthRange(year, month);
+  const buckets: Bucket[] = [];
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    const number = dayNumber(day);
+    const axis = number % 7 === 1 ? String(number) : '';
+    buckets.push({ start: day, end: day, axis, name: formatLong(day) });
+  }
+  return buckets;
+}
+
+/** Aya değen haftalar. Haftalık hedefle karşılaştırılabilsin diye tam hafta olarak alınır. */
+export function getWeeks(start: string, end: string): Bucket[] {
+  const weeks: Bucket[] = [];
+  for (let day = weekStart(start); day <= end; day = addDays(day, 7)) {
+    const last = addDays(day, 6);
+    weeks.push({
+      start: day,
+      end: last,
+      axis: `${dayNumber(day)}–${dayNumber(last)}`,
+      name: `${formatShort(day)} – ${formatShort(last)}`,
+    });
+  }
+  return weeks;
+}
+
+export function toBars(buckets: Bucket[], series: Series, combine: 'sum' | 'max'): Bar[] {
+  return buckets.map(({ start, end, axis, name }) => {
+    const values = Object.entries(series)
+      .filter(([day]) => day >= start && day <= end)
+      .map(([, value]) => value);
+    const value =
+      combine === 'sum' ? values.reduce((sum, item) => sum + item, 0) : Math.max(0, ...values);
+    return { axis, name, value: round(value) };
+  });
+}
+
+function pick(series: Series, start: string, end: string): Series {
+  return Object.fromEntries(
+    Object.entries(series)
+      .filter(([day, value]) => day >= start && day <= end && value > 0)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+}
+
+/** Yapılan her gün için 1 */
+export function getDoneSeries(habit: Habit, start: string, end: string): Series {
+  return pick(Object.fromEntries(Object.keys(habit.done).map((day) => [day, 1])), start, end);
+}
+
+/** Miktar girilen günler; tek dokunuşla işaretlenen alışkanlıkta boştur. */
+export function getAmountSeries(habit: Habit, start: string, end: string): Series {
+  return habit.skipAmount ? {} : pick(habit.done, start, end);
+}
+
+/** Alışkanlığın şu anki türüyle girilmiş detaylar */
+function getDetails(habit: Habit, start: string, end: string) {
+  return Object.entries(habit.details ?? {})
+    .filter(([day, { template }]) => day >= start && day <= end && template === habit.template)
+    .sort(([a], [b]) => (a < b ? -1 : 1));
+}
+
+/** Detaydaki bir sayı alanı, örn. koşu süresi */
+export function getFieldSeries(habit: Habit, key: string, start: string, end: string): Series {
+  return Object.fromEntries(
+    getDetails(habit, start, end).flatMap(([day, { values }]) =>
+      typeof values[key] === 'number' ? [[day, values[key]]] : [],
+    ),
+  );
+}
+
+/** İki alanın oranı, örn. ortalama tempo. Yalnızca ikisinin de girildiği günler katılır. */
+export function getRatio(habit: Habit, start: string, end: string): string | null {
+  const { ratio, unit } = getTemplate(habit.template);
+  if (!ratio || habit.skipAmount || habit.unit !== unit) return null;
+  const top = getFieldSeries(habit, ratio.of, start, end);
+  const bottom = getFieldSeries(habit, ratio.per, start, end);
+  const days = Object.keys(top).filter((day) => bottom[day] > 0);
+  if (days.length === 0) return null;
+  const sum = (series: Series) => days.reduce((total, day) => total + series[day], 0);
+  return ratio.format(sum(top) / sum(bottom));
+}
+
+export type Progress = { name: string; label: string; unit: string; series: Series };
+
+/** Liste öğelerinin günlük en iyi değerleri, örn. her hareketin en ağır seti. Sık yapılan önce. */
+export function getProgress(
+  habit: Habit,
+  field: ListField,
+  start: string,
+  end: string,
+): Progress[] {
+  const rowsByName = new Map<string, [string, Row[]][]>();
+  for (const [day, { values }] of getDetails(habit, start, end)) {
+    for (const item of (values[field.key] as Item[] | undefined) ?? []) {
+      const rows = item[field.rows.key] as Row[];
+      rowsByName.set(item.name, [...(rowsByName.get(item.name) ?? []), [day, rows]]);
+    }
+  }
+  return [...rowsByName]
+    .sort(([, a], [, b]) => b.length - a.length)
+    .flatMap(([name, entries]) => {
+      // İlk ölçü hiç girilmediyse (örn. ağırlıksız hareket) sıradakine bakılır.
+      for (const { key, label, unit } of field.best) {
+        const series: Series = {};
+        for (const [day, rows] of entries) {
+          const best = Math.max(0, ...rows.map((row) => row[key] ?? 0));
+          if (best > 0) series[day] = Math.max(series[day] ?? 0, best);
+        }
+        if (Object.keys(series).length > 0) return [{ name, label, unit, series }];
+      }
+      return [];
+    });
+}
+
+const MAX_GROUPS = 5;
+
+/** Miktarın metin alanına göre dağılımı, örn. kitap başına sayfa. Metin hiç girilmediyse boştur. */
+export function getGroups(
+  habit: Habit,
+  key: string,
+  amounts: Series,
+): { name: string; value: number }[] {
+  const totals = new Map<string, number>();
+  let unnamed = 0;
+  for (const [day, amount] of Object.entries(amounts)) {
+    const text = habit.details?.[day]?.values[key];
+    if (typeof text === 'string') totals.set(text, round((totals.get(text) ?? 0) + amount));
+    else unnamed = round(unnamed + amount);
+  }
+  if (totals.size === 0) return [];
+  const sorted = [...totals]
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+  const other = sorted.slice(MAX_GROUPS).reduce((sum, { value }) => sum + value, 0);
+  return [
+    ...sorted.slice(0, MAX_GROUPS),
+    ...(other > 0 ? [{ name: 'Diğerleri', value: round(other) }] : []),
+    ...(unnamed > 0 ? [{ name: 'Adı girilmemiş', value: unnamed }] : []),
+  ];
+}
+
+/** Pazartesiden pazara, o gün kaç kez yapıldığı */
+export function getWeekdayBars(done: Series): Bar[] {
+  const days = Object.keys(done);
+  return Array.from({ length: 7 }, (_, i) => {
+    const name = DAYS[(i + 1) % 7];
+    const value = days.filter((day) => addDays(weekStart(day), i) === day).length;
+    return { axis: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i], name, value };
+  });
+}
+
+/** Dönemde üst üste yapılan en fazla gün */
+export function getLongestStreak(done: Series): number {
+  let longest = 0;
+  for (const day of Object.keys(done)) {
+    if (done[addDays(day, -1)]) continue;
+    let length = 1;
+    while (done[addDays(day, length)]) length += 1;
+    longest = Math.max(longest, length);
+  }
+  return longest;
+}
+
+/** Dönemin, takibin son gününü aşmayan aralığı */
+export function getRange(
+  habit: Habit,
+  buckets: Bucket[],
+  today: string,
+): { start: string; end: string } {
+  const end = buckets[buckets.length - 1].end;
+  const last = lastDay(habit, today);
+  return { start: buckets[0].start, end: last < end ? last : end };
+}
+
+/** Eksen çizgileri: 0'dan başlayan, en büyük değeri kapsayan yuvarlak sayılar */
+export function getTicks(max: number): number[] {
+  const raw = max / 3;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const factor = [1, 2, 5, 10].find((item) => item * power >= raw * 0.999) ?? 10;
+  // Tam sayılarda 0,5 gibi ara çizgi çıkmasın; miktarlar en fazla 2 ondalıklıdır.
+  const step = Math.max(Number.isInteger(max) ? 1 : 0.01, factor * power);
+  const count = Math.max(1, Math.ceil(max / step - 1e-9));
+  return Array.from({ length: count + 1 }, (_, i) => round(i * step));
+}
+
+/** Eksende yer kaplamasın diye: 12000 → "12 bin" */
+export function formatTick(value: number): string {
+  return value >= 10_000 ? `${formatAmount(round(value / 1000))} bin` : formatAmount(value);
+}

@@ -11,6 +11,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Geçmiş: aylık takvim, detayları düzenleme, unutulan günü ekleme
 - Günlük ve haftalık seri, son 7 günün görünümü
 - Aylık ve yıllık özetler; silinen alışkanlıkların geçmişi korunur, istenirse gizlenir
+- Her alışkanlık için aylık ve yıllık grafikler (haftalık düzen, miktar, hareket gelişimi, kitaplar)
 - Açık ve koyu tema
 
 ## Çalıştırma
@@ -41,4 +42,5 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/HabitsContext.tsx`: ortak veri ve kaydetme
 - `src/storage.ts`: veri biçimi ve eski kayıtların dönüştürülmesi
 - `src/stats.ts`, `src/dates.ts`: özet ve seri hesapları
+- `src/charts.ts`, `src/HabitCharts.tsx`, `src/BarChart.tsx`: grafik verileri ve çizimi
 - `src/presets.ts`: hazır alışkanlıklar

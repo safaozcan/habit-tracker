@@ -1,7 +1,7 @@
 // Günler, cihazın yerel saatine göre "YYYY-AA-GG" anahtarlarıyla tutulur.
 // (toISOString UTC kullandığı için gece yarısı civarında yanlış güne kayardı.)
 
-const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+export const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
 export const MONTHS = [
   'Ocak',
@@ -44,6 +44,12 @@ export function lastSevenDays(today: string): string[] {
 export function formatLong(key: string): string {
   const date = fromKey(key);
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${DAYS[date.getDay()]}`;
+}
+
+/** "19 Aralık" */
+export function formatShort(key: string): string {
+  const date = fromKey(key);
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
 /** "19 Aralık 2026" */

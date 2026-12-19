@@ -21,7 +21,14 @@ type NumberField = {
   primary?: boolean;
 };
 
-type TextField = { kind: 'text'; key: string; label: string; placeholder?: string };
+type TextField = {
+  kind: 'text';
+  key: string;
+  label: string;
+  placeholder?: string;
+  /** Miktarın bu metne göre dağılımını gösteren grafiğin başlığı */
+  groupLabel: string;
+};
 
 export type ListField = {
   kind: 'list';
@@ -35,6 +42,12 @@ export type ListField = {
   copyLabel: string;
   rowTotal: (row: Row) => number;
   describeRows: (rows: Row[]) => string;
+  /** Günlük toplam grafiğinin başlığı */
+  totalLabel: string;
+  /** Öğe bazında gelişim grafiğinin başlığı */
+  progressLabel: string;
+  /** Gelişim grafiğinin ölçüsü; ilki hiç girilmediyse sıradaki kullanılır. */
+  best: { key: string; label: string; unit: string }[];
 };
 
 export type Field = NumberField | TextField | ListField;
@@ -60,6 +73,8 @@ export type Template = {
    * diğerleri kelimenin tamamıyla eşleşir.
    */
   keywords: string[];
+  /** Grafiklerde gösterilen oran (of / per); alışkanlığın birimi şablonunkiyle aynıysa hesaplanır. */
+  ratio?: { label: string; of: string; per: string; format: (value: number) => string };
   fields: Field[];
 };
 
@@ -139,6 +154,12 @@ export const TEMPLATES: Template[] = [
           ],
         },
         copyLabel: 'Son antrenmanı kopyala',
+        totalLabel: 'Kaldırılan toplam ağırlık',
+        progressLabel: 'Hareketlerde gelişim',
+        best: [
+          { key: 'weight', label: 'En ağır set', unit: 'kg' },
+          { key: 'reps', label: 'Bir sette en çok', unit: 'tekrar' },
+        ],
         rowTotal: ({ reps, weight = 0 }) => reps * weight,
         describeRows: (rows) => {
           const [first] = rows;
@@ -167,6 +188,16 @@ export const TEMPLATES: Template[] = [
     noun: 'Detay',
     unit: 'km',
     keywords: ['koş', 'koşu*', 'jogging', 'maraton*'],
+    ratio: {
+      label: 'Ortalama tempo',
+      of: 'duration',
+      per: 'distance',
+      // 5.5 → "5:30 dk/km"
+      format: (minutes) => {
+        const seconds = Math.round(minutes * 60);
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} dk/km`;
+      },
+    },
     fields: [
       { kind: 'number', key: 'distance', label: 'Mesafe', primary: true },
       { kind: 'number', key: 'duration', label: 'Süre', unit: 'dk' },
@@ -180,7 +211,13 @@ export const TEMPLATES: Template[] = [
     keywords: ['kitap*', 'roman*', 'oku', 'okuma*'],
     fields: [
       { kind: 'number', key: 'pages', label: 'Okunan', primary: true },
-      { kind: 'text', key: 'book', label: 'Kitap adı', placeholder: 'Örn. Kürk Mantolu Madonna' },
+      {
+        kind: 'text',
+        key: 'book',
+        label: 'Kitap adı',
+        placeholder: 'Örn. Kürk Mantolu Madonna',
+        groupLabel: 'Kitaplara göre',
+      },
     ],
   },
   {

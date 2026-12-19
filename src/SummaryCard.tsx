@@ -42,7 +42,7 @@ export function SummaryCard({
       <Pressable
         onPress={onHistory}
         accessibilityRole="button"
-        accessibilityLabel={`${habit.name}, yüzde ${percent}. Geçmişi aç`}
+        accessibilityLabel={`${habit.name}, yüzde ${percent}. Grafikleri aç`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <View style={[styles.emojiBox, { backgroundColor: habit.color + '26' }]}>
