@@ -43,7 +43,9 @@ export default function HistoryScreen() {
   const first = firstDay(habit);
   const last = lastDay(habit, today);
   const readOnly = habit.deletedOn !== undefined;
-  const index = Math.max(toIndex(first), Math.min(month ?? toIndex(last), toIndex(last)));
+  // Takip edilen alışkanlığa eklendiği günden öncesi için de kayıt girilebilir.
+  const canSelect = (day: string) => day <= last && (!readOnly || day >= first);
+  const index = Math.min(month ?? toIndex(last), toIndex(last));
   const [start, end] = monthRange(Math.floor(index / 12), index % 12);
 
   // Takvim Pazartesi ile başlar; ayın dışında kalan hücreler boştur.
@@ -159,7 +161,7 @@ export default function HistoryScreen() {
         </View>
 
         <View style={styles.row}>
-          {arrow(-1, index > toIndex(first))}
+          {arrow(-1, !readOnly || index > toIndex(first))}
           <Text style={[styles.month, { color: theme.text }]}>
             {`${MONTHS[index % 12]} ${Math.floor(index / 12)}`}
           </Text>
@@ -179,7 +181,7 @@ export default function HistoryScreen() {
           {days.map((day) => {
             if (day < start) return <View key={day} style={styles.cell} />;
             const done = isDone(habit.done, day);
-            const enabled = day >= first && day <= last;
+            const enabled = canSelect(day);
             return (
               <Pressable
                 key={day}
@@ -210,9 +212,14 @@ export default function HistoryScreen() {
           })}
         </View>
 
-        {selected && selected >= first && selected <= last && (
+        {selected && canSelect(selected) && (
           <View style={[styles.card, { backgroundColor: theme.card }]}>
             {renderRecord(selected)}
+            {!readOnly && selected < first && (
+              <Text style={[styles.text, { color: theme.muted }]}>
+                Bu güne kayıt eklersen hedefin bu tarihten itibaren hesaplanır.
+              </Text>
+            )}
             {!readOnly && renderActions(selected)}
           </View>
         )}

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { toKey } from './dates';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
-import type { Details, TemplateId } from './templates';
+import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
 
 export type Habit = {
   id: string;
@@ -39,6 +39,8 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 const HABITS_KEY = 'habits.v1';
 /** Detay türleri gelmeden önceki verinin bir defalık yedeği */
 const BACKUP_KEY = 'habits.v1.backup';
+/** Setler ayrı ayrı girilmeden önceki verinin bir defalık yedeği */
+const SETS_BACKUP_KEY = 'habits.v1.backup2';
 const THEME_KEY = 'theme.v1';
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
@@ -71,15 +73,23 @@ function upgrade({ quit, ...habit }: StoredHabit): Habit {
     weeklyTarget: habit.weeklyTarget ?? 7,
     createdOn: habit.createdOn ?? toKey(new Date(createdAt)),
     done,
+    details: Object.fromEntries(
+      Object.entries(habit.details ?? {}).map(([day, details]) => [day, upgradeDetails(details)]),
+    ),
   };
+}
+
+async function backUpOnce(key: string, raw: string): Promise<void> {
+  if (!(await AsyncStorage.getItem(key))) await AsyncStorage.setItem(key, raw);
 }
 
 export async function loadHabits(): Promise<Habit[]> {
   const raw = await AsyncStorage.getItem(HABITS_KEY);
   if (!raw) return [];
   const stored = JSON.parse(raw) as StoredHabit[];
-  if (stored.some((habit) => !habit.template) && !(await AsyncStorage.getItem(BACKUP_KEY))) {
-    await AsyncStorage.setItem(BACKUP_KEY, raw);
+  if (stored.some((habit) => !habit.template)) await backUpOnce(BACKUP_KEY, raw);
+  if (stored.some(({ details }) => Object.values(details ?? {}).some(hasOldExercises))) {
+    await backUpOnce(SETS_BACKUP_KEY, raw);
   }
   return stored.map(upgrade);
 }

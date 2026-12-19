@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Habit, HabitDraft } from './storage';
-import { getTemplate, TEMPLATES } from './templates';
+import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_COLORS, HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
 
 type Props = {
@@ -46,6 +46,7 @@ export function HabitForm({
   const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);
   const [template, setTemplate] = useState(initial.template ?? 'amount');
   const { fixedUnit } = getTemplate(template);
+  const templates = getRelevantTemplates(name, template);
   const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
 
   const trimmedName = name.trim();
@@ -157,11 +158,11 @@ export function HabitForm({
           />
         </View>
 
-        {!skipAmount && (
+        {!skipAmount && templates.length > 0 && (
           <>
             <Text style={labelStyle}>Detay türü</Text>
             <View style={[styles.panel, styles.chips, { backgroundColor: theme.card }]}>
-              {TEMPLATES.map((item) => (
+              {templates.map((item) => (
                 <Chip
                   key={item.id}
                   label={item.label}

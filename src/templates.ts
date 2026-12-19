@@ -1,4 +1,5 @@
 import { formatAmount, parseAmount } from './amount';
+import { fold } from './presets';
 
 /**
  * Alışkanlık türüne göre gün sonunda girilebilen detaylar.
@@ -14,7 +15,7 @@ type NumberField = {
   /** Boşsa alışkanlığın kendi birimi kullanılır. */
   unit?: string;
   integer?: boolean;
-  /** Yalnızca liste öğelerinde anlamlı: boş bırakılabilir. Öğe dışındaki alanlar hep isteğe bağlı. */
+  /** Yalnızca liste satırlarında anlamlı: boş bırakılabilir. Liste dışındaki alanlar hep isteğe bağlı. */
   optional?: boolean;
   /** Günün toplamı bu alandır; detaysız eski miktarlar da buraya dolar. */
   primary?: boolean;
@@ -27,18 +28,20 @@ export type ListField = {
   key: string;
   /** Küçük harfle, örn. "hareket" */
   itemLabel: string;
-  /** Öğenin adı; hazır seçeneklerden seçilir ya da yazılır. */
-  nameKey: string;
+  /** Öğe adı için hazır seçenekler; listede olmayan ad da yazılabilir. */
   options: string[];
-  fields: NumberField[];
+  /** Öğenin alt satırları, örn. hareketin setleri. Önce kaç tane olduğu sorulur. */
+  rows: { key: string; label: string; countLabel: string; max: number; fields: NumberField[] };
   copyLabel: string;
-  itemTotal: (item: Item) => number;
-  describeItem: (item: Item) => string;
+  rowTotal: (row: Row) => number;
+  describeRows: (rows: Row[]) => string;
 };
 
 export type Field = NumberField | TextField | ListField;
 
-export type Item = Record<string, number | string>;
+export type Row = Record<string, number>;
+/** `name` öğenin adı, diğer anahtar (örn. "sets") alt satırlarıdır. */
+export type Item = { name: string; [rowsKey: string]: string | Row[] };
 export type Values = Record<string, number | string | Item[]>;
 export type Details = { template: TemplateId; values: Values };
 
@@ -52,16 +55,22 @@ export type Template = {
   unit?: string;
   /** Toplam hesaplandığı için birim değiştirilemez. */
   fixedUnit?: boolean;
+  /**
+   * Alışkanlığın adında geçerse bu tür formda önerilir. Sonu * olanlar kelimenin başıyla,
+   * diğerleri kelimenin tamamıyla eşleşir.
+   */
+  keywords: string[];
   fields: Field[];
 };
 
-const number = (item: Item, key: string) => Number(item[key] ?? 0);
+const getRows = (field: ListField, item: Item) => item[field.rows.key] as Row[];
 
 export const TEMPLATES: Template[] = [
   {
     id: 'amount',
     label: 'Yalnızca miktar',
     noun: 'Miktar',
+    keywords: [],
     fields: [{ kind: 'number', key: 'amount', label: 'Miktar', primary: true }],
   },
   {
@@ -70,12 +79,27 @@ export const TEMPLATES: Template[] = [
     noun: 'Detay',
     unit: 'kilo',
     fixedUnit: true,
+    keywords: [
+      'ağırlık*',
+      'antrenman*',
+      'egzersiz*',
+      'spor*',
+      'salon*',
+      'gym',
+      'fitness*',
+      'push',
+      'pull',
+      'leg',
+      'bacak*',
+      'göğüs*',
+      'sırt*',
+      'kas',
+    ],
     fields: [
       {
         kind: 'list',
         key: 'exercises',
         itemLabel: 'hareket',
-        nameKey: 'name',
         options: [
           'Bench Press',
           'Squat',
@@ -104,16 +128,36 @@ export const TEMPLATES: Template[] = [
           'Dips',
           'Chin-up',
         ],
-        fields: [
-          { kind: 'number', key: 'sets', label: 'Set', integer: true },
-          { kind: 'number', key: 'reps', label: 'Tekrar', integer: true },
-          { kind: 'number', key: 'weight', label: 'Ağırlık (kg)', optional: true },
-        ],
+        rows: {
+          key: 'sets',
+          label: 'set',
+          countLabel: 'Kaç set?',
+          max: 20,
+          fields: [
+            { kind: 'number', key: 'reps', label: 'Tekrar', integer: true },
+            { kind: 'number', key: 'weight', label: 'Ağırlık (kg)', optional: true },
+          ],
+        },
         copyLabel: 'Son antrenmanı kopyala',
-        itemTotal: (item) => number(item, 'sets') * number(item, 'reps') * number(item, 'weight'),
-        describeItem: (item) =>
-          `${item.name}: ${item.sets}×${item.reps}` +
-          (item.weight ? `, ${formatAmount(number(item, 'weight'))} kg` : ''),
+        rowTotal: ({ reps, weight = 0 }) => reps * weight,
+        describeRows: (rows) => {
+          const [first] = rows;
+          const same = rows.every(
+            ({ reps, weight }) => reps === first.reps && weight === first.weight,
+          );
+          if (same) {
+            const weight = first.weight ? `, ${formatAmount(first.weight)} kg` : '';
+            return `${rows.length}×${first.reps}${weight}`;
+          }
+          if (rows.every(({ weight }) => !weight)) {
+            return `${rows.map(({ reps }) => reps).join(', ')} tekrar`;
+          }
+          return rows
+            .map(({ reps, weight }) =>
+              weight ? `${reps}×${formatAmount(weight)} kg` : `${reps} tekrar`,
+            )
+            .join(', ');
+        },
       },
     ],
   },
@@ -122,6 +166,7 @@ export const TEMPLATES: Template[] = [
     label: 'Koşu',
     noun: 'Detay',
     unit: 'km',
+    keywords: ['koş', 'koşu*', 'jogging', 'maraton*'],
     fields: [
       { kind: 'number', key: 'distance', label: 'Mesafe', primary: true },
       { kind: 'number', key: 'duration', label: 'Süre', unit: 'dk' },
@@ -132,6 +177,7 @@ export const TEMPLATES: Template[] = [
     label: 'Kitap okuma',
     noun: 'Detay',
     unit: 'sayfa',
+    keywords: ['kitap*', 'roman*', 'oku', 'okuma*'],
     fields: [
       { kind: 'number', key: 'pages', label: 'Okunan', primary: true },
       { kind: 'text', key: 'book', label: 'Kitap adı', placeholder: 'Örn. Kürk Mantolu Madonna' },
@@ -142,12 +188,52 @@ export const TEMPLATES: Template[] = [
     label: 'Su içme',
     noun: 'Miktar',
     unit: 'bardak',
+    keywords: ['su'],
     fields: [{ kind: 'number', key: 'glasses', label: 'İçilen su', primary: true }],
   },
 ];
 
 export function getTemplate(id: TemplateId): Template {
   return TEMPLATES.find((template) => template.id === id) ?? TEMPLATES[0];
+}
+
+/**
+ * Formda önerilecek türler. Alışkanlıkla ilgili tür yoksa boş döner.
+ * @param selected Kayıtlı tür; ilgisiz görünse de ayar sessizce değişmesin diye listede kalır.
+ */
+export function getRelevantTemplates(name: string, selected: TemplateId): Template[] {
+  const words = fold(name).split(/[^a-z0-9]+/);
+  const matches = ({ id, keywords }: Template) =>
+    (id === selected && id !== 'amount') ||
+    keywords.some((keyword) => {
+      const text = fold(keyword);
+      return text.endsWith('*')
+        ? words.some((word) => word.startsWith(text.slice(0, -1)))
+        : words.includes(text);
+    });
+  const relevant = TEMPLATES.filter(matches);
+  return relevant.length > 0 ? [TEMPLATES[0], ...relevant] : [];
+}
+
+/** İlk detay sürümünde hareketin tek tekrar ve ağırlığı vardı: { sets: 3, reps: 10, weight: 60 } */
+type OldExercise = { name: string; sets: number; reps: number; weight?: number };
+
+export function hasOldExercises({ template, values }: Details): boolean {
+  const items = values.exercises as unknown as (Item | OldExercise)[] | undefined;
+  return template === 'strength' && (items ?? []).some((item) => typeof item.sets === 'number');
+}
+
+/** Eski hareketleri o kadar eş sete çevirir. */
+export function upgradeDetails(details: Details): Details {
+  if (!hasOldExercises(details)) return details;
+  const items = details.values.exercises as unknown as (Item | OldExercise)[];
+  const exercises = items.map((item): Item => {
+    if (typeof item.sets !== 'number') return item as Item;
+    const { name, sets, reps, weight } = item as OldExercise;
+    const row: Row = weight === undefined ? { reps } : { reps, weight };
+    return { name, sets: Array.from({ length: Math.min(sets, 20) }, () => ({ ...row })) };
+  });
+  return { ...details, values: { ...details.values, exercises } };
 }
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -158,7 +244,9 @@ export function getTotal({ fields }: Template, values: Values): number {
     fields.reduce((sum, field) => {
       const value = values[field.key];
       if (field.kind === 'list' && Array.isArray(value)) {
-        return value.reduce((itemSum, item) => itemSum + field.itemTotal(item), sum);
+        return value
+          .flatMap((item) => getRows(field, item))
+          .reduce((rowSum, row) => rowSum + field.rowTotal(row), sum);
       }
       return field.kind === 'number' && field.primary ? sum + Number(value ?? 0) : sum;
     }, 0),
@@ -185,27 +273,64 @@ export function summarize(details: Details, habitUnit: string): string {
 export function describeItems(details: Details): string[] {
   return getTemplate(details.template).fields.flatMap((field) =>
     field.kind === 'list'
-      ? ((details.values[field.key] as Item[] | undefined) ?? []).map(field.describeItem)
+      ? ((details.values[field.key] as Item[] | undefined) ?? []).map(
+          (item) => `${item.name}: ${field.describeRows(getRows(field, item))}`,
+        )
       : [],
   );
 }
 
 // --- Detay ekranındaki taslak: sayılar yazılırken metin olarak tutulur. ---
 
-export type DraftItem = { id: string; texts: Record<string, string> };
+export type DraftItem = {
+  id: string;
+  name: string;
+  count: string;
+  /** Sayı azaltılınca fazla satırlar burada durur; yeniden artırılırsa yazılanlar geri gelir. */
+  rows: Record<string, string>[];
+};
 export type Draft = Record<string, string | DraftItem[]>;
 
 let nextId = 0;
 
-export function toDraftItem(item: Item): DraftItem {
+/** @param item Verilmezse yalnızca adı olan boş öğe */
+export function toDraftItem(field: ListField, item: Item | { name: string }): DraftItem {
   nextId += 1;
-  const texts = Object.fromEntries(
-    Object.entries(item).map(([key, value]) => [
-      key,
-      typeof value === 'number' ? formatAmount(value) : value,
-    ]),
-  );
-  return { id: String(nextId), texts };
+  const rows = ((item as Item)[field.rows.key] as Row[] | undefined) ?? [];
+  return {
+    id: String(nextId),
+    name: item.name,
+    count: rows.length > 0 ? String(rows.length) : '',
+    rows: rows.map((row) =>
+      Object.fromEntries(Object.entries(row).map(([key, value]) => [key, formatAmount(value)])),
+    ),
+  };
+}
+
+/** Geçerli satır sayısı; boşsa ya da sınır dışındaysa null. */
+export function parseCount(field: ListField, text: string): number | null {
+  const count = /^\d+$/.test(text) ? Number(text) : 0;
+  return count >= 1 && count <= field.rows.max ? count : null;
+}
+
+export function getVisibleRows(field: ListField, item: DraftItem): Record<string, string>[] {
+  return item.rows.slice(0, parseCount(field, item.count) ?? 0);
+}
+
+export function setCount(field: ListField, item: DraftItem, text: string): DraftItem {
+  const missing = (parseCount(field, text) ?? 0) - item.rows.length;
+  const added = Array.from({ length: Math.max(0, missing) }, () => ({}));
+  return { ...item, count: text, rows: [...item.rows, ...added] };
+}
+
+export function setRowText(item: DraftItem, index: number, key: string, text: string): DraftItem {
+  const rows = item.rows.map((row, i) => (i === index ? { ...row, [key]: text } : row));
+  return { ...item, rows };
+}
+
+/** İlk satırın değerlerini bütün satırlara yazar. */
+export function fillRows(item: DraftItem): DraftItem {
+  return { ...item, rows: item.rows.map(() => ({ ...item.rows[0] })) };
 }
 
 /** @param amount Detayı olmayan günün miktarı; ana sayı alanına dolar. */
@@ -213,7 +338,8 @@ export function toDraft({ fields }: Template, values: Values | undefined, amount
   return Object.fromEntries(
     fields.map((field) => {
       const value = values?.[field.key];
-      if (field.kind === 'list') return [field.key, ((value as Item[]) ?? []).map(toDraftItem)];
+      if (field.kind === 'list')
+        return [field.key, ((value as Item[]) ?? []).map((item) => toDraftItem(field, item))];
       if (typeof value === 'number') return [field.key, formatAmount(value)];
       if (typeof value === 'string') return [field.key, value];
       const legacy = !values && field.kind === 'number' && field.primary && amount > 0;
@@ -242,14 +368,19 @@ export function parseDraft({ fields }: Template, draft: Draft): Values | null {
     const value = draft[field.key];
     if (field.kind === 'list') {
       const items: Item[] = [];
-      for (const { texts } of value as DraftItem[]) {
-        const item: Item = { [field.nameKey]: texts[field.nameKey] };
-        for (const sub of field.fields) {
-          const parsed = parseNumber(sub, texts[sub.key] ?? '', !sub.optional);
-          if (parsed === null) return null;
-          if (parsed !== undefined) item[sub.key] = parsed;
+      for (const draftItem of value as DraftItem[]) {
+        if (parseCount(field, draftItem.count) === null) return null;
+        const rows: Row[] = [];
+        for (const texts of getVisibleRows(field, draftItem)) {
+          const row: Row = {};
+          for (const cell of field.rows.fields) {
+            const parsed = parseNumber(cell, texts[cell.key] ?? '', !cell.optional);
+            if (parsed === null) return null;
+            if (parsed !== undefined) row[cell.key] = parsed;
+          }
+          rows.push(row);
         }
-        items.push(item);
+        items.push({ name: draftItem.name, [field.rows.key]: rows });
       }
       if (items.length > 0) values[field.key] = items;
     } else if (field.kind === 'number') {
@@ -298,8 +429,7 @@ export function getUsedItems(
   const used = new Map<string, Item>();
   for (const [, { values }] of otherDays(all, template, day)) {
     for (const item of (values[field.key] as Item[] | undefined) ?? []) {
-      const name = String(item[field.nameKey]);
-      if (!used.has(name)) used.set(name, item);
+      if (!used.has(item.name)) used.set(item.name, item);
     }
   }
   return used;

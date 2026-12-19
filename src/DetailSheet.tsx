@@ -16,6 +16,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
+import { ItemCard } from './ItemCard';
 import { OptionPicker } from './OptionPicker';
 import type { Habit } from './storage';
 import {
@@ -126,12 +127,8 @@ function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentPr
     setDraft((current) => ({ ...current, [key]: text }));
   const changeItems = (key: string, change: (items: DraftItem[]) => DraftItem[]) =>
     setDraft((current) => ({ ...current, [key]: change(current[key] as DraftItem[]) }));
-  const setItemText = (key: string, itemId: string, subKey: string, text: string) =>
-    changeItems(key, (items) =>
-      items.map((item) =>
-        item.id === itemId ? { ...item, texts: { ...item.texts, [subKey]: text } } : item,
-      ),
-    );
+  const changeItem = (key: string, itemId: string, change: (item: DraftItem) => DraftItem) =>
+    changeItems(key, (items) => items.map((item) => (item.id === itemId ? change(item) : item)));
 
   if (picking) {
     const { field, itemId } = picking;
@@ -144,10 +141,10 @@ function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentPr
         theme={theme}
         onCancel={() => setPicking(null)}
         onSelect={(name) => {
-          if (itemId) setItemText(field.key, itemId, field.nameKey, name);
+          if (itemId) changeItem(field.key, itemId, (item) => ({ ...item, name }));
           else {
             // Daha önce yapıldıysa son değerleriyle gelir.
-            const item = toDraftItem(used.get(name) ?? { [field.nameKey]: name });
+            const item = toDraftItem(field, used.get(name) ?? { name });
             changeItems(field.key, (items) => [...items, item]);
           }
           setPicking(null);
@@ -228,10 +225,10 @@ function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentPr
     }
 
     const items = draft[field.key] as DraftItem[];
-    const names = items.map((item) => item.texts[field.nameKey]);
+    const names = items.map((item) => item.name);
     const last = getLastList(habit.details, template, field, day);
     // Zaten eklenmiş hareketler ikinci kez kopyalanmaz.
-    const copyable = last?.items.filter((item) => !names.includes(String(item[field.nameKey])));
+    const copyable = last?.items.filter((item) => !names.includes(item.name));
     const total = values ? getTotal(template, values) : 0;
 
     return (
@@ -239,7 +236,10 @@ function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentPr
         {last && copyable && copyable.length > 0 && (
           <Pressable
             onPress={() =>
-              changeItems(field.key, (current) => [...current, ...copyable.map(toDraftItem)])
+              changeItems(field.key, (current) => [
+                ...current,
+                ...copyable.map((item) => toDraftItem(field, item)),
+              ])
             }
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -258,68 +258,19 @@ function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentPr
           </Pressable>
         )}
 
-        {items.map((item) => {
-          const name = item.texts[field.nameKey];
-          const invalid = field.fields
-            .filter((sub) => !isNumberValid(sub, item.texts[sub.key] ?? '', !sub.optional))
-            .map((sub) => sub.label);
-          return (
-            <View key={item.id} style={[styles.item, { backgroundColor: theme.card }]}>
-              <View style={styles.itemHeader}>
-                <Pressable
-                  onPress={() => setPicking({ field, itemId: item.id })}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${name}, değiştir`}
-                  style={styles.itemName}
-                >
-                  <Text style={[styles.itemTitle, { color: theme.text }]} numberOfLines={2}>
-                    {name}
-                  </Text>
-                  <Ionicons name="pencil" size={14} color={theme.muted} />
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    changeItems(field.key, (current) => current.filter(({ id }) => id !== item.id))
-                  }
-                  hitSlop={12}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${name}, sil`}
-                >
-                  <Ionicons name="trash-outline" size={20} color={theme.danger} />
-                </Pressable>
-              </View>
-              <View style={styles.itemFields}>
-                {field.fields.map((sub) => (
-                  <View key={sub.key} style={styles.itemField}>
-                    <Text style={[styles.itemLabel, { color: theme.muted }]} numberOfLines={1}>
-                      {sub.label}
-                    </Text>
-                    <TextInput
-                      value={item.texts[sub.key] ?? ''}
-                      onChangeText={(text) => setItemText(field.key, item.id, sub.key, text)}
-                      keyboardType={sub.integer ? 'number-pad' : 'decimal-pad'}
-                      keyboardAppearance={keyboardAppearance}
-                      placeholder={sub.optional ? '–' : '0'}
-                      placeholderTextColor={theme.muted}
-                      maxLength={7}
-                      selectTextOnFocus
-                      accessibilityLabel={`${name}, ${sub.label}`}
-                      style={[
-                        styles.itemInput,
-                        { backgroundColor: theme.background, color: theme.text },
-                      ]}
-                    />
-                  </View>
-                ))}
-              </View>
-              {invalid.length > 0 && (
-                <Text style={[styles.note, { color: theme.muted }]}>
-                  Geçerli bir sayı gir: {invalid.join(', ')}
-                </Text>
-              )}
-            </View>
-          );
-        })}
+        {items.map((item) => (
+          <ItemCard
+            key={item.id}
+            field={field}
+            item={item}
+            theme={theme}
+            onChange={(next) => changeItem(field.key, item.id, () => next)}
+            onRename={() => setPicking({ field, itemId: item.id })}
+            onDelete={() =>
+              changeItems(field.key, (current) => current.filter(({ id }) => id !== item.id))
+            }
+          />
+        ))}
 
         <Pressable
           onPress={() => setPicking({ field })}
@@ -430,21 +381,6 @@ const styles = StyleSheet.create({
   },
   copyTexts: { flex: 1, gap: 2 },
   copyTitle: { fontSize: 16, fontWeight: '600' },
-  item: { borderRadius: 16, padding: 16, gap: 12 },
-  itemHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  itemName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  itemTitle: { flexShrink: 1, fontSize: 17, fontWeight: '600' },
-  itemFields: { flexDirection: 'row', gap: 10 },
-  itemField: { flex: 1, gap: 4 },
-  itemLabel: { fontSize: 13, textAlign: 'center' },
-  itemInput: {
-    borderRadius: 12,
-    paddingVertical: 12,
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-    minWidth: 0,
-  },
   add: { borderRadius: 16, paddingVertical: 14, alignItems: 'center' },
   addText: { fontSize: 16, fontWeight: '700' },
   total: { fontSize: 16, fontWeight: '700', textAlign: 'center', marginTop: 4 },
