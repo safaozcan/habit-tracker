@@ -14,6 +14,14 @@ export function getDaySummary(habit: Habit, day: string): string | null {
   return amount && !habit.skipAmount ? `${formatAmount(amount)} ${habit.unit}` : null;
 }
 
+/** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
+export function getDailyGoal(habit: Habit, day: string): string | null {
+  if (habit.skipAmount || !habit.dailyTarget) return null;
+  const amount = habit.done[day] ?? 0;
+  const reached = amount >= habit.dailyTarget ? ' ✓' : '';
+  return `${formatAmount(amount)} / ${formatAmount(habit.dailyTarget)} ${habit.unit}${reached}`;
+}
+
 /** İşareti kaldırmak girilmiş bir bilgiyi de silecekse önce sorar. */
 export function confirmUnmark(habit: Habit, day: string, theme: Theme, onConfirm: () => void) {
   const summary = getDaySummary(habit, day);

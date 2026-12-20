@@ -8,7 +8,7 @@ import { HABIT_COLORS } from './theme';
  * https://readmedium.com/top-100-habits-to-track-in-2018-4940bf459d5
  * Aynı anlama gelen ya da yalnızca süre/saat farkı olan maddeler çıkarıldı.
  */
-export type HabitPreset = Omit<HabitDraft, 'weeklyTarget'> & {
+export type HabitPreset = Omit<HabitDraft, 'weeklyTarget' | 'dailyTarget'> & {
   /** Aramada isimle birlikte bakılan eş anlamlılar */
   keywords: string;
 };

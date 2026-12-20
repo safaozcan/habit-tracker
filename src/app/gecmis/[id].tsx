@@ -10,7 +10,7 @@ import { HabitCharts } from '../../HabitCharts';
 import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { getCardColors } from '../../habitColors';
-import { confirmUnmark, getDaySummary } from '../../records';
+import { confirmUnmark, getDailyGoal, getDaySummary } from '../../records';
 import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
 import { describeItems, getTemplate } from '../../templates';
@@ -100,12 +100,16 @@ export default function HistoryScreen() {
   const renderRecord = (day: string) => {
     const details = habit.details?.[day];
     const done = isDone(habit.done, day);
+    const goal = getDailyGoal(habit, day);
     return (
       <>
         <Text style={[styles.recordDate, { color: theme.text }]}>{formatLong(day)}</Text>
         <Text style={[styles.text, { color: theme.muted }]}>
           {done ? (getDaySummary(habit, day) ?? 'Yapıldı') : 'Yapılmadı'}
         </Text>
+        {goal && (
+          <Text style={[styles.text, { color: theme.muted }]}>Günlük hedef: {goal}</Text>
+        )}
         {details &&
           describeItems(details).map((line, i) => (
             <Text key={i} style={[styles.text, { color: theme.text }]}>

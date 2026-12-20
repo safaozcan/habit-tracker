@@ -19,6 +19,8 @@ export type Habit = {
   template: TemplateId;
   /** Haftada hedeflenen gün sayısı (1-7) */
   weeklyTarget: number;
+  /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
+  dailyTarget?: number;
   /** Eklendiği gün */
   createdOn: string;
   /** Silindiği gün. Silinenler Bugün'de görünmez, geçmişleri özetlerde kalır. */
@@ -33,7 +35,14 @@ export type Habit = {
 
 export type HabitDraft = Pick<
   Habit,
-  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'template' | 'weeklyTarget'
+  | 'name'
+  | 'emoji'
+  | 'color'
+  | 'unit'
+  | 'skipAmount'
+  | 'template'
+  | 'weeklyTarget'
+  | 'dailyTarget'
 >;
 
 export type ThemeMode = 'system' | 'light' | 'dark';

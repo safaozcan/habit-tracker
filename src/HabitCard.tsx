@@ -15,7 +15,7 @@ import {
 } from './dates';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
-import { getDaySummary } from './records';
+import { getDailyGoal, getDaySummary } from './records';
 import type { Habit } from './storage';
 import { getTemplate } from './templates';
 import type { Theme } from './theme';
@@ -55,6 +55,9 @@ export function HabitCard({
   const showDetails = shows('details') && !habit.skipAmount;
   const done = isDone(habit.done, selectedDay);
   const summary = getDaySummary(habit, selectedDay);
+  const goal = getDailyGoal(habit, selectedDay);
+  // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
+  const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
   const isPast = selectedDay !== today;
   const { noun } = getTemplate(habit.template);
   const streak = getStreak(habit.done, today);
@@ -110,10 +113,13 @@ export function HabitCard({
                 {streakText}
               </Text>
             )}
-            {shows('today') && summary && (
+            {shows('today') && dayText && (
               <Text style={[styles.detail, { color: theme.muted }]}>
-                {isPast ? formatShort(selectedDay) : 'Bugün'}: {summary}
+                {isPast ? formatShort(selectedDay) : 'Bugün'}: {dayText}
               </Text>
+            )}
+            {shows('today') && goal && goal !== dayText && (
+              <Text style={[styles.detail, { color: theme.muted }]}>Günlük hedef: {goal}</Text>
             )}
           </View>
         </Pressable>

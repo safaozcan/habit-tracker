@@ -94,7 +94,22 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     weeks &&
     toBars(weeks, getDoneSeries(habit, weeks[0].start, weeks[weeks.length - 1].end), 'sum');
 
-  const amountChart = (key: string, title: string, series: Series, chartUnit: string) => {
+  // Günlük hedef yalnızca her çubuğun bir gün olduğu ay görünümünde anlamlıdır.
+  const dailyTarget =
+    month !== null && habit.dailyTarget
+      ? {
+          value: habit.dailyTarget,
+          label: `Günlük hedef: ${formatAmount(habit.dailyTarget)} ${unit}`,
+        }
+      : undefined;
+
+  const amountChart = (
+    key: string,
+    title: string,
+    series: Series,
+    chartUnit: string,
+    target?: { value: number; label: string },
+  ) => {
     const bars = toBars(buckets, series, 'sum');
     if (bars.every(({ value }) => value === 0)) return null;
     return (
@@ -103,6 +118,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
         title={title}
         summary={`Toplam ${formatAmount(sum(series))} ${chartUnit}`}
         bars={bars}
+        target={target}
         unit={chartUnit}
         color={color}
         theme={theme}
@@ -228,7 +244,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
         if (habit.skipAmount) return null;
         if (field.kind === 'list') {
           return [
-            amountChart(field.key, field.totalLabel, amounts, unit),
+            amountChart(field.key, field.totalLabel, amounts, unit, dailyTarget),
             <View key="progress">
               {renderProgress(field.progressLabel, getProgress(habit, field, start, end))}
             </View>,
@@ -238,7 +254,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
           return renderGroups(field.groupLabel, getGroups(habit, field.key, amounts));
         }
         return field.primary
-          ? amountChart(field.key, field.label, amounts, unit)
+          ? amountChart(field.key, field.label, amounts, unit, dailyTarget)
           : amountChart(
               field.key,
               field.label,

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { formatAmount, parseAmount } from './amount';
 import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import type { Palette } from './palettes';
 import { isSameName } from './presets';
@@ -60,6 +61,13 @@ export function HabitForm({
   const { fixedUnit } = getTemplate(template);
   const templates = getRelevantTemplates(name, template);
   const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
+  const [dailyTarget, setDailyTarget] = useState(
+    initial.dailyTarget ? formatAmount(initial.dailyTarget) : '',
+  );
+  const parsedDailyTarget = parseAmount(dailyTarget);
+  // Alan görünmüyorsa içindeki yazı kaydetmeyi engellemesin.
+  const dailyTargetInvalid =
+    !skipAmount && dailyTarget.trim() !== '' && parsedDailyTarget === null;
 
   const trimmedName = name.trim();
   const trimmedUnit = unit.trim();
@@ -72,7 +80,7 @@ export function HabitForm({
     !skipAmount && !trimmedUnit && 'ölçü birimi',
     weeklyTarget === null && 'haftalık hedef',
   ].filter(Boolean);
-  const canSave = missing.length === 0 && !nameTaken;
+  const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid;
   const save = () => {
     if (!canSave || weeklyTarget === null) return;
     onSave({
@@ -83,6 +91,7 @@ export function HabitForm({
       skipAmount,
       template,
       weeklyTarget,
+      dailyTarget: parsedDailyTarget ?? undefined,
     });
   };
   const unitChangesHistory =
@@ -289,6 +298,32 @@ export function HabitForm({
           })}
         </View>
 
+        {!skipAmount && (
+          <>
+            <Text style={labelStyle}>Günlük miktar hedefi (isteğe bağlı)</Text>
+            <View style={[styles.amountBox, { backgroundColor: theme.card }]}>
+              <TextInput
+                value={dailyTarget}
+                onChangeText={setDailyTarget}
+                placeholder="Örn. 8"
+                placeholderTextColor={theme.muted}
+                accessibilityLabel={`Günlük miktar hedefi, ${trimmedUnit || 'isteğe bağlı'}`}
+                keyboardType="decimal-pad"
+                maxLength={10}
+                selectTextOnFocus
+                keyboardAppearance={theme.dark ? 'dark' : 'light'}
+                style={[styles.amountInput, { color: theme.text }]}
+              />
+              <Text style={[styles.amountUnit, { color: theme.muted }]}>{trimmedUnit}</Text>
+            </View>
+            {dailyTargetInvalid && (
+              <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
+                Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5) ya da boş bırak.
+              </Text>
+            )}
+          </>
+        )}
+
         <Text style={labelStyle}>Renk</Text>
         <View style={[styles.panel, { backgroundColor: theme.card }]}>
           {colors.map((item) => {
@@ -397,6 +432,9 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20 },
   label: { fontSize: 14, fontWeight: '600', marginTop: 20, marginBottom: 8, marginLeft: 4 },
   input: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
+  amountBox: { borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingRight: 16 },
+  amountInput: { flex: 1, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
+  amountUnit: { fontSize: 16 },
   panel: { borderRadius: 16, padding: 8, flexDirection: 'row', flexWrap: 'wrap' },
   option: {
     flexDirection: 'row',
