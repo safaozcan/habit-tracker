@@ -52,8 +52,6 @@ export function HabitCard({
   const { theme, mark, onMark: onMarkColor, tint } = getCardColors(habit.color, palette, appTheme);
   const check = getCheckColors(palette, appTheme.dark);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
-  const showHistory = shows('history');
-  const showDetails = shows('details') && !habit.skipAmount;
   const done = isDone(habit.done, selectedDay);
   const summary = getDaySummary(habit, selectedDay);
   const goal = getDailyGoal(habit, selectedDay);
@@ -185,33 +183,29 @@ export function HabitCard({
         </Pressable>
       )}
 
-      {(showHistory || showDetails) && (
-        <View style={styles.footer}>
-          {showHistory && (
-            <Pressable
-              onPress={onHistory}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={`${habit.name} geçmişi`}
-            >
-              <Text style={[styles.link, { color: theme.muted }]}>Geçmiş</Text>
-            </Pressable>
-          )}
-          {showDetails && (
-            <Pressable
-              onPress={onDetails}
-              style={styles.detailsLink}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={`${habit.name}: ${noun} ${summary ? 'düzenle' : 'ekle'}`}
-            >
-              <Text style={[styles.link, { color: theme.text }]}>
-                {summary ? `${noun}ı düzenle` : `+ ${noun} ekle`}
-              </Text>
-            </Pressable>
-          )}
-        </View>
-      )}
+      <View style={styles.footer}>
+        <Pressable
+          onPress={onHistory}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={`${habit.name} geçmişi`}
+        >
+          <Text style={[styles.link, { color: theme.muted }]}>Geçmiş</Text>
+        </Pressable>
+        {!habit.skipAmount && (
+          <Pressable
+            onPress={onDetails}
+            style={styles.detailsLink}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={`${habit.name}: ${noun} ${summary ? 'düzenle' : 'ekle'}`}
+          >
+            <Text style={[styles.link, { color: theme.text }]}>
+              {summary ? `${noun}ı düzenle` : `+ ${noun} ekle`}
+            </Text>
+          </Pressable>
+        )}
+      </View>
     </Pressable>
   );
 }

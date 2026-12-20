@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { CardPart } from './cardParts';
+import { CARD_PARTS, type CardPart } from './cardParts';
 import { toKey } from './dates';
 import { getPalette, type PaletteId } from './palettes';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
@@ -139,7 +139,9 @@ export function savePaletteId(id: PaletteId): Promise<void> {
 /** Kartlarda gizlenen bölümler. Gizlenenler saklanır; böylece yeni eklenen bölümler açık gelir. */
 export async function loadHiddenParts(): Promise<CardPart[]> {
   const raw = await AsyncStorage.getItem(HIDDEN_PARTS_KEY);
-  return raw ? (JSON.parse(raw) as CardPart[]) : [];
+  // Ayarlardan kaldırılmış bölümler, eskiden gizlenmiş olsa da yeniden görünür.
+  const stored: string[] = raw ? JSON.parse(raw) : [];
+  return CARD_PARTS.map(({ id }) => id).filter((id) => stored.includes(id));
 }
 
 export function saveHiddenParts(parts: CardPart[]): Promise<void> {
