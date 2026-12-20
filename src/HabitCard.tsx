@@ -14,7 +14,7 @@ import {
   lastSevenDays,
 } from './dates';
 import { getCardColors } from './habitColors';
-import type { Palette } from './palettes';
+import { getCheckColors, type Palette } from './palettes';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
 import { getTemplate } from './templates';
@@ -49,6 +49,7 @@ export function HabitCard({
   onMove,
 }: Props) {
   const { theme, mark, onMark: onMarkColor, tint } = getCardColors(habit.color, palette, appTheme);
+  const check = getCheckColors(palette, appTheme.dark);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
   const showHistory = shows('history');
   const showDetails = shows('details') && !habit.skipAmount;
@@ -125,11 +126,11 @@ export function HabitCard({
           style={({ pressed }) => [
             styles.check,
             { borderColor: mark },
-            done && { backgroundColor: mark },
+            done && { backgroundColor: check.color, borderColor: check.color },
             pressed && styles.pressed,
           ]}
         >
-          {done && <Text style={[styles.checkMark, { color: onMarkColor }]}>✓</Text>}
+          {done && <Text style={[styles.checkMark, { color: check.onColor }]}>✓</Text>}
         </Pressable>
       </View>
 

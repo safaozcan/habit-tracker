@@ -10,16 +10,24 @@ import type { Theme } from './theme';
 // HABIT_COLORS yerine bunlardan gelir. Bu renkler çok açık olduğu için kartın ZEMİNİ olarak
 // kullanılmalı; üzerindeki yazı, ikon ve halka light.text rengiyle (koyu) çizilmeli.
 // Beyaz kart üzerinde ince çizgi/halka rengi olarak kullanılırsa görünmez.
+//
+// check: Ana sayfadaki kartların onay düğmesi işaretlendiğinde bu yeşille dolar, ✓ onColor ile çizilir.
+// Yeşiller kartın zeminine (beyaz/koyu kart ya da pastel alışkanlık rengi) karşı ≥ 3:1, ✓ ise ≥ 4.5:1.
 
 export type PaletteId = 'nane' | 'bulut' | 'seftali' | 'lavanta' | 'limon' | 'gul' | 'makaron' | 'gokkusagi';
 
 export type HabitColor = { name: string; hex: string };
+
+/** Ana sayfadaki kartların onay (tik) düğmesi: işaretlendiğinde dolgu rengi ve üstündeki ✓ rengi. */
+export type CheckColors = { color: string; onColor: string };
 
 export type Palette = {
   id: PaletteId;
   name: string;
   light: Theme;
   dark: Theme;
+  /** Onay düğmesinin yeşili; açık ve koyu mod için ayrı. */
+  check: { light: CheckColors; dark: CheckColors };
   habitColors?: HabitColor[];
 };
 
@@ -49,6 +57,10 @@ export const PALETTES: Palette[] = [
       onAccent: '#123326',
       danger: '#FF7B7B',
     },
+    check: {
+      light: { color: '#1D8452', onColor: '#FFFFFF' },
+      dark: { color: '#6FD49B', onColor: '#0E1A12' },
+    },
   },
   {
     id: 'bulut',
@@ -74,6 +86,10 @@ export const PALETTES: Palette[] = [
       accent: '#A9CBF2',
       onAccent: '#13284A',
       danger: '#FF7B7B',
+    },
+    check: {
+      light: { color: '#1B8460', onColor: '#FFFFFF' },
+      dark: { color: '#6CD3A9', onColor: '#0E1A12' },
     },
   },
   {
@@ -101,6 +117,10 @@ export const PALETTES: Palette[] = [
       onAccent: '#4A2010',
       danger: '#FF7B9A',
     },
+    check: {
+      light: { color: '#3A8438', onColor: '#FFFFFF' },
+      dark: { color: '#8DD47E', onColor: '#0E1A12' },
+    },
   },
   {
     id: 'lavanta',
@@ -126,6 +146,10 @@ export const PALETTES: Palette[] = [
       accent: '#C9B9F5',
       onAccent: '#2E1D66',
       danger: '#FF7B7B',
+    },
+    check: {
+      light: { color: '#268165', onColor: '#FFFFFF' },
+      dark: { color: '#7AD7B2', onColor: '#0E1A12' },
     },
   },
   {
@@ -153,6 +177,10 @@ export const PALETTES: Palette[] = [
       onAccent: '#3D3200',
       danger: '#FF7B7B',
     },
+    check: {
+      light: { color: '#44831E', onColor: '#FFFFFF' },
+      dark: { color: '#A4D86C', onColor: '#0E1A12' },
+    },
   },
   {
     id: 'gul',
@@ -178,6 +206,10 @@ export const PALETTES: Palette[] = [
       accent: '#F5BACD',
       onAccent: '#4D1428',
       danger: '#FF8A8A',
+    },
+    check: {
+      light: { color: '#298454', onColor: '#FFFFFF' },
+      dark: { color: '#7FD6A2', onColor: '#0E1A12' },
     },
   },
   {
@@ -205,17 +237,31 @@ export const PALETTES: Palette[] = [
       onAccent: '#4D1428',
       danger: '#FF8A8A',
     },
+    check: {
+      light: { color: '#2D6A45', onColor: '#FFFFFF' },
+      dark: { color: '#2D6A45', onColor: '#FFFFFF' },
+    },
     habitColors: [
       { name: 'Gül Kreması', hex: '#F4C6D3' },
+      { name: 'Kiraz', hex: '#EBA3B4' },
       { name: 'Çilek Şerbeti', hex: '#F8D5DC' },
-      { name: 'Lavanta', hex: '#D7C8F0' },
+      { name: 'Şeftalili', hex: '#F8BFA9' },
+      { name: 'Mandalina', hex: '#F7C59F' },
+      { name: 'Karamel', hex: '#F2D39A' },
+      { name: 'Limonlu', hex: '#F7EDB0' },
+      { name: 'Matcha', hex: '#D6DFAE' },
+      { name: 'Elma', hex: '#C8E6A0' },
       { name: 'Fıstık Kreması', hex: '#CFE3BF' },
       { name: 'Naneli Makaron', hex: '#BDDFC9' },
-      { name: 'Karamel', hex: '#F2D39A' },
+      { name: 'Turkuaz', hex: '#B4E1DE' },
+      { name: 'Gökyüzü', hex: '#B9DCF0' },
       { name: 'Yaban Mersini', hex: '#C8D3F2' },
-      { name: 'Limonlu', hex: '#F7EDB0' },
-      { name: 'Şeftalili', hex: '#F8BFA9' },
+      { name: 'Menekşe', hex: '#BBB4EA' },
+      { name: 'Lavanta', hex: '#D7C8F0' },
+      { name: 'Böğürtlen', hex: '#C9A8DC' },
+      { name: 'Pamuk Şeker', hex: '#F6C4E6' },
       { name: 'Fındık', hex: '#D2BFAE' },
+      { name: 'Earl Grey', hex: '#C9CDDB' },
     ],
   },
   {
@@ -243,18 +289,31 @@ export const PALETTES: Palette[] = [
       onAccent: '#4D1428',
       danger: '#FF7B7B',
     },
+    check: {
+      light: { color: '#2B7047', onColor: '#FFFFFF' },
+      dark: { color: '#2B7047', onColor: '#FFFFFF' },
+    },
     habitColors: [
       { name: 'Şerbet Pembe', hex: '#F8B6C8' },
-      { name: 'Şeftali Şerbeti', hex: '#FFD0A8' },
-      { name: 'Tereyağı Sarısı', hex: '#FFF2A6' },
-      { name: 'Nane Kreması', hex: '#CBEFD8' },
-      { name: 'Gökyüzü Mavisi', hex: '#BFDDFB' },
-      { name: 'Tatlı Leylak', hex: '#DCC8EC' },
+      { name: 'Karpuz', hex: '#FF9FB0' },
       { name: 'Mercan', hex: '#FFB3A7' },
+      { name: 'Şeftali Şerbeti', hex: '#FFD0A8' },
+      { name: 'Kayısı', hex: '#FFD99A' },
+      { name: 'Altın', hex: '#FFE07A' },
+      { name: 'Tereyağı Sarısı', hex: '#FFF2A6' },
+      { name: 'Lime', hex: '#E6F79A' },
       { name: 'Fıstık Yeşili', hex: '#DDF0B2' },
+      { name: 'Kivi', hex: '#C7EE9A' },
+      { name: 'Nane Kreması', hex: '#CBEFD8' },
+      { name: 'Yeşim', hex: '#A9E9C4' },
       { name: 'Su Yeşili', hex: '#B5E8E4' },
+      { name: 'Gökyüzü Mavisi', hex: '#BFDDFB' },
       { name: 'Çivit Mavisi', hex: '#C6CBF7' },
+      { name: 'Menekşe', hex: '#C3B1FF' },
+      { name: 'Tatlı Leylak', hex: '#DCC8EC' },
+      { name: 'Erik', hex: '#E3B0F5' },
       { name: 'Orkide', hex: '#F2C2EC' },
+      { name: 'Fuşya', hex: '#FFA8E0' },
     ],
   },
 ];
@@ -263,6 +322,11 @@ export const DEFAULT_PALETTE_ID: PaletteId = 'nane';
 
 export function getPalette(id: string | null | undefined): Palette {
   return PALETTES.find((p) => p.id === id) ?? PALETTES[0];
+}
+
+/** Onay düğmesinin renkleri: işaretliyken dolgu ve ✓ rengi. */
+export function getCheckColors(palette: Palette, dark: boolean): CheckColors {
+  return dark ? palette.check.dark : palette.check.light;
 }
 
 export function getTheme(id: string | null | undefined, dark: boolean): Theme {
