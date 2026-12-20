@@ -7,7 +7,6 @@ import Sortable from 'react-native-sortables';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
 import { DayStrip } from '../../DayStrip';
-import { DetailSheet } from '../../DetailSheet';
 import { HabitCard } from '../../HabitCard';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
@@ -29,7 +28,6 @@ export default function TodayScreen() {
     restoreHabit,
     reorderHabits,
     markDay,
-    saveDetails,
   } = useHabits();
   // null: bugün. Böylece gece yarısı geçince sayfa kendiliğinden yeni güne geçer.
   const [pastDay, setPastDay] = useState<string | null>(null);
@@ -38,9 +36,6 @@ export default function TodayScreen() {
   // Seçili günde henüz başlamamış alışkanlıklar gösterilmez.
   const dayHabits = habits.filter((habit) => firstDay(habit) <= day);
   const [adding, setAdding] = useState(false);
-  // Detayı girilen alışkanlık; gün, sayfa açıkken gece yarısı geçse de sabit kalır.
-  const [detail, setDetail] = useState({ visible: false, habitId: '', day: today });
-
   // Bugün zaten açıkken alttaki "+" düğmesine dokunmak yeni alışkanlık ekler.
   const navigation = useNavigation();
   useEffect(
@@ -107,8 +102,6 @@ export default function TodayScreen() {
     [ids[from], ids[to]] = [ids[to], ids[from]];
     reorderHabits(ids);
   };
-
-  const closeDetail = () => setDetail((current) => ({ ...current, visible: false }));
 
   const header = (
     <View style={styles.header}>
@@ -179,11 +172,8 @@ export default function TodayScreen() {
                 palette={palette}
                 hiddenParts={hiddenParts}
                 onMark={unlessDragging(() => toggleDay(item))}
-                onDetails={unlessDragging(() =>
-                  setDetail({ visible: true, habitId: item.id, day }),
-                )}
                 onHistory={unlessDragging(() =>
-                  router.push({ pathname: '/gecmis/[id]', params: { id: item.id } }),
+                  router.push({ pathname: '/gecmis/[id]', params: { id: item.id, gun: day } }),
                 )}
                 onMove={(direction) => moveHabit(item.id, direction)}
               />
@@ -191,18 +181,6 @@ export default function TodayScreen() {
           />
         )}
       </Animated.ScrollView>
-
-      <DetailSheet
-        visible={detail.visible}
-        habit={habits.find((habit) => habit.id === detail.habitId)}
-        day={detail.day}
-        theme={theme}
-        onSave={(details) => {
-          saveDetails(detail.habitId, detail.day, details);
-          closeDetail();
-        }}
-        onClose={closeDetail}
-      />
 
       <Modal
         visible={adding}

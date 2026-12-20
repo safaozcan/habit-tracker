@@ -18,7 +18,6 @@ import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
 import { getDailyGoal, getDaySummary } from './records';
 import type { Habit } from './storage';
-import { getTemplate } from './templates';
 import type { Theme } from './theme';
 
 type Props = {
@@ -31,7 +30,6 @@ type Props = {
   hiddenParts: CardPart[];
   /** Seçili günü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
-  onDetails: () => void;
   onHistory: () => void;
   /** Sürükleyemeyen ekran okuyucu kullanıcıları için: kartı bir sıra taşır. */
   onMove: (direction: -1 | 1) => void;
@@ -45,7 +43,6 @@ export function HabitCard({
   palette,
   hiddenParts,
   onMark,
-  onDetails,
   onHistory,
   onMove,
 }: Props) {
@@ -58,7 +55,6 @@ export function HabitCard({
   // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
   const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
   const isPast = selectedDay !== today;
-  const { noun } = getTemplate(habit.template);
   const streak = getStreak(habit.done, today);
   const weekCount = getWeekCount(habit.done, today);
   const weeklyStreak = getWeeklyStreak(habit.done, today, habit.weeklyTarget);
@@ -182,30 +178,6 @@ export function HabitCard({
           })}
         </Pressable>
       )}
-
-      <View style={styles.footer}>
-        <Pressable
-          onPress={onHistory}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={`${habit.name} geçmişi`}
-        >
-          <Text style={[styles.link, { color: theme.muted }]}>Geçmiş</Text>
-        </Pressable>
-        {!habit.skipAmount && (
-          <Pressable
-            onPress={onDetails}
-            style={styles.detailsLink}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={`${habit.name}: ${noun} ${summary ? 'düzenle' : 'ekle'}`}
-          >
-            <Text style={[styles.link, { color: theme.text }]}>
-              {summary ? `${noun}ı düzenle` : `+ ${noun} ekle`}
-            </Text>
-          </Pressable>
-        )}
-      </View>
     </Pressable>
   );
 }
@@ -227,9 +199,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '600' },
   detail: { fontSize: 14 },
   streak: { fontWeight: '600' },
-  footer: { flexDirection: 'row' },
-  detailsLink: { marginLeft: 'auto' },
-  link: { fontSize: 15, fontWeight: '600' },
   week: { flexDirection: 'row', marginHorizontal: -8 },
   day: { flex: 1, alignItems: 'center', gap: 6 },
   dayName: { fontSize: 12 },

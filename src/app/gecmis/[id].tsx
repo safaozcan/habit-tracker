@@ -21,13 +21,15 @@ const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice
 
 /**
  * Bir alışkanlığın kayıtları ve grafikleri. `ay` parametresi: "2026-11".
+ * `gun` ("2026-11-30") verilirse takvim o gün seçili açılır.
  * `grafik` verilirse ("ay" ya da "yil") sayfa grafiklerle açılır.
  */
 export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
-  const { id, ay, grafik } = useLocalSearchParams<{
+  const { id, ay, gun, grafik } = useLocalSearchParams<{
     id: string;
     ay?: string;
+    gun?: string;
     grafik?: 'ay' | 'yil';
   }>();
   const { habits, allHabits, today, theme, palette, markDay, saveDetails, updateHabit, deleteHabit } = useHabits();
@@ -36,8 +38,8 @@ export default function HistoryScreen() {
   const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
   const [chartMode, setChartMode] = useState<'month' | 'year'>(grafik === 'yil' ? 'year' : 'month');
   // Yıl * 12 + ay; null ise takibin son ayı
-  const [month, setMonth] = useState<number | null>(ay ? toIndex(ay) : null);
-  const [selected, setSelected] = useState<string | null>(ay ? null : today);
+  const [month, setMonth] = useState<number | null>(ay || gun ? toIndex((ay ?? gun)!) : null);
+  const [selected, setSelected] = useState<string | null>(ay ? null : (gun ?? today));
   const [formVisible, setFormVisible] = useState(false);
   const [editing, setEditing] = useState({ visible: false, day: today });
 
