@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getCardColors, resolveHabitColor } from './habitColors';
 import { HabitForm } from './HabitForm';
 import type { Palette } from './palettes';
-import { isSameName, searchPresets } from './presets';
+import { isSameName, PRESET_CATEGORIES, searchPresets, type PresetCategory } from './presets';
 import type { HabitDraft } from './storage';
 import type { Theme } from './theme';
 
@@ -22,6 +22,7 @@ type Props = {
 export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<PresetCategory | null>(null);
   const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
 
   if (initial) {
@@ -41,6 +42,15 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
   const customName = query.trim();
   const results = searchPresets(query);
   const isTaken = (name: string) => takenNames.some((taken) => isSameName(taken, name));
+  // Aramada kategoriye bakılmaz; sonuçlar en iyi eşleşenden başlayarak tek listede gösterilir.
+  const sections = customName
+    ? [{ title: `${results.length} sonuç`, data: results }]
+    : PRESET_CATEGORIES.filter(({ id }) => category === null || id === category).map(
+        ({ id, label, emoji }) => ({
+          title: `${emoji} ${label}`,
+          data: results.filter((item) => item.category === id),
+        }),
+      );
   const customTaken = isTaken(customName);
 
   return (
@@ -69,48 +79,83 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
         style={[styles.search, { backgroundColor: theme.card, color: theme.text }]}
       />
 
-      <FlatList
-        data={results}
+      {!customName && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          style={styles.chipScroll}
+          contentContainerStyle={styles.chips}
+        >
+          {[{ id: null, label: 'Tümü' }, ...PRESET_CATEGORIES].map(({ id, label }) => {
+            const selected = id === category;
+            return (
+              <Pressable
+                key={label}
+                onPress={() => setCategory(id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={[
+                  styles.chip,
+                  { backgroundColor: selected ? theme.accent : theme.card },
+                  selected && { borderColor: theme.onAccent },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+
+      <SectionList
+        // Kategori değişince liste baştan başlasın.
+        key={customName ? 'search' : category}
+        sections={sections}
+        stickySectionHeadersEnabled={false}
         keyExtractor={(item) => item.name}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
         ListHeaderComponent={
-          <>
-            <Pressable
-              onPress={() => setInitial({ name: customName })}
-              disabled={customTaken}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: customTaken }}
-              style={({ pressed }) => [
-                styles.custom,
-                { backgroundColor: theme.accent },
-                pressed && styles.pressed,
-                customTaken && styles.disabled,
-              ]}
-            >
-              <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={1}>
-                {customTaken
-                  ? `“${customName}” zaten ekli`
-                  : customName
-                    ? `“${customName}” oluştur`
-                    : 'Kendin oluştur'}
-              </Text>
-            </Pressable>
-            <Text style={[styles.section, { color: theme.muted }]}>
-              {results.length === 0
-                ? 'Hazır alışkanlık bulunamadı. Yukarıdan kendin oluşturabilirsin.'
+          <Pressable
+            onPress={() => setInitial({ name: customName })}
+            disabled={customTaken}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: customTaken }}
+            style={({ pressed }) => [
+              styles.custom,
+              { backgroundColor: theme.accent },
+              pressed && styles.pressed,
+              customTaken && styles.disabled,
+            ]}
+          >
+            <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={1}>
+              {customTaken
+                ? `“${customName}” zaten ekli`
                 : customName
-                  ? `${results.length} sonuç`
-                  : 'En popüler alışkanlıklar'}
+                  ? `“${customName}” oluştur`
+                  : 'Kendin oluştur'}
             </Text>
-          </>
+          </Pressable>
         }
+        renderSectionHeader={({ section }) => (
+          <Text
+            style={[styles.section, { color: theme.muted }]}
+            accessibilityRole={section.data.length > 0 ? 'header' : 'text'}
+          >
+            {section.data.length > 0
+              ? section.title
+              : 'Hazır alışkanlık bulunamadı. Yukarıdan kendin oluşturabilirsin.'}
+          </Text>
+        )}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => {
-              const { keywords, ...draft } = item;
+              const { keywords, category: _, ...draft } = item;
               setInitial(draft);
             }}
             disabled={isTaken(item.name)}
@@ -170,6 +215,17 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 12,
   },
+  chipScroll: { flexGrow: 0, marginBottom: 12 },
+  chips: { gap: 8, paddingHorizontal: 20 },
+  // Çerçeve: bazı pastel paletlerde seçili renk zeminden zor ayrılıyor.
+  chip: {
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  chipText: { fontSize: 15, fontWeight: '600' },
   list: { paddingHorizontal: 20, gap: 8 },
   custom: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, alignItems: 'center' },
   customText: { fontSize: 16, fontWeight: '700' },
