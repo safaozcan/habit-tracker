@@ -154,6 +154,12 @@ export function fold(text: string): string {
   return text.replace(/[İIıŞşĞğÜüÖöÇç]/g, (letter) => FOLD[letter]).toLowerCase();
 }
 
+/** Büyük/küçük harf, Türkçe harf ve fazla boşluk farkına bakmadan aynı isim mi? */
+export function isSameName(a: string, b: string): boolean {
+  const simplify = (name: string) => fold(name).trim().replace(/\s+/g, ' ');
+  return simplify(a) === simplify(b);
+}
+
 /** Yazılan bütün kelimeleri içeren hazır alışkanlıklar; isimde geçenler önce gelir. */
 export function searchPresets(query: string): HabitPreset[] {
   const words = fold(query).split(/\s+/).filter(Boolean);

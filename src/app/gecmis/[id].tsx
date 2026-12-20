@@ -30,7 +30,7 @@ export default function HistoryScreen() {
     ay?: string;
     grafik?: 'ay' | 'yil';
   }>();
-  const { allHabits, today, theme, palette, markDay, saveDetails, updateHabit, deleteHabit } = useHabits();
+  const { habits, allHabits, today, theme, palette, markDay, saveDetails, updateHabit, deleteHabit } = useHabits();
   const habit = allHabits.find((item) => item.id === id);
 
   const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
@@ -346,6 +346,7 @@ export default function HistoryScreen() {
         <SafeAreaProvider>
           <HabitForm
             habit={habit}
+            takenNames={habits.filter((item) => item.id !== id).map((item) => item.name)}
             theme={theme}
             palette={palette}
             onSave={(draft) => {

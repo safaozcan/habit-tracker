@@ -20,6 +20,7 @@ import {
 import type { CardPart } from './cardParts';
 import { resolveHabitColor } from './habitColors';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
+import { isSameName } from './presets';
 import { hasHistory } from './stats';
 import {
   loadHabits,
@@ -55,7 +56,10 @@ type HabitsValue = {
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
   hiddenParts: CardPart[];
   setPartVisible: (part: CardPart, visible: boolean) => void;
+  /** Aynı isimde takibi süren bir alışkanlık varsa eklemez. */
   addHabit: (draft: HabitDraft) => void;
+  /** Silinmiş alışkanlığı geçmişiyle geri getirir ve yeni ayarlarını uygular. */
+  restoreHabit: (id: string, draft: HabitDraft) => void;
   updateHabit: (id: string, draft: HabitDraft) => void;
   /** Takibi bitirir; geçmiş kayıtlar özetler için saklanır. */
   deleteHabit: (id: string) => void;
@@ -203,15 +207,28 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       saveHiddenParts(next).catch(() => {});
     },
     addHabit: (draft) =>
-      setHabits((current) => [
-        ...current,
-        {
-          ...draft,
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-          createdOn: today,
-          done: {},
-        },
-      ]),
+      setHabits((current) =>
+        // Kaydet'e hızlıca iki kez dokunulsa da tek kayıt oluşsun.
+        current.some((habit) => !habit.deletedOn && isSameName(habit.name, draft.name))
+          ? current
+          : [
+              ...current,
+              {
+                ...draft,
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                createdOn: today,
+                done: {},
+              },
+            ],
+      ),
+    restoreHabit: (id, draft) =>
+      setHabits((current) =>
+        current.map((habit) =>
+          habit.id === id
+            ? { ...habit, ...draft, deletedOn: undefined, hidden: undefined }
+            : habit,
+        ),
+      ),
     updateHabit: (id, draft) =>
       setHabits((current) =>
         current.map((habit) => {

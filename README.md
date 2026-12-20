@@ -6,6 +6,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 ## Özellikler
 
 - Hazır listeden arayarak ya da kendin oluşturarak alışkanlık ekleme
+- Aynı alışkanlık iki kez eklenemez; silinmiş olan eski kayıtlarıyla geri getirilebilir
 - Tek dokunuşla işaretleme; isteğe bağlı miktar ve detay (antrenman, koşu, kitap, su)
 - Ölçü birimi ve haftalık gün hedefi
 - Geçmiş: aylık takvim, detayları düzenleme, unutulan günü ekleme

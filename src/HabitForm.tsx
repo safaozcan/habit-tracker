@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import type { Palette } from './palettes';
+import { isSameName } from './presets';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
@@ -22,6 +23,8 @@ type Props = {
   habit: Habit | null;
   /** Yeni alışkanlıkta alanların ilk değerleri */
   initial?: Partial<HabitDraft>;
+  /** Takibi süren diğer alışkanlıkların isimleri; aynısı verilemez. */
+  takenNames: string[];
   theme: Theme;
   palette: Palette;
   onSave: (draft: HabitDraft) => void;
@@ -32,6 +35,7 @@ type Props = {
 export function HabitForm({
   habit,
   initial = habit ?? {},
+  takenNames,
   theme,
   palette,
   onSave,
@@ -59,12 +63,16 @@ export function HabitForm({
 
   const trimmedName = name.trim();
   const trimmedUnit = unit.trim();
+  // İsmi değişmeyen alışkanlık, eskiden oluşmuş bir tekrar olsa da düzenlenebilir.
+  const nameTaken =
+    takenNames.some((taken) => isSameName(taken, trimmedName)) &&
+    !(habit && isSameName(habit.name, trimmedName));
   const missing = [
     !trimmedName && 'isim',
     !skipAmount && !trimmedUnit && 'ölçü birimi',
     weeklyTarget === null && 'haftalık hedef',
   ].filter(Boolean);
-  const canSave = missing.length === 0;
+  const canSave = missing.length === 0 && !nameTaken;
   const save = () => {
     if (!canSave || weeklyTarget === null) return;
     onSave({
@@ -130,7 +138,7 @@ export function HabitForm({
         keyboardDismissMode="on-drag"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
-        {!canSave && (
+        {missing.length > 0 && (
           <Text style={[styles.note, { color: theme.muted }]}>
             Kaydetmek için gerekli: {missing.join(', ')}
           </Text>
@@ -149,6 +157,11 @@ export function HabitForm({
           keyboardAppearance={theme.dark ? 'dark' : 'light'}
           style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
         />
+        {nameTaken && (
+          <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
+            Bu isimde bir alışkanlığın zaten var.
+          </Text>
+        )}
 
         <View style={[styles.option, { backgroundColor: theme.card }]}>
           <View style={styles.optionTexts}>

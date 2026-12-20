@@ -211,6 +211,11 @@ export const PALETTES: Palette[] = [
       { name: 'Lavanta', hex: '#D7C8F0' },
       { name: 'Fıstık Kreması', hex: '#CFE3BF' },
       { name: 'Naneli Makaron', hex: '#BDDFC9' },
+      { name: 'Karamel', hex: '#F2D39A' },
+      { name: 'Yaban Mersini', hex: '#C8D3F2' },
+      { name: 'Limonlu', hex: '#F7EDB0' },
+      { name: 'Şeftalili', hex: '#F8BFA9' },
+      { name: 'Fındık', hex: '#D2BFAE' },
     ],
   },
   {
@@ -245,6 +250,11 @@ export const PALETTES: Palette[] = [
       { name: 'Nane Kreması', hex: '#CBEFD8' },
       { name: 'Gökyüzü Mavisi', hex: '#BFDDFB' },
       { name: 'Tatlı Leylak', hex: '#DCC8EC' },
+      { name: 'Mercan', hex: '#FFB3A7' },
+      { name: 'Fıstık Yeşili', hex: '#DDF0B2' },
+      { name: 'Su Yeşili', hex: '#B5E8E4' },
+      { name: 'Çivit Mavisi', hex: '#C6CBF7' },
+      { name: 'Orkide', hex: '#F2C2EC' },
     ],
   },
 ];

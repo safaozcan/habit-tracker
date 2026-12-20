@@ -5,11 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCardColors, resolveHabitColor } from './habitColors';
 import { HabitForm } from './HabitForm';
 import type { Palette } from './palettes';
-import { searchPresets } from './presets';
+import { isSameName, searchPresets } from './presets';
 import type { HabitDraft } from './storage';
 import type { Theme } from './theme';
 
 type Props = {
+  /** Takibi süren alışkanlıkların isimleri */
+  takenNames: string[];
   theme: Theme;
   palette: Palette;
   onSave: (draft: HabitDraft) => void;
@@ -17,7 +19,7 @@ type Props = {
 };
 
 /** Önce hazır alışkanlık seçtirir, sonra seçimi doldurulmuş formda açar. */
-export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
+export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
@@ -27,6 +29,7 @@ export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
       <HabitForm
         habit={null}
         initial={initial}
+        takenNames={takenNames}
         theme={theme}
         palette={palette}
         onSave={onSave}
@@ -37,6 +40,8 @@ export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
 
   const customName = query.trim();
   const results = searchPresets(query);
+  const isTaken = (name: string) => takenNames.some((taken) => isSameName(taken, name));
+  const customTaken = isTaken(customName);
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
@@ -75,15 +80,22 @@ export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
           <>
             <Pressable
               onPress={() => setInitial({ name: customName })}
+              disabled={customTaken}
               accessibilityRole="button"
+              accessibilityState={{ disabled: customTaken }}
               style={({ pressed }) => [
                 styles.custom,
                 { backgroundColor: theme.accent },
                 pressed && styles.pressed,
+                customTaken && styles.disabled,
               ]}
             >
               <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={1}>
-                {customName ? `“${customName}” oluştur` : 'Kendin oluştur'}
+                {customTaken
+                  ? `“${customName}” zaten ekli`
+                  : customName
+                    ? `“${customName}” oluştur`
+                    : 'Kendin oluştur'}
               </Text>
             </Pressable>
             <Text style={[styles.section, { color: theme.muted }]}>
@@ -101,12 +113,15 @@ export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
               const { keywords, ...draft } = item;
               setInitial(draft);
             }}
+            disabled={isTaken(item.name)}
             accessibilityRole="button"
-            accessibilityLabel={item.name}
+            accessibilityState={{ disabled: isTaken(item.name) }}
+            accessibilityLabel={isTaken(item.name) ? `${item.name}, eklendi` : item.name}
             style={({ pressed }) => [
               styles.row,
               { backgroundColor: theme.card },
               pressed && styles.pressed,
+              isTaken(item.name) && styles.disabled,
             ]}
           >
             <View
@@ -127,7 +142,7 @@ export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
               {item.name}
             </Text>
             <Text style={[styles.unit, { color: theme.muted }]}>
-              {item.skipAmount ? 'tek dokunuş' : item.unit}
+              {isTaken(item.name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : item.unit}
             </Text>
           </Pressable>
         )}
@@ -160,6 +175,7 @@ const styles = StyleSheet.create({
   customText: { fontSize: 16, fontWeight: '700' },
   section: { fontSize: 14, fontWeight: '600', marginTop: 16, marginLeft: 4 },
   pressed: { opacity: 0.6 },
+  disabled: { opacity: 0.45 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 12 },
   emojiBox: {
     width: 40,

@@ -1,6 +1,6 @@
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
@@ -9,6 +9,7 @@ import { DetailSheet } from '../../DetailSheet';
 import { HabitCard } from '../../HabitCard';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
+import { isSameName } from '../../presets';
 import { confirmUnmark } from '../../records';
 import { firstDay } from '../../stats';
 import type { Habit, HabitDraft, ThemeMode } from '../../storage';
@@ -23,6 +24,7 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const {
     habits,
+    allHabits,
     today,
     theme,
     palette,
@@ -30,6 +32,7 @@ export default function TodayScreen() {
     cycleTheme,
     hiddenParts,
     addHabit,
+    restoreHabit,
     markDay,
     saveDetails,
   } = useHabits();
@@ -56,8 +59,34 @@ export default function TodayScreen() {
   const closeForm = () => setAdding(false);
 
   const saveNew = (draft: HabitDraft) => {
-    addHabit(draft);
-    closeForm();
+    const finish = (action: () => void) => () => {
+      action();
+      closeForm();
+    };
+    // Aynı isimde silinmişler varsa en son silineni
+    const deleted = allHabits
+      .filter((habit) => habit.deletedOn && isSameName(habit.name, draft.name))
+      .sort((a, b) => (a.deletedOn! < b.deletedOn! ? 1 : -1))[0];
+    if (!deleted) {
+      finish(() => addHabit(draft))();
+      return;
+    }
+    const unitChanges = !draft.skipAmount && draft.unit !== deleted.unit;
+    Alert.alert(
+      'Eski kayıtlarla devam edilsin mi?',
+      `“${deleted.name}” alışkanlığını daha önce silmiştin, kayıtları duruyor. Devam edersen silik kaldığı günler yapılmamış sayılır.${
+        unitChanges ? ` Eski sayılar “${draft.unit}” birimiyle gösterilir.` : ''
+      }`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Sıfırdan başla', onPress: finish(() => addHabit(draft)) },
+        {
+          text: 'Eski kayıtlarla devam et',
+          onPress: finish(() => restoreHabit(deleted.id, draft)),
+        },
+      ],
+      { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
+    );
   };
 
   const toggleDay = (habit: Habit) => {
@@ -155,7 +184,13 @@ export default function TodayScreen() {
         onRequestClose={closeForm}
       >
         <SafeAreaProvider>
-          <NewHabit theme={theme} palette={palette} onSave={saveNew} onCancel={closeForm} />
+          <NewHabit
+            takenNames={habits.map((habit) => habit.name)}
+            theme={theme}
+            palette={palette}
+            onSave={saveNew}
+            onCancel={closeForm}
+          />
         </SafeAreaProvider>
       </Modal>
     </View>
