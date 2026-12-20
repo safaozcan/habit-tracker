@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import type { CardPart } from './cardParts';
 import { toKey } from './dates';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
@@ -17,6 +18,8 @@ export type Habit = {
   template: TemplateId;
   /** Haftada hedeflenen gün sayısı (1-7) */
   weeklyTarget: number;
+  /** Ana ekrandaki kartta gizlenen bölümler; yoksa hepsi görünür. */
+  hiddenParts?: CardPart[];
   /** Eklendiği gün */
   createdOn: string;
   /** Silindiği gün. Silinenler Bugün'de görünmez, geçmişleri özetlerde kalır. */
@@ -31,7 +34,7 @@ export type Habit = {
 
 export type HabitDraft = Pick<
   Habit,
-  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'template' | 'weeklyTarget'
+  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'template' | 'weeklyTarget' | 'hiddenParts'
 >;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
