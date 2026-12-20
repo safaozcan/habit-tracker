@@ -15,7 +15,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Günlük ve haftalık seri, son 7 günün görünümü
 - Aylık özet: önceki ayla karşılaştırma, günlerin yoğunluk takvimi, içgörüler ve alışkanlık şeritleri
 - Yıllık özet: önceki yılla karşılaştırma, yıl ızgarası, ay ay hedef yüzdesi ve yıla özel içgörüler
-- Silinen alışkanlıkların geçmişi korunur, istenirse gizlenir
+- Silinen alışkanlıkların geçmişi korunur, istenirse gizlenir ya da tamamen silinir
 - Her alışkanlık için aylık ve yıllık grafikler (haftalık düzen, miktar, hareket gelişimi, kitaplar)
 - Ana ekrandaki kartlarda nelerin görüneceğini seçme (bütün kartlar için ortak)
 - Seçilebilen 8 pastel renk paleti; sistem, açık ve koyu tema

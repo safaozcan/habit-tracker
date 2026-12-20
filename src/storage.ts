@@ -118,6 +118,16 @@ export function saveHabits(habits: Habit[]): Promise<void> {
   return queue;
 }
 
+/** Tamamen silinen alışkanlığı, dönüşüm öncesi yedeklerden de çıkarır. */
+export async function removeFromBackups(id: string): Promise<void> {
+  for (const key of [BACKUP_KEY, SETS_BACKUP_KEY]) {
+    const raw = await AsyncStorage.getItem(key);
+    if (!raw) continue;
+    const habits = (JSON.parse(raw) as StoredHabit[]).filter((habit) => habit.id !== id);
+    await AsyncStorage.setItem(key, JSON.stringify(habits));
+  }
+}
+
 export async function loadThemeMode(): Promise<ThemeMode> {
   const mode = await AsyncStorage.getItem(THEME_KEY);
   return mode === 'light' || mode === 'dark' ? mode : 'system';

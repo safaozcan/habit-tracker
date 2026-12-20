@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MONTHS } from '../../dates';
@@ -31,6 +31,7 @@ import {
   yearRange,
 } from '../../stats';
 import { Segments } from '../../Segments';
+import type { Habit } from '../../storage';
 import { YearGrid } from '../../YearGrid';
 import { YearTrend } from '../../YearTrend';
 
@@ -39,9 +40,12 @@ type Mode = 'month' | 'year';
 /** Sayfanın yan boşluğu */
 const SIDE = 20;
 
+// İki düğmenin dokunma alanları birbirine binmesin.
+const HIDDEN_SLOP = { top: 14, bottom: 14, left: 10, right: 10 };
+
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
-  const { allHabits, setHidden, today, theme, palette } = useHabits();
+  const { allHabits, setHidden, removeHabit, today, theme, palette } = useHabits();
   const habits = useMemo(() => allHabits.filter((habit) => !habit.hidden), [allHabits]);
   const hiddenHabits = allHabits.filter((habit) => habit.hidden);
   const [showHidden, setShowHidden] = useState(false);
@@ -199,6 +203,20 @@ export default function SummaryScreen() {
     </View>
   );
 
+  const confirmRemove = (habit: Habit) => {
+    const count = Object.keys(habit.done).length;
+    const records = count > 0 ? ` ve ${count} günlük kaydı` : '';
+    Alert.alert(
+      'Tamamen silinsin mi?',
+      `“${habit.name}”${records} telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Tamamen sil', style: 'destructive', onPress: () => removeHabit(habit.id) },
+      ],
+      { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
+    );
+  };
+
   const footer = hiddenHabits.length > 0 && (
     <View style={styles.hidden}>
       <Pressable
@@ -218,14 +236,24 @@ export default function SummaryScreen() {
             <Text style={[styles.hiddenName, { color: theme.text }]} numberOfLines={1}>
               {habit.emoji} {habit.name}
             </Text>
-            <Pressable
-              onPress={() => setHidden(habit.id, false)}
-              hitSlop={12}
-              accessibilityRole="button"
-              accessibilityLabel={`${habit.name} alışkanlığını özetlerde göster`}
-            >
-              <Text style={[styles.show, { color: theme.text }]}>Göster</Text>
-            </Pressable>
+            <View style={styles.hiddenActions}>
+              <Pressable
+                onPress={() => setHidden(habit.id, false)}
+                hitSlop={HIDDEN_SLOP}
+                accessibilityRole="button"
+                accessibilityLabel={`${habit.name} alışkanlığını özetlerde göster`}
+              >
+                <Text style={[styles.show, { color: theme.text }]}>Göster</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => confirmRemove(habit)}
+                hitSlop={HIDDEN_SLOP}
+                accessibilityRole="button"
+                accessibilityLabel={`${habit.name} alışkanlığını tamamen sil`}
+              >
+                <Text style={[styles.show, { color: theme.danger }]}>Tamamen sil</Text>
+              </Pressable>
+            </View>
           </View>
         ))}
     </View>
@@ -316,8 +344,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   hiddenTitle: { fontSize: 14, fontWeight: '600' },
-  hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16 },
-  hiddenName: { flex: 1, fontSize: 16, fontWeight: '600' },
+  // Dar ekranda ya da büyük yazıda düğmeler adın altına iner.
+  hiddenRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 12,
+    rowGap: 14,
+    borderRadius: 16,
+    padding: 16,
+  },
+  hiddenActions: { flexDirection: 'row', gap: 24 },
+  hiddenName: { flexGrow: 1, flexShrink: 1, flexBasis: 130, fontSize: 16, fontWeight: '600' },
   show: { fontSize: 14, fontWeight: '700' },
   sentence: { gap: 4 },
   sentenceText: { fontSize: 24, fontWeight: '800', lineHeight: 30 },

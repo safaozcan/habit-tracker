@@ -28,6 +28,7 @@ import {
   loadHiddenParts,
   loadPaletteId,
   loadThemeMode,
+  removeFromBackups,
   saveHabits,
   saveHiddenParts,
   savePaletteId,
@@ -65,6 +66,8 @@ type HabitsValue = {
   deleteHabit: (id: string) => void;
   /** Silinmiş bir alışkanlığı özetlerde gizler ya da yeniden gösterir. */
   setHidden: (id: string, hidden: boolean) => void;
+  /** Silinmiş bir alışkanlığı bütün kayıtlarıyla kalıcı olarak siler; geri alınamaz. */
+  removeHabit: (id: string) => void;
   /** Günü detaysız işaretler ya da işaretini detaylarıyla birlikte kaldırır. */
   markDay: (id: string, day: string, done: boolean) => void;
   /** Günün detaylarını kaydeder ve günü yapıldı sayar. */
@@ -259,6 +262,11 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       setHabits((current) =>
         current.map((habit) => (habit.id === id ? { ...habit, hidden } : habit)),
       ),
+    removeHabit: (id) => {
+      // Takibi süren bir alışkanlık yanlışlıkla bu yoldan silinmesin.
+      setHabits((current) => current.filter((habit) => habit.id !== id || !habit.deletedOn));
+      removeFromBackups(id).catch(() => {});
+    },
     markDay: (id, day, done) =>
       changeDay(id, day, (habit) => (done ? { amount: habit.skipAmount ? 1 : 0 } : null)),
     saveDetails: (id, day, details) =>
