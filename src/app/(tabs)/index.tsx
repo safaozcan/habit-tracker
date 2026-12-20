@@ -63,9 +63,6 @@ export default function TodayScreen() {
 
   const closeDetail = () => setDetail((current) => ({ ...current, visible: false }));
 
-  const doneCount = habits.filter((habit) => isDone(habit.done, today)).length;
-  const allDone = habits.length > 0 && doneCount === habits.length;
-
   const header = (
     <View style={styles.header}>
       <View style={styles.headerRow}>
@@ -85,21 +82,6 @@ export default function TodayScreen() {
           <Text style={[styles.themeText, { color: theme.text }]}>{THEME_LABELS[themeMode]}</Text>
         </Pressable>
       </View>
-      {habits.length > 0 && (
-        <View style={styles.progress}>
-          <Text style={[styles.progressText, { color: theme.muted }]}>
-            {allDone ? 'Hepsi tamam, harikasın! 🎉' : `${doneCount} / ${habits.length} tamamlandı`}
-          </Text>
-          <View style={[styles.track, { backgroundColor: theme.subtle }]}>
-            <View
-              style={[
-                styles.fill,
-                { backgroundColor: theme.accent, width: `${(doneCount / habits.length) * 100}%` },
-              ]}
-            />
-          </View>
-        </View>
-      )}
     </View>
   );
 
@@ -183,17 +165,13 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingHorizontal: 20, paddingBottom: 96, gap: 12 },
-  header: { gap: 20, marginBottom: 8 },
+  header: { marginBottom: 8 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   headerTexts: { flex: 1 },
   title: { fontSize: 34, fontWeight: '800' },
   date: { fontSize: 16, marginTop: 2 },
   themeButton: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, marginTop: 4 },
   themeText: { fontSize: 14, fontWeight: '600' },
-  progress: { gap: 8 },
-  progressText: { fontSize: 14, fontWeight: '600' },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
   empty: { alignItems: 'center', paddingTop: 96, gap: 8 },
   emptyEmoji: { fontSize: 56 },
   emptyTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
