@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useNavigation } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -45,6 +45,16 @@ export default function TodayScreen() {
   const [detail, setDetail] = useState({ visible: false, habitId: '', day: today });
 
   const [settingsVisible, setSettingsVisible] = useState(false);
+
+  // Bugün zaten açıkken alttaki "+" düğmesine dokunmak yeni alışkanlık ekler.
+  const navigation = useNavigation();
+  useEffect(
+    () =>
+      navigation.addListener('tabPress' as never, () => {
+        if (navigation.isFocused()) setForm({ visible: true, habit: null });
+      }),
+    [navigation],
+  );
 
   const closeForm = () => setForm((current) => ({ ...current, visible: false }));
 
@@ -115,7 +125,7 @@ export default function TodayScreen() {
             <Text style={styles.emptyEmoji}>🌱</Text>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>Henüz alışkanlık yok</Text>
             <Text style={[styles.emptyText, { color: theme.muted }]}>
-              Küçük bir adımla başla: ilk alışkanlığını ekle.
+              Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.
             </Text>
           </View>
         }
@@ -133,17 +143,6 @@ export default function TodayScreen() {
         )}
         contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
       />
-      <Pressable
-        onPress={() => setForm({ visible: true, habit: null })}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.add,
-          { backgroundColor: theme.accent },
-          pressed && styles.pressed,
-        ]}
-      >
-        <Text style={[styles.addText, { color: theme.onAccent }]}>+ Alışkanlık ekle</Text>
-      </Pressable>
 
       <DetailSheet
         visible={detail.visible}
@@ -200,7 +199,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  list: { paddingHorizontal: 20, paddingBottom: 96, gap: 12 },
+  list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
   header: { marginBottom: 8 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   headerTexts: { flex: 1 },
@@ -220,14 +219,5 @@ const styles = StyleSheet.create({
   emptyEmoji: { fontSize: 56 },
   emptyTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
   emptyText: { fontSize: 16, textAlign: 'center' },
-  add: {
-    position: 'absolute',
-    bottom: 16,
-    alignSelf: 'center',
-    borderRadius: 28,
-    paddingHorizontal: 26,
-    paddingVertical: 16,
-  },
-  addText: { fontSize: 16, fontWeight: '700' },
   pressed: { opacity: 0.7 },
 });

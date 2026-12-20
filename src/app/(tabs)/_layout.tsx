@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHabits } from '../../HabitsContext';
@@ -7,6 +7,7 @@ import { useHabits } from '../../HabitsContext';
 export default function TabLayout() {
   const { theme } = useHabits();
   const insets = useSafeAreaInsets();
+  const onToday = usePathname() !== '/ozet';
   return (
     <Tabs
       screenOptions={{
@@ -17,19 +18,23 @@ export default function TabLayout() {
           borderTopColor: theme.subtle,
           height: 60 + insets.bottom,
         },
-        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
+        tabBarShowLabel: false,
+        // Yazı olmayınca simge dikeyde ortalansın.
+        tabBarIconStyle: { flex: 1 },
         tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.muted,
       }}
     >
       <Tabs.Screen
         name="index"
+        // Bugün açıkken düğme "+" olur; dokunuşu sayfanın kendisi dinler (index.tsx).
         options={{
           title: 'Bugün',
+          tabBarAccessibilityLabel: onToday ? 'Alışkanlık ekle' : 'Bugün',
           tabBarIcon: ({ focused }) => (
             <Ionicons
-              name={focused ? 'checkmark-circle' : 'checkmark-circle-outline'}
-              size={24}
+              name={focused ? 'add-circle' : 'checkmark-circle-outline'}
+              size={focused ? 44 : 28}
               color={focused ? theme.text : theme.muted}
             />
           ),
@@ -42,7 +47,7 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? 'bar-chart' : 'bar-chart-outline'}
-              size={24}
+              size={28}
               color={focused ? theme.text : theme.muted}
             />
           ),
