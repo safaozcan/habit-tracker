@@ -20,6 +20,7 @@ type Props = {
   habit: Habit;
   today: string;
   theme: Theme;
+  hiddenParts: CardPart[];
   /** Bugünü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
   onDetails: () => void;
@@ -27,8 +28,17 @@ type Props = {
   onEdit: () => void;
 };
 
-export function HabitCard({ habit, today, theme, onMark, onDetails, onHistory, onEdit }: Props) {
-  const shows = (part: CardPart) => !habit.hiddenParts?.includes(part);
+export function HabitCard({
+  habit,
+  today,
+  theme,
+  hiddenParts,
+  onMark,
+  onDetails,
+  onHistory,
+  onEdit,
+}: Props) {
+  const shows = (part: CardPart) => !hiddenParts.includes(part);
   const showHistory = shows('history');
   const showDetails = shows('details') && !habit.skipAmount;
   const doneToday = isDone(habit.done, today);

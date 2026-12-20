@@ -18,8 +18,6 @@ export type Habit = {
   template: TemplateId;
   /** Haftada hedeflenen gün sayısı (1-7) */
   weeklyTarget: number;
-  /** Ana ekrandaki kartta gizlenen bölümler; yoksa hepsi görünür. */
-  hiddenParts?: CardPart[];
   /** Eklendiği gün */
   createdOn: string;
   /** Silindiği gün. Silinenler Bugün'de görünmez, geçmişleri özetlerde kalır. */
@@ -34,7 +32,7 @@ export type Habit = {
 
 export type HabitDraft = Pick<
   Habit,
-  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'template' | 'weeklyTarget' | 'hiddenParts'
+  'name' | 'emoji' | 'color' | 'unit' | 'skipAmount' | 'template' | 'weeklyTarget'
 >;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -45,6 +43,7 @@ const BACKUP_KEY = 'habits.v1.backup';
 /** Setler ayrı ayrı girilmeden önceki verinin bir defalık yedeği */
 const SETS_BACKUP_KEY = 'habits.v1.backup2';
 const THEME_KEY = 'theme.v1';
+const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
 type StoredHabit = Omit<
@@ -55,13 +54,15 @@ type StoredHabit = Omit<
   skipAmount?: boolean;
   /** skipAmount'un eski adı; yalnızca bırakma alışkanlıklarında true idi. */
   quit?: boolean;
+  /** Kart görünümü bir ara alışkanlık başına seçiliyordu; artık ortak ve ayrı saklanıyor. */
+  hiddenParts?: unknown;
   template?: TemplateId;
   weeklyTarget?: number;
   createdOn?: string;
   done: Record<string, number | true>;
 };
 
-function upgrade({ quit, ...habit }: StoredHabit): Habit {
+function upgrade({ quit, hiddenParts, ...habit }: StoredHabit): Habit {
   const unit = habit.unit ?? 'kez';
   const done = Object.fromEntries(
     Object.entries(habit.done).map(([day, amount]) => [day, amount === true ? 1 : amount]),
@@ -113,4 +114,14 @@ export async function loadThemeMode(): Promise<ThemeMode> {
 
 export function saveThemeMode(mode: ThemeMode): Promise<void> {
   return AsyncStorage.setItem(THEME_KEY, mode);
+}
+
+/** Kartlarda gizlenen bölümler. Gizlenenler saklanır; böylece yeni eklenen bölümler açık gelir. */
+export async function loadHiddenParts(): Promise<CardPart[]> {
+  const raw = await AsyncStorage.getItem(HIDDEN_PARTS_KEY);
+  return raw ? (JSON.parse(raw) as CardPart[]) : [];
+}
+
+export function saveHiddenParts(parts: CardPart[]): Promise<void> {
+  return AsyncStorage.setItem(HIDDEN_PARTS_KEY, JSON.stringify(parts));
 }

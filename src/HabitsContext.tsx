@@ -17,11 +17,14 @@ import {
   View,
 } from 'react-native';
 
+import type { CardPart } from './cardParts';
 import { hasHistory } from './stats';
 import {
   loadHabits,
+  loadHiddenParts,
   loadThemeMode,
   saveHabits,
+  saveHiddenParts,
   saveThemeMode,
   type Habit,
   type HabitDraft,
@@ -42,6 +45,9 @@ type HabitsValue = {
   theme: Theme;
   themeMode: ThemeMode;
   cycleTheme: () => void;
+  /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
+  hiddenParts: CardPart[];
+  setPartVisible: (part: CardPart, visible: boolean) => void;
   addHabit: (draft: HabitDraft) => void;
   updateHabit: (id: string, draft: HabitDraft) => void;
   /** Takibi bitirir; geçmiş kayıtlar özetler için saklanır. */
@@ -67,6 +73,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const today = useToday();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Diskte zaten bulunan liste; yalnızca ondan farklı olan değişiklikler yazılır.
@@ -78,10 +85,16 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const load = useCallback(async () => {
     setStatus('loading');
     try {
-      const [storedHabits, storedMode] = await Promise.all([loadHabits(), loadThemeMode()]);
+      const [storedHabits, storedMode, storedParts] = await Promise.all([
+        loadHabits(),
+        loadThemeMode(),
+        // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
+        loadHiddenParts().catch(() => []),
+      ]);
       persisted.current = storedHabits;
       setHabits(storedHabits);
       setThemeMode(storedMode);
+      setHiddenParts(storedParts);
       setStatus('ready');
     } catch {
       // Okunamayan verinin üzerine boş liste yazmamak için burada duruyoruz.
@@ -157,6 +170,13 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       const next = NEXT_THEME[themeMode];
       setThemeMode(next);
       saveThemeMode(next).catch(() => {});
+    },
+    hiddenParts,
+    setPartVisible: (part, visible) => {
+      const others = hiddenParts.filter((item) => item !== part);
+      const next = visible ? others : [...others, part];
+      setHiddenParts(next);
+      saveHiddenParts(next).catch(() => {});
     },
     addHabit: (draft) =>
       setHabits((current) => [

@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CARD_PARTS, type CardPart } from './cardParts';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_COLORS, HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
@@ -49,8 +48,6 @@ export function HabitForm({
   const { fixedUnit } = getTemplate(template);
   const templates = getRelevantTemplates(name, template);
   const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
-  const [hiddenParts, setHiddenParts] = useState<CardPart[]>(initial.hiddenParts ?? []);
-  const cardParts = CARD_PARTS.filter((part) => !part.needsAmount || !skipAmount);
 
   const trimmedName = name.trim();
   const trimmedUnit = unit.trim();
@@ -70,7 +67,6 @@ export function HabitForm({
       skipAmount,
       template,
       weeklyTarget,
-      hiddenParts,
     });
   };
   const unitChangesHistory =
@@ -319,33 +315,6 @@ export function HabitForm({
           })}
         </View>
 
-        <Text style={labelStyle}>Kartta görünsün</Text>
-        <View style={[styles.parts, { backgroundColor: theme.card }]}>
-          {cardParts.map(({ id, label, note }) => (
-            <View key={id} style={styles.part}>
-              <View style={styles.optionTexts}>
-                <Text style={[styles.optionTitle, { color: theme.text }]}>{label}</Text>
-                <Text style={[styles.optionNote, { color: theme.muted }]}>{note}</Text>
-              </View>
-              <Switch
-                value={!hiddenParts.includes(id)}
-                onValueChange={(visible) =>
-                  setHiddenParts((current) =>
-                    visible ? current.filter((part) => part !== id) : [...current, id],
-                  )
-                }
-                accessibilityLabel={`Kartta göster: ${label}`}
-                trackColor={{ true: color }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-          ))}
-        </View>
-        <Text style={[styles.note, { color: theme.muted }]}>
-          Kapattıkların yalnızca karttan kalkar, kayıtların silinmez. Geçmişe Özet sayfasından da
-          ulaşabilirsin.
-        </Text>
-
         {habit && (
           <Pressable
             onPress={confirmDelete}
@@ -406,8 +375,6 @@ const styles = StyleSheet.create({
   optionTexts: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 16, fontWeight: '600' },
   optionNote: { fontSize: 14 },
-  parts: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6 },
-  part: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   note: { fontSize: 14, marginTop: 8, marginLeft: 4 },
   chips: { gap: 8, padding: 12 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },

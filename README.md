@@ -12,7 +12,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Günlük ve haftalık seri, son 7 günün görünümü
 - Aylık ve yıllık özetler; silinen alışkanlıkların geçmişi korunur, istenirse gizlenir
 - Her alışkanlık için aylık ve yıllık grafikler (haftalık düzen, miktar, hareket gelişimi, kitaplar)
-- Her alışkanlığın kartında nelerin görüneceğini seçme
+- Ana ekrandaki kartlarda nelerin görüneceğini seçme (bütün kartlar için ortak)
 - Açık ve koyu tema
 
 ## Çalıştırma
