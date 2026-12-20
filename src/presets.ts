@@ -154,10 +154,23 @@ export function fold(text: string): string {
   return text.replace(/[İIıŞşĞğÜüÖöÇç]/g, (letter) => FOLD[letter]).toLowerCase();
 }
 
-/** Büyük/küçük harf, Türkçe harf ve fazla boşluk farkına bakmadan aynı isim mi? */
+/** İsmin karşılaştırma için yalın hâli: " Günlük  YAZ. " → "gunlukyaz" */
+function simplifyName(name: string): string {
+  return (
+    fold(name.normalize('NFC'))
+      // Kalan şapka ve benzeri işaretler: "û" → "u"
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      // Boşluklar ve klavyeden ya da yapıştırmayla gelebilen görünmez karakterler
+      .replace(/[\s\u200b-\u200f\u2060\ufe0f\ufeff]/g, '')
+      // Yalnızca baştaki ve sondaki noktalama; "1.5 km" ile "15 km" farklı kalır.
+      .replace(/^[.,;:!?'"’“”()-]+|[.,;:!?'"’“”()-]+$/g, '')
+  );
+}
+
+/** Yazım farklarına (harf büyüklüğü, Türkçe harf, boşluk, noktalama) bakmadan aynı isim mi? */
 export function isSameName(a: string, b: string): boolean {
-  const simplify = (name: string) => fold(name).trim().replace(/\s+/g, ' ');
-  return simplify(a) === simplify(b);
+  return simplifyName(a) === simplifyName(b);
 }
 
 /** Yazılan bütün kelimeleri içeren hazır alışkanlıklar; isimde geçenler önce gelir. */
