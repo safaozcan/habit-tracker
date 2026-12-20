@@ -1,9 +1,10 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CARD_PARTS } from '../../cardParts';
 import { useHabits } from '../../HabitsContext';
-import { PalettePicker } from '../../PalettePicker';
 import { Segments } from '../../Segments';
 import type { ThemeMode } from '../../storage';
 import { Toggle } from '../../Toggle';
@@ -20,7 +21,6 @@ export default function SettingsScreen() {
   const {
     theme,
     palette,
-    selectPalette,
     themeMode,
     selectThemeMode,
     hiddenParts,
@@ -35,7 +35,23 @@ export default function SettingsScreen() {
         Ayarlar
       </Text>
       <Text style={[styles.label, { color: theme.muted }]}>Renk paleti</Text>
-      <PalettePicker selected={palette.id} theme={theme} onSelect={selectPalette} />
+      <Pressable
+        onPress={() => router.push('/paletler')}
+        accessibilityRole="button"
+        accessibilityLabel={`Renk paleti seç. Seçili: ${palette.name}`}
+        style={({ pressed }) => [
+          styles.panel,
+          styles.row,
+          styles.paletteButton,
+          { backgroundColor: theme.card },
+          pressed && styles.pressed,
+        ]}
+      >
+        <View style={[styles.dot, { backgroundColor: theme.accent }]} />
+        <Text style={[styles.name, styles.texts, { color: theme.text }]}>Renk paleti seç</Text>
+        <Text style={[styles.note, { color: theme.muted }]}>{palette.name}</Text>
+        <Ionicons name="chevron-forward" size={18} color={theme.muted} />
+      </Pressable>
 
       <Text style={[styles.label, { color: theme.muted }]}>Tema</Text>
       <Segments
@@ -76,6 +92,9 @@ const styles = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600', marginTop: 20, marginBottom: 8, marginLeft: 4 },
   panel: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  paletteButton: { paddingVertical: 16 },
+  dot: { width: 20, height: 20, borderRadius: 10 },
+  pressed: { opacity: 0.6 },
   texts: { flex: 1, gap: 2 },
   name: { fontSize: 16, fontWeight: '600' },
   note: { fontSize: 14 },

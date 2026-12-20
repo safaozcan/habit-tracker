@@ -40,7 +40,7 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 
 ## Klasörler
 
-- `src/app/`: sayfalar (Expo Router): Bugün, Özet, Ayarlar ve Geçmiş
+- `src/app/`: sayfalar (Expo Router): Bugün, Özet, Ayarlar, Renk paletleri ve Geçmiş
 - `src/templates.ts`: detay türleri; yeni tür eklemek için buraya bir kayıt ekle
 - `src/DetailSheet.tsx`: detay girişi (alanları şablondan çizer)
 - `src/HabitsContext.tsx`: ortak veri ve kaydetme
