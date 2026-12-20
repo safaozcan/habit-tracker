@@ -73,10 +73,6 @@ export default function HistoryScreen() {
   const days: string[] = [];
   for (let day = weekStart(start); day <= end; day = addDays(day, 1)) days.push(day);
 
-  const records = Object.keys(habit.done)
-    .filter((day) => day >= start && day <= end)
-    .sort()
-    .reverse();
   const { noun } = getTemplate(habit.template);
   const closeEditing = () => setEditing((current) => ({ ...current, visible: false }));
 
@@ -297,30 +293,6 @@ export default function HistoryScreen() {
                 {!readOnly && renderActions(selected)}
               </View>
             )}
-
-            <Text style={[styles.section, { color: theme.muted }]}>
-              {records.length > 0 ? `Bu ayın kayıtları (${records.length})` : 'Bu ay kayıt yok'}
-            </Text>
-            {records
-              .filter((day) => day !== selected)
-              .map((day) => (
-                <Pressable
-                  key={day}
-                  onPress={() =>
-                    readOnly || habit.skipAmount
-                      ? setSelected(day)
-                      : setEditing({ visible: true, day })
-                  }
-                  accessibilityRole="button"
-                  style={({ pressed }) => [
-                    styles.card,
-                    { backgroundColor: theme.card },
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  {renderRecord(day)}
-                </Pressable>
-              ))}
           </>
         )}
       </ScrollView>
@@ -395,5 +367,4 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   button: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
   buttonText: { fontSize: 15, fontWeight: '600' },
-  section: { fontSize: 14, fontWeight: '600', marginTop: 8, marginLeft: 4 },
 });
