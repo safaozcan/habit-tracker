@@ -41,6 +41,14 @@ npx expo-doctor
 Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri `npm install` yerine
 `npx expo install <paket>` ile ekle.
 
+## Çalışma düzeni
+
+`main` her zaman çalışan sürümdür; doğrudan commit yapılmaz.
+
+1. `main`'den kısa ömürlü bir dal açılır: `ozellik/...`, `duzeltme/...` ya da `altyapi/...`
+2. Değişiklik PR olarak açılır; GitHub Actions yukarıdaki kontrolleri çalıştırır.
+3. Telefonda denendikten sonra squash merge ile birleştirilir, dal silinir.
+
 ## Klasörler
 
 - `src/app/`: sayfalar (Expo Router): Bugün, Özet, Ayarlar, Renk paletleri ve Geçmiş
