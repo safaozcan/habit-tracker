@@ -39,8 +39,6 @@ import { getTemplate, getTotal, type Details } from './templates';
 import type { Theme } from './theme';
 import { useToday } from './useToday';
 
-const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' };
-
 type HabitsValue = {
   /** Takibi süren alışkanlıklar */
   habits: Habit[];
@@ -50,7 +48,6 @@ type HabitsValue = {
   theme: Theme;
   themeMode: ThemeMode;
   selectThemeMode: (mode: ThemeMode) => void;
-  cycleTheme: () => void;
   palette: Palette;
   selectPalette: (id: PaletteId) => void;
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
@@ -195,7 +192,6 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     theme,
     themeMode,
     selectThemeMode,
-    cycleTheme: () => selectThemeMode(NEXT_THEME[themeMode]),
     palette,
     selectPalette: (id) => {
       setPaletteId(id);

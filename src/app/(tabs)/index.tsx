@@ -1,6 +1,6 @@
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Sortable from 'react-native-sortables';
@@ -14,13 +14,7 @@ import { NewHabit } from '../../NewHabit';
 import { isSameName } from '../../presets';
 import { confirmUnmark } from '../../records';
 import { firstDay } from '../../stats';
-import type { Habit, HabitDraft, ThemeMode } from '../../storage';
-
-const THEME_LABELS: Record<ThemeMode, string> = {
-  system: '🌗 Sistem',
-  light: '☀️ Açık',
-  dark: '🌙 Koyu',
-};
+import type { Habit, HabitDraft } from '../../storage';
 
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
@@ -30,8 +24,6 @@ export default function TodayScreen() {
     today,
     theme,
     palette,
-    themeMode,
-    cycleTheme,
     hiddenParts,
     addHabit,
     restoreHabit,
@@ -120,24 +112,13 @@ export default function TodayScreen() {
 
   const header = (
     <View style={styles.header}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerTexts}>
-          <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-            {dayName ?? formatShort(day)}
-          </Text>
-          <Text style={[styles.date, { color: theme.muted }]}>
-            {dayName ? formatLong(day) : dayLong(day)}
-          </Text>
-        </View>
-        <Pressable
-          onPress={cycleTheme}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`Tema: ${THEME_LABELS[themeMode]}. Değiştirmek için dokun`}
-          style={[styles.themeButton, { backgroundColor: theme.card }]}
-        >
-          <Text style={[styles.themeText, { color: theme.text }]}>{THEME_LABELS[themeMode]}</Text>
-        </Pressable>
+      <View>
+        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+          {dayName ?? formatShort(day)}
+        </Text>
+        <Text style={[styles.date, { color: theme.muted }]}>
+          {dayName ? formatLong(day) : dayLong(day)}
+        </Text>
       </View>
       <DayStrip
         habits={habits}
@@ -247,15 +228,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
   header: { gap: 16, marginBottom: 4 },
-  headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  headerTexts: { flex: 1 },
   title: { fontSize: 34, fontWeight: '800' },
   date: { fontSize: 16, marginTop: 2 },
-  themeButton: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, marginTop: 4 },
-  themeText: { fontSize: 14, fontWeight: '600' },
   empty: { alignItems: 'center', paddingTop: 64, gap: 8 },
   emptyEmoji: { fontSize: 56 },
   emptyTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
   emptyText: { fontSize: 16, textAlign: 'center' },
-  pressed: { opacity: 0.7 },
 });
