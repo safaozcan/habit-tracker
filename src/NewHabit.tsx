@@ -215,7 +215,8 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 12,
   },
-  chipScroll: { flexGrow: 0, marginBottom: 12 },
+  // Uzun liste bu satırı ezmesin.
+  chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 12 },
   chips: { gap: 8, paddingHorizontal: 20 },
   // Çerçeve: bazı pastel paletlerde seçili renk zeminden zor ayrılıyor.
   chip: {
