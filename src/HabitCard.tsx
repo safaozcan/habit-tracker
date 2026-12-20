@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import type { CardPart } from './cardParts';
+import { CheckButton } from './CheckButton';
 import {
   dayNumber,
   dayShort,
@@ -123,21 +124,14 @@ export function HabitCard({
             )}
           </View>
         </Pressable>
-        <Pressable
+        <CheckButton
+          done={done}
+          day={selectedDay}
+          label={`${habit.name}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
+          colors={check}
+          color={mark}
           onPress={onMark}
-          hitSlop={{ top: 12, bottom: 12, left: 12 }}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: done }}
-          accessibilityLabel={`${habit.name}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
-          style={({ pressed }) => [
-            styles.check,
-            { borderColor: mark },
-            done && { backgroundColor: check.color, borderColor: check.color },
-            pressed && styles.pressed,
-          ]}
-        >
-          {done && <Text style={[styles.checkMark, { color: check.onColor }]}>✓</Text>}
-        </Pressable>
+        />
       </View>
 
       {shows('days') && (
@@ -239,16 +233,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '600' },
   detail: { fontSize: 14 },
   streak: { fontWeight: '600' },
-  check: {
-    width: 36,
-    height: 36,
-    marginLeft: 12,
-    borderRadius: 18,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkMark: { fontSize: 18, fontWeight: '700' },
   footer: { flexDirection: 'row' },
   detailsLink: { marginLeft: 'auto' },
   link: { fontSize: 15, fontWeight: '600' },
