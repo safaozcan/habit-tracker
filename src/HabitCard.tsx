@@ -5,6 +5,8 @@ import type { CardPart } from './cardParts';
 import {
   dayNumber,
   dayShort,
+  formatLong,
+  formatShort,
   getStreak,
   getWeekCount,
   getWeeklyStreak,
@@ -19,9 +21,11 @@ import type { Theme } from './theme';
 type Props = {
   habit: Habit;
   today: string;
+  /** Ana ekranda seçili gün; işaret ve detaylar bu güne yazılır. */
+  day: string;
   theme: Theme;
   hiddenParts: CardPart[];
-  /** Bugünü işaretler ya da işaretini kaldırır. */
+  /** Seçili günü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
   onDetails: () => void;
   onHistory: () => void;
@@ -31,6 +35,7 @@ type Props = {
 export function HabitCard({
   habit,
   today,
+  day: selectedDay,
   theme,
   hiddenParts,
   onMark,
@@ -41,8 +46,9 @@ export function HabitCard({
   const shows = (part: CardPart) => !hiddenParts.includes(part);
   const showHistory = shows('history');
   const showDetails = shows('details') && !habit.skipAmount;
-  const doneToday = isDone(habit.done, today);
-  const summary = getDaySummary(habit, today);
+  const done = isDone(habit.done, selectedDay);
+  const summary = getDaySummary(habit, selectedDay);
+  const isPast = selectedDay !== today;
   const { noun } = getTemplate(habit.template);
   const streak = getStreak(habit.done, today);
   const weekCount = getWeekCount(habit.done, today);
@@ -91,7 +97,9 @@ export function HabitCard({
               </Text>
             )}
             {shows('today') && summary && (
-              <Text style={[styles.detail, { color: theme.muted }]}>Bugün: {summary}</Text>
+              <Text style={[styles.detail, { color: theme.muted }]}>
+                {isPast ? formatShort(selectedDay) : 'Bugün'}: {summary}
+              </Text>
             )}
           </View>
         </Pressable>
@@ -99,16 +107,16 @@ export function HabitCard({
           onPress={onMark}
           hitSlop={{ top: 12, bottom: 12, left: 12 }}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: doneToday }}
-          accessibilityLabel={`${habit.name}, bugün yapıldı`}
+          accessibilityState={{ checked: done }}
+          accessibilityLabel={`${habit.name}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
           style={({ pressed }) => [
             styles.check,
             { borderColor: habit.color },
-            doneToday && { backgroundColor: habit.color },
+            done && { backgroundColor: habit.color },
             pressed && styles.pressed,
           ]}
         >
-          {doneToday && <Text style={styles.checkMark}>✓</Text>}
+          {done && <Text style={styles.checkMark}>✓</Text>}
         </Pressable>
         <Pressable
           onPress={onEdit}

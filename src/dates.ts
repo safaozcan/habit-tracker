@@ -58,6 +58,11 @@ export function formatDate(key: string): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** "Cumartesi" */
+export function dayLong(key: string): string {
+  return DAYS[fromKey(key).getDay()];
+}
+
 export function dayShort(key: string): string {
   return DAYS_SHORT[fromKey(key).getDay()];
 }

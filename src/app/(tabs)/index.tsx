@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatLong, isDone } from '../../dates';
+import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
+import { DayStrip } from '../../DayStrip';
 import { DetailSheet } from '../../DetailSheet';
 import { HabitCard } from '../../HabitCard';
 import { HabitForm } from '../../HabitForm';
@@ -33,6 +34,10 @@ export default function TodayScreen() {
     markDay,
     saveDetails,
   } = useHabits();
+  // null: bugün. Böylece gece yarısı geçince sayfa kendiliğinden yeni güne geçer.
+  const [pastDay, setPastDay] = useState<string | null>(null);
+  const day = pastDay ?? today;
+  const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
   // Form kapanırken içeriği kaybolmasın diye görünürlük ayrı tutulur.
   const [form, setForm] = useState<{ visible: boolean; habit: Habit | null }>({
     visible: false,
@@ -64,11 +69,11 @@ export default function TodayScreen() {
     closeForm();
   };
 
-  const toggleToday = (habit: Habit) => {
-    if (isDone(habit.done, today)) {
-      confirmUnmark(habit, today, theme, () => markDay(habit.id, today, false));
+  const toggleDay = (habit: Habit) => {
+    if (isDone(habit.done, day)) {
+      confirmUnmark(habit, day, theme, () => markDay(habit.id, day, false));
     } else {
-      markDay(habit.id, today, true);
+      markDay(habit.id, day, true);
     }
   };
 
@@ -79,9 +84,11 @@ export default function TodayScreen() {
       <View style={styles.headerRow}>
         <View style={styles.headerTexts}>
           <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-            Bugün
+            {dayName ?? formatShort(day)}
           </Text>
-          <Text style={[styles.date, { color: theme.muted }]}>{formatLong(today)}</Text>
+          <Text style={[styles.date, { color: theme.muted }]}>
+            {dayName ? formatLong(day) : dayLong(day)}
+          </Text>
         </View>
         <Pressable
           onPress={cycleTheme}
@@ -93,6 +100,13 @@ export default function TodayScreen() {
           <Text style={[styles.themeText, { color: theme.text }]}>{THEME_LABELS[themeMode]}</Text>
         </Pressable>
       </View>
+      <DayStrip
+        habits={habits}
+        today={today}
+        day={day}
+        theme={theme}
+        onSelect={(selected) => setPastDay(selected === today ? null : selected)}
+      />
     </View>
   );
 
@@ -115,10 +129,11 @@ export default function TodayScreen() {
           <HabitCard
             habit={item}
             today={today}
+            day={day}
             theme={theme}
             hiddenParts={hiddenParts}
-            onMark={() => toggleToday(item)}
-            onDetails={() => setDetail({ visible: true, habitId: item.id, day: today })}
+            onMark={() => toggleDay(item)}
+            onDetails={() => setDetail({ visible: true, habitId: item.id, day })}
             onHistory={() => router.push({ pathname: '/gecmis/[id]', params: { id: item.id } })}
             onEdit={() => setForm({ visible: true, habit: item })}
           />
@@ -166,14 +181,14 @@ export default function TodayScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
-  header: { marginBottom: 8 },
+  header: { gap: 16, marginBottom: 4 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   headerTexts: { flex: 1 },
   title: { fontSize: 34, fontWeight: '800' },
   date: { fontSize: 16, marginTop: 2 },
   themeButton: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, marginTop: 4 },
   themeText: { fontSize: 14, fontWeight: '600' },
-  empty: { alignItems: 'center', paddingTop: 96, gap: 8 },
+  empty: { alignItems: 'center', paddingTop: 64, gap: 8 },
   emptyEmoji: { fontSize: 56 },
   emptyTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
   emptyText: { fontSize: 16, textAlign: 'center' },
