@@ -11,6 +11,7 @@ import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
 import { confirmUnmark } from '../../records';
+import { firstDay } from '../../stats';
 import type { Habit, HabitDraft, ThemeMode } from '../../storage';
 
 const THEME_LABELS: Record<ThemeMode, string> = {
@@ -38,6 +39,8 @@ export default function TodayScreen() {
   const [pastDay, setPastDay] = useState<string | null>(null);
   const day = pastDay ?? today;
   const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
+  // Seçili günde henüz başlamamış alışkanlıklar gösterilmez.
+  const dayHabits = habits.filter((habit) => firstDay(habit) <= day);
   // Form kapanırken içeriği kaybolmasın diye görünürlük ayrı tutulur.
   const [form, setForm] = useState<{ visible: boolean; habit: Habit | null }>({
     visible: false,
@@ -113,15 +116,19 @@ export default function TodayScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <FlatList
-        data={habits}
+        data={dayHabits}
         keyExtractor={(habit) => habit.id}
         ListHeaderComponent={header}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyEmoji}>🌱</Text>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>Henüz alışkanlık yok</Text>
+            <Text style={styles.emptyEmoji}>{habits.length > 0 ? '🗓️' : '🌱'}</Text>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>
+              {habits.length > 0 ? 'Bu günde alışkanlık yok' : 'Henüz alışkanlık yok'}
+            </Text>
             <Text style={[styles.emptyText, { color: theme.muted }]}>
-              Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.
+              {habits.length > 0
+                ? 'Alışkanlıkların bu tarihten sonra başladı.'
+                : 'Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.'}
             </Text>
           </View>
         }
