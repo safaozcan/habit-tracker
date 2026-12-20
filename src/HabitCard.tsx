@@ -32,7 +32,6 @@ type Props = {
   onMark: () => void;
   onDetails: () => void;
   onHistory: () => void;
-  onEdit: () => void;
 };
 
 export function HabitCard({
@@ -45,7 +44,6 @@ export function HabitCard({
   onMark,
   onDetails,
   onHistory,
-  onEdit,
 }: Props) {
   const { theme, mark, onMark: onMarkColor, tint } = getCardColors(habit.color, palette, appTheme);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
@@ -122,15 +120,6 @@ export function HabitCard({
           ]}
         >
           {done && <Text style={[styles.checkMark, { color: onMarkColor }]}>✓</Text>}
-        </Pressable>
-        <Pressable
-          onPress={onEdit}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={`${habit.name} alışkanlığını düzenle`}
-          style={({ pressed }) => [styles.more, pressed && styles.pressed]}
-        >
-          <Text style={[styles.moreText, { color: theme.muted }]}>⋮</Text>
         </Pressable>
       </View>
 
@@ -243,11 +232,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkMark: { fontSize: 18, fontWeight: '700' },
-  more: { width: 32, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   footer: { flexDirection: 'row' },
   detailsLink: { marginLeft: 'auto' },
   link: { fontSize: 15, fontWeight: '600' },
-  moreText: { fontSize: 22, fontWeight: '700' },
   week: { flexDirection: 'row', marginHorizontal: -8 },
   day: { flex: 1, alignItems: 'center', gap: 6 },
   dayName: { fontSize: 12 },

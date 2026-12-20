@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addDays, dayNumber, formatLong, isDone, MONTHS, weekStart } from '../../dates';
 import { DetailSheet } from '../../DetailSheet';
 import { HabitCharts } from '../../HabitCharts';
+import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { getCardColors } from '../../habitColors';
 import { confirmUnmark, getDaySummary } from '../../records';
@@ -29,7 +30,7 @@ export default function HistoryScreen() {
     ay?: string;
     grafik?: 'ay' | 'yil';
   }>();
-  const { allHabits, today, theme, palette, markDay, saveDetails } = useHabits();
+  const { allHabits, today, theme, palette, markDay, saveDetails, updateHabit, deleteHabit } = useHabits();
   const habit = allHabits.find((item) => item.id === id);
 
   const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
@@ -37,6 +38,7 @@ export default function HistoryScreen() {
   // Yıl * 12 + ay; null ise takibin son ayı
   const [month, setMonth] = useState<number | null>(ay ? toIndex(ay) : null);
   const [selected, setSelected] = useState<string | null>(ay ? null : today);
+  const [formVisible, setFormVisible] = useState(false);
   const [editing, setEditing] = useState({ visible: false, day: today });
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -177,6 +179,21 @@ export default function HistoryScreen() {
           >
             {habit.emoji} {habit.name}
           </Text>
+          {!readOnly && (
+            <Pressable
+              onPress={() => setFormVisible(true)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={`${habit.name} alışkanlığını düzenle`}
+              style={({ pressed }) => [
+                styles.round,
+                { backgroundColor: theme.card },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons name="pencil" size={18} color={theme.text} />
+            </Pressable>
+          )}
         </View>
 
         <Segments
@@ -319,6 +336,31 @@ export default function HistoryScreen() {
         }}
         onClose={closeEditing}
       />
+
+      <Modal
+        visible={formVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setFormVisible(false)}
+      >
+        <SafeAreaProvider>
+          <HabitForm
+            habit={habit}
+            theme={theme}
+            palette={palette}
+            onSave={(draft) => {
+              updateHabit(habit.id, draft);
+              setFormVisible(false);
+            }}
+            onDelete={() => {
+              setFormVisible(false);
+              deleteHabit(habit.id);
+              goBack();
+            }}
+            onCancel={() => setFormVisible(false)}
+          />
+        </SafeAreaProvider>
+      </Modal>
     </>
   );
 }

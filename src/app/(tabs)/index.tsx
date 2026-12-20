@@ -7,7 +7,6 @@ import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
 import { DayStrip } from '../../DayStrip';
 import { DetailSheet } from '../../DetailSheet';
 import { HabitCard } from '../../HabitCard';
-import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
 import { confirmUnmark } from '../../records';
@@ -31,8 +30,6 @@ export default function TodayScreen() {
     cycleTheme,
     hiddenParts,
     addHabit,
-    updateHabit,
-    deleteHabit,
     markDay,
     saveDetails,
   } = useHabits();
@@ -42,11 +39,7 @@ export default function TodayScreen() {
   const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
   // Seçili günde henüz başlamamış alışkanlıklar gösterilmez.
   const dayHabits = habits.filter((habit) => firstDay(habit) <= day);
-  // Form kapanırken içeriği kaybolmasın diye görünürlük ayrı tutulur.
-  const [form, setForm] = useState<{ visible: boolean; habit: Habit | null }>({
-    visible: false,
-    habit: null,
-  });
+  const [adding, setAdding] = useState(false);
   // Detayı girilen alışkanlık; gün, sayfa açıkken gece yarısı geçse de sabit kalır.
   const [detail, setDetail] = useState({ visible: false, habitId: '', day: today });
 
@@ -55,21 +48,15 @@ export default function TodayScreen() {
   useEffect(
     () =>
       navigation.addListener('tabPress' as never, () => {
-        if (navigation.isFocused()) setForm({ visible: true, habit: null });
+        if (navigation.isFocused()) setAdding(true);
       }),
     [navigation],
   );
 
-  const closeForm = () => setForm((current) => ({ ...current, visible: false }));
+  const closeForm = () => setAdding(false);
 
-  const saveForm = (draft: HabitDraft) => {
-    if (form.habit) updateHabit(form.habit.id, draft);
-    else addHabit(draft);
-    closeForm();
-  };
-
-  const deleteFromForm = () => {
-    if (form.habit) deleteHabit(form.habit.id);
+  const saveNew = (draft: HabitDraft) => {
+    addHabit(draft);
     closeForm();
   };
 
@@ -144,7 +131,6 @@ export default function TodayScreen() {
             onMark={() => toggleDay(item)}
             onDetails={() => setDetail({ visible: true, habitId: item.id, day })}
             onHistory={() => router.push({ pathname: '/gecmis/[id]', params: { id: item.id } })}
-            onEdit={() => setForm({ visible: true, habit: item })}
           />
         )}
         contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
@@ -163,25 +149,13 @@ export default function TodayScreen() {
       />
 
       <Modal
-        visible={form.visible}
+        visible={adding}
         animationType="slide"
         presentationStyle="pageSheet"
         onRequestClose={closeForm}
       >
         <SafeAreaProvider>
-          {form.habit ? (
-            <HabitForm
-              key={form.habit.id}
-              habit={form.habit}
-              theme={theme}
-              palette={palette}
-              onSave={saveForm}
-              onDelete={deleteFromForm}
-              onCancel={closeForm}
-            />
-          ) : (
-            <NewHabit theme={theme} palette={palette} onSave={saveForm} onCancel={closeForm} />
-          )}
+          <NewHabit theme={theme} palette={palette} onSave={saveNew} onCancel={closeForm} />
         </SafeAreaProvider>
       </Modal>
     </View>
