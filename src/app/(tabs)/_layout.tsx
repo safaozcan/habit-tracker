@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs, usePathname } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHabits } from '../../HabitsContext';
@@ -19,8 +20,8 @@ export default function TabLayout() {
           height: 60 + insets.bottom,
         },
         tabBarShowLabel: false,
-        // Yazı olmayınca simge dikeyde ortalansın.
-        tabBarIconStyle: { flex: 1 },
+        // Yazı olmayınca simge dikeyde ortalansın; varsayılan dar alan "+" dairesini kırpar.
+        tabBarIconStyle: { flex: 1, width: 48 },
         tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.muted,
       }}
@@ -31,13 +32,15 @@ export default function TabLayout() {
         options={{
           title: 'Bugün',
           tabBarAccessibilityLabel: onToday ? 'Alışkanlık ekle' : 'Bugün',
-          tabBarIcon: ({ focused }) => (
-            <Ionicons
-              name={focused ? 'add-circle' : 'checkmark-circle-outline'}
-              size={focused ? 44 : 28}
-              color={focused ? theme.text : theme.muted}
-            />
-          ),
+          tabBarIcon: ({ focused }) =>
+            focused ? (
+              <View style={[styles.add, { backgroundColor: theme.accent }]}>
+                <View style={[styles.bar, { backgroundColor: theme.onAccent }]} />
+                <View style={[styles.bar, styles.upright, { backgroundColor: theme.onAccent }]} />
+              </View>
+            ) : (
+              <Ionicons name="checkmark-circle-outline" size={28} color={theme.muted} />
+            ),
         }}
       />
       <Tabs.Screen
@@ -56,3 +59,9 @@ export default function TabLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  add: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  bar: { position: 'absolute', width: 18, height: 3, borderRadius: 1.5 },
+  upright: { transform: [{ rotate: '90deg' }] },
+});
