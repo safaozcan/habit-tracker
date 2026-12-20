@@ -300,14 +300,14 @@ export function HabitForm({
 
         {!skipAmount && (
           <>
-            <Text style={labelStyle}>Günlük miktar hedefi (isteğe bağlı)</Text>
+            <Text style={labelStyle}>Günlük hedef (isteğe bağlı)</Text>
             <View style={[styles.amountBox, { backgroundColor: theme.card }]}>
               <TextInput
                 value={dailyTarget}
                 onChangeText={setDailyTarget}
                 placeholder="Örn. 8"
                 placeholderTextColor={theme.muted}
-                accessibilityLabel={`Günlük miktar hedefi, ${trimmedUnit || 'isteğe bağlı'}`}
+                accessibilityLabel={`Günlük hedef, ${trimmedUnit || 'isteğe bağlı'}`}
                 keyboardType="decimal-pad"
                 maxLength={10}
                 selectTextOnFocus

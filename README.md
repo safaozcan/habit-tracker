@@ -8,7 +8,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Hazır listeden arayarak ya da kendin oluşturarak alışkanlık ekleme
 - Aynı alışkanlık iki kez eklenemez; silinmiş olan eski kayıtlarıyla geri getirilebilir
 - Tek dokunuşla işaretleme; isteğe bağlı miktar ve detay (antrenman, koşu, kitap, su)
-- Ölçü birimi, haftalık gün hedefi ve isteğe bağlı günlük miktar hedefi
+- Ölçü birimi, haftalık gün hedefi ve isteğe bağlı günlük hedef
 - Geçmiş: aylık takvim, detayları düzenleme, unutulan günü ekleme
 - Kartları basılı tutup sürükleyerek sıralama
 - Ana ekranda son 7 gün; geriye kaydırıp eski bir günü seçerek işaretleme
