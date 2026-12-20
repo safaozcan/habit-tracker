@@ -52,6 +52,35 @@ export function readableOn(color: string, theme: Theme): string {
   return contrast(color, theme.text) >= contrast(color, theme.card) ? theme.text : theme.card;
 }
 
+/** a'dan b'ye doğru karışım; amount 0 ise a, 1 ise b */
+function mix(a: string, b: string, amount: number): string {
+  const [from, to] = [toRgb(a), toRgb(b)];
+  return (
+    '#' +
+    from
+      .map((value, i) => Math.round(value + (to[i] - value) * amount))
+      .map((value) => value.toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+export type HeatColor = { color: string; onColor: string };
+
+/**
+ * Takvimdeki yoğunluk renkleri, boştan tama 5 kademe. Paletin vurgu renginden türetilir:
+ * açık temada koyulaşarak, koyu temada parlaklaşarak artar.
+ */
+export function getHeatColors(theme: Theme): HeatColor[] {
+  const { card, text, accent, onAccent } = theme;
+  const steps = theme.dark
+    ? [0.24, 0.42, 0.7, 1].map((amount) => mix(card, accent, amount))
+    : [mix(card, accent, 0.7), ...[0.2, 0.6, 0.9].map((amount) => mix(accent, onAccent, amount))];
+  return [mix(card, text, 0.07), ...steps].map((color) => ({
+    color,
+    onColor: readableOn(color, theme),
+  }));
+}
+
 export type CardColors = {
   /** Kartın içinde kullanılacak tema */
   theme: Theme;

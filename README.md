@@ -13,7 +13,8 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Kartları basılı tutup sürükleyerek sıralama
 - Ana ekranda son 7 gün; geriye kaydırıp eski bir günü seçerek işaretleme
 - Günlük ve haftalık seri, son 7 günün görünümü
-- Aylık ve yıllık özetler; silinen alışkanlıkların geçmişi korunur, istenirse gizlenir
+- Aylık özet: önceki ayla karşılaştırma, günlerin yoğunluk takvimi, içgörüler ve alışkanlık şeritleri
+- Yıllık özet; silinen alışkanlıkların geçmişi korunur, istenirse gizlenir
 - Her alışkanlık için aylık ve yıllık grafikler (haftalık düzen, miktar, hareket gelişimi, kitaplar)
 - Ana ekrandaki kartlarda nelerin görüneceğini seçme (bütün kartlar için ortak)
 - Seçilebilen 8 pastel renk paleti; sistem, açık ve koyu tema
@@ -32,6 +33,7 @@ Wi-Fi ağında olmalı.
 
 ```bash
 npx tsc --noEmit
+npx expo lint
 npx expo-doctor
 ```
 
@@ -46,6 +48,8 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/HabitsContext.tsx`: ortak veri ve kaydetme
 - `src/storage.ts`: veri biçimi ve eski kayıtların dönüştürülmesi
 - `src/stats.ts`, `src/dates.ts`: özet ve seri hesapları
+- `src/monthSummary.ts`: aylık özetin hesapları; `src/MonthCalendar.tsx`, `src/DaySheet.tsx`,
+  `src/InsightCards.tsx`, `src/HabitStripRow.tsx`: aylık özetin bölümleri
 - `src/charts.ts`, `src/HabitCharts.tsx`, `src/BarChart.tsx`: grafik verileri ve çizimi
 - `src/palettes.ts`, `src/habitColors.ts`: renk paletleri ve alışkanlık kartı renkleri
 - `src/presets.ts`: hazır alışkanlıklar

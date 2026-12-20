@@ -1,11 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MONTHS } from '../../dates';
+import { DaySheet } from '../../DaySheet';
 import { useHabits } from '../../HabitsContext';
+import { HabitStripRow } from '../../HabitStripRow';
+import { InsightCards } from '../../InsightCards';
+import { MonthCalendar } from '../../MonthCalendar';
+import {
+  getDayRates,
+  getInsights,
+  getMonthComparison,
+  inMonth,
+  withAccusative,
+} from '../../monthSummary';
 import {
   firstDay,
   getHabitStats,
@@ -22,12 +33,13 @@ type Mode = 'month' | 'year';
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
   const { allHabits, setHidden, today, theme, palette } = useHabits();
-  const habits = allHabits.filter((habit) => !habit.hidden);
+  const habits = useMemo(() => allHabits.filter((habit) => !habit.hidden), [allHabits]);
   const hiddenHabits = allHabits.filter((habit) => habit.hidden);
   const [showHidden, setShowHidden] = useState(false);
   const [mode, setMode] = useState<Mode>('month');
   // Seçili ay tek sayı olarak tutulur: yıl * 12 + ay. null ise içinde bulunulan ay.
   const [selected, setSelected] = useState<number | null>(null);
+  const [sheet, setSheet] = useState({ visible: false, day: today });
 
   const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
   const current = toIndex(today);
@@ -43,14 +55,33 @@ export default function SummaryScreen() {
   const isCurrent = !canGoForward;
 
   const [start, end] = mode === 'month' ? monthRange(year, month) : yearRange(year);
-  const items = habits.flatMap((habit) => {
-    const stats = getHabitStats(habit, start, end, today);
-    return stats ? [{ habit, stats }] : [];
-  });
+  const items = useMemo(
+    () =>
+      habits.flatMap((habit) => {
+        const stats = getHabitStats(habit, start, end, today);
+        return stats ? [{ habit, stats }] : [];
+      }),
+    [habits, start, end, today],
+  );
   const allStats = items.map((item) => item.stats);
   const overallPercent = getOverallPercent(allStats);
   const totalPlanned = allStats.reduce((sum, stats) => sum + stats.planned, 0);
   const totalCount = allStats.reduce((sum, stats) => sum + stats.count, 0);
+
+  const summary = useMemo(() => {
+    if (mode === 'year' || items.length === 0) return null;
+    const percent = getOverallPercent(items.map((item) => item.stats));
+    const rates = getDayRates(habits, year, month, today);
+    const isFirstDay = start === today;
+    return {
+      percent,
+      rates,
+      days: rates.map(({ day }) => day),
+      comparison: getMonthComparison(habits, year, month, today, percent),
+      // Tek günlük veriden sonuç çıkarılmaz.
+      insights: isFirstDay ? null : getInsights(items, rates, start, end, today),
+    };
+  }, [mode, habits, items, year, month, start, end, today]);
 
   // Bütün alışkanlıklar hedefini tutturmadan "hedefin üstünde" denmez.
   const overGoal = overallPercent === 100 ? getOverGoal(totalCount, totalPlanned) : null;
@@ -97,7 +128,33 @@ export default function SummaryScreen() {
         {arrow(1, canGoForward)}
       </View>
 
-      {items.length > 0 && (
+      {summary && (
+        <>
+          <View style={styles.sentence}>
+            <Text style={[styles.sentenceText, { color: theme.text }]}>
+              {isCurrent ? 'Bu ay' : inMonth(month)} hedeflerinin %{withAccusative(summary.percent)}{' '}
+              tuttun
+            </Text>
+            {summary.comparison && (
+              <Text style={[styles.comparison, { color: theme.text }]}>
+                {summary.comparison.text}
+              </Text>
+            )}
+            {summary.comparison?.note && (
+              <Text style={[styles.note, { color: theme.muted }]}>{summary.comparison.note}</Text>
+            )}
+          </View>
+          <MonthCalendar
+            rates={summary.rates}
+            today={today}
+            theme={theme}
+            onSelect={(day) => setSheet({ visible: true, day })}
+          />
+          {summary.insights && <InsightCards insights={summary.insights} theme={theme} />}
+        </>
+      )}
+
+      {mode === 'year' && items.length > 0 && (
         <View style={styles.hero}>
           <Text style={[styles.heroNumber, { color: theme.text }]}>%{overallPercent}</Text>
           <Text style={[styles.heroText, { color: theme.text }]}>hedef gerçekleşti</Text>
@@ -144,46 +201,69 @@ export default function SummaryScreen() {
   );
 
   return (
-    <FlatList
-      data={items}
-      keyExtractor={(item) => item.habit.id}
-      ListHeaderComponent={header}
-      ListFooterComponent={footer || undefined}
-      ListEmptyComponent={
-        <Text style={[styles.empty, { color: theme.muted }]}>
-          {habits.length === 0
-            ? 'Özet için önce Bugün sekmesinden bir alışkanlık ekle.'
-            : 'Bu dönemde takip edilen alışkanlık yok.'}
-        </Text>
-      }
-      renderItem={({ item }) => (
-        <SummaryCard
-          habit={item.habit}
-          stats={item.stats}
-          today={today}
-          theme={theme}
-          palette={palette}
-          year={mode === 'year' ? year : undefined}
-          onHistory={() =>
+    <>
+      <FlatList
+        data={items}
+        keyExtractor={(item) => item.habit.id}
+        ListHeaderComponent={header}
+        ListFooterComponent={footer || undefined}
+        ListEmptyComponent={
+          <Text style={[styles.empty, { color: theme.muted }]}>
+            {habits.length === 0
+              ? 'Özet için önce Bugün sekmesinden bir alışkanlık ekle.'
+              : 'Bu dönemde takip edilen alışkanlık yok.'}
+          </Text>
+        }
+        renderItem={({ item: { habit, stats } }) => {
+          const openHistory = () =>
             router.push({
               pathname: '/gecmis/[id]',
               params: {
-                id: item.habit.id,
+                id: habit.id,
                 ay: `${year}-${String(month + 1).padStart(2, '0')}`,
                 grafik: mode === 'month' ? 'ay' : 'yil',
               },
-            })
-          }
-          onHide={() => setHidden(item.habit.id, true)}
-          onSelectMonth={(selectedMonth) => {
-            setSelected(year * 12 + selectedMonth);
-            setMode('month');
-          }}
-        />
-      )}
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
-    />
+            });
+          return summary ? (
+            <HabitStripRow
+              habit={habit}
+              stats={stats}
+              days={summary.days}
+              today={today}
+              theme={theme}
+              palette={palette}
+              onPress={openHistory}
+              onHide={() => setHidden(habit.id, true)}
+            />
+          ) : (
+            <SummaryCard
+              habit={habit}
+              stats={stats}
+              today={today}
+              theme={theme}
+              palette={palette}
+              year={year}
+              onHistory={openHistory}
+              onHide={() => setHidden(habit.id, true)}
+              onSelectMonth={(selectedMonth) => {
+                setSelected(year * 12 + selectedMonth);
+                setMode('month');
+              }}
+            />
+          );
+        }}
+        style={{ backgroundColor: theme.background }}
+        contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
+      />
+      <DaySheet
+        visible={sheet.visible}
+        habits={habits}
+        day={sheet.day}
+        today={today}
+        theme={theme}
+        onClose={() => setSheet((current) => ({ ...current, visible: false }))}
+      />
+    </>
   );
 }
 
@@ -217,5 +297,9 @@ const styles = StyleSheet.create({
   hiddenRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, padding: 16 },
   hiddenName: { flex: 1, fontSize: 16, fontWeight: '600' },
   show: { fontSize: 14, fontWeight: '700' },
+  sentence: { gap: 4 },
+  sentenceText: { fontSize: 24, fontWeight: '800', lineHeight: 30 },
+  comparison: { fontSize: 16, fontWeight: '600' },
+  note: { fontSize: 14 },
   empty: { fontSize: 16, textAlign: 'center', paddingTop: 64 },
 });

@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -94,27 +95,33 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const theme = getTheme(paletteId, isDark);
   const palette = getPalette(paletteId);
 
-  const load = useCallback(async () => {
-    setStatus('loading');
-    try {
-      const [storedHabits, storedMode, storedPalette, storedParts] = await Promise.all([
+  // Sayfalar renkleri seçili paletteki karşılığıyla görür; kayıtlı renkler değişmez.
+  const allHabits = useMemo(
+    () => habits.map((habit) => ({ ...habit, color: resolveHabitColor(habit.color, palette) })),
+    [habits, palette],
+  );
+
+  const load = useCallback(
+    () =>
+      Promise.all([
         loadHabits(),
         loadThemeMode(),
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
-      ]);
-      persisted.current = storedHabits;
-      setHabits(storedHabits);
-      setThemeMode(storedMode);
-      setPaletteId(storedPalette);
-      setHiddenParts(storedParts);
-      setStatus('ready');
-    } catch {
-      // Okunamayan verinin üzerine boş liste yazmamak için burada duruyoruz.
-      setStatus('error');
-    }
-  }, []);
+      ])
+        .then(([storedHabits, storedMode, storedPalette, storedParts]) => {
+          persisted.current = storedHabits;
+          setHabits(storedHabits);
+          setThemeMode(storedMode);
+          setPaletteId(storedPalette);
+          setHiddenParts(storedParts);
+          setStatus('ready');
+        })
+        // Okunamayan verinin üzerine boş liste yazmamak için burada duruyoruz.
+        .catch(() => setStatus('error')),
+    [],
+  );
 
   useEffect(() => {
     load();
@@ -140,7 +147,10 @@ export function HabitsProvider({ children }: PropsWithChildren) {
               Kayıtların silinmedi. Tekrar denemek için aşağıya dokun.
             </Text>
             <Pressable
-              onPress={load}
+              onPress={() => {
+                setStatus('loading');
+                load();
+              }}
               accessibilityRole="button"
               style={[styles.retry, { backgroundColor: theme.accent }]}
             >
@@ -178,12 +188,6 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     setThemeMode(mode);
     saveThemeMode(mode).catch(() => {});
   };
-
-  // Sayfalar renkleri seçili paletteki karşılığıyla görür; kayıtlı renkler değişmez.
-  const allHabits = habits.map((habit) => ({
-    ...habit,
-    color: resolveHabitColor(habit.color, palette),
-  }));
 
   const value: HabitsValue = {
     habits: allHabits.filter((habit) => !habit.deletedOn),

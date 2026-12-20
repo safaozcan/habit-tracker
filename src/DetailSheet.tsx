@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -49,7 +49,7 @@ type Props = {
 /** Bir günün detaylarını alışkanlığın şablonuna göre girme/düzenleme sayfası */
 export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Props) {
   // Android geri tuşu da kaydedilmemiş değişikliği sorsun diye içerikteki kapatma kullanılır.
-  const requestClose = useRef(onClose);
+  const requestCloseRef = useRef(onClose);
   // Önceki sayfa kapanma animasyonundayken yenisi açılırsa içerik ona ait kalmasın diye
   // her açılışta form baştan kurulur.
   const [session, setSession] = useState({ visible, count: 0 });
@@ -62,7 +62,7 @@ export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Pro
       visible={visible && habit !== undefined}
       animationType="slide"
       presentationStyle="pageSheet"
-      onRequestClose={() => requestClose.current()}
+      onRequestClose={() => requestCloseRef.current()}
     >
       <SafeAreaProvider>
         {habit && (
@@ -73,7 +73,7 @@ export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Pro
             theme={theme}
             onSave={onSave}
             onClose={onClose}
-            requestClose={requestClose}
+            requestCloseRef={requestCloseRef}
           />
         )}
       </SafeAreaProvider>
@@ -83,12 +83,12 @@ export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Pro
 
 type ContentProps = Omit<Props, 'visible' | 'habit'> & {
   habit: Habit;
-  requestClose: { current: () => void };
+  requestCloseRef: { current: () => void };
 };
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentProps) {
+function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: ContentProps) {
   const insets = useSafeAreaInsets();
   const saved = habit.details?.[day];
   const template = getTemplate(saved?.template ?? habit.template);
@@ -121,7 +121,9 @@ function Content({ habit, day, theme, onSave, onClose, requestClose }: ContentPr
       { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
     );
   };
-  requestClose.current = close;
+  useEffect(() => {
+    requestCloseRef.current = close;
+  });
 
   const setText = (key: string, text: string) =>
     setDraft((current) => ({ ...current, [key]: text }));

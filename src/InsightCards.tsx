@@ -1,0 +1,101 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+
+import { formatAmount } from './amount';
+import { getHeatColors } from './habitColors';
+import type { Insights } from './monthSummary';
+import type { Theme } from './theme';
+
+const WEEK = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+const BAR_AREA = 48;
+
+type Props = { insights: Insights; theme: Theme };
+
+/** Ayın öne çıkanları; yalnızca anlamlı olan kartlar çizilir. */
+export function InsightCards({ insights, theme }: Props) {
+  const { fontScale } = useWindowDimensions();
+  const { best, hardest, streak, totals, weekday } = insights;
+  if (!best && !hardest && !streak && totals.length === 0 && !weekday) return null;
+
+  // Büyük yazıda iki sütun dar kalır.
+  const wide = fontScale > 1.3;
+  const card = (title: string, value: string, note?: string, children?: ReactNode) => (
+    <View
+      key={title}
+      accessible
+      accessibilityLabel={[title, value, note].filter(Boolean).join(', ')}
+      style={[styles.card, { backgroundColor: theme.card }, (wide || children !== undefined) && styles.full]}
+    >
+      <Text style={[styles.title, { color: theme.muted }]}>{title}</Text>
+      <Text style={[styles.value, { color: theme.text }]} numberOfLines={children ? undefined : 3}>
+        {value}
+      </Text>
+      {note && <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>}
+      {children}
+    </View>
+  );
+
+  const heat = getHeatColors(theme);
+  return (
+    <View style={styles.grid}>
+      {best && card('En iyi alışkanlık', best.name, `%${best.percent}`)}
+      {hardest &&
+        card('Zorlandığın alışkanlık', hardest.name, `${hardest.count}/${hardest.planned} gün`)}
+      {streak && card('Bu ayın en uzun serisi', `${streak.days} gün`, streak.name)}
+      {totals.length > 0 &&
+        card(
+          'Toplamlar',
+          // Sayı ile birimi ayrı satırlara düşmesin.
+          totals.map(({ unit, total }) => `${formatAmount(total)}\u00a0${unit}`).join(' · '),
+        )}
+      {weekday &&
+        card(
+          'Haftanın günleri',
+          `En verimli günün: ${weekday.name}`,
+          undefined,
+          <View style={styles.bars}>
+            {weekday.rates.map((rate, i) => (
+              <View key={i} style={styles.column}>
+                <View style={styles.barArea}>
+                  <View
+                    style={[
+                      styles.bar,
+                      {
+                        height: Math.max(3, rate * BAR_AREA),
+                        backgroundColor: heat[i === weekday.index ? 4 : 1].color,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={[
+                    styles.axis,
+                    { color: theme.muted },
+                    i === weekday.index && { color: theme.text, fontWeight: '800' },
+                  ]}
+                >
+                  {WEEK[i]}
+                </Text>
+              </View>
+            ))}
+          </View>,
+        )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // Tek kalan kart satırı doldurur.
+  card: { flexGrow: 1, flexBasis: '45%', borderRadius: 16, padding: 14, gap: 4 },
+  full: { flexBasis: '100%' },
+  title: { fontSize: 13, fontWeight: '600' },
+  value: { fontSize: 17, fontWeight: '700' },
+  note: { fontSize: 14 },
+  bars: { flexDirection: 'row', marginTop: 8 },
+  column: { flex: 1, alignItems: 'center', gap: 4 },
+  barArea: { height: BAR_AREA, justifyContent: 'flex-end' },
+  bar: { width: 20, borderRadius: 4 },
+  axis: { fontSize: 12, fontWeight: '600' },
+});
