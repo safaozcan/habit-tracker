@@ -58,6 +58,12 @@ export function formatDate(key: string): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** "Aralık 2026" */
+export function formatMonth(key: string): string {
+  const date = fromKey(key);
+  return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 /** "Cumartesi" */
 export function dayLong(key: string): string {
   return DAYS[fromKey(key).getDay()];
