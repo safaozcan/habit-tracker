@@ -1,4 +1,3 @@
-import { formatAmount } from './amount';
 import { addDays, isDone, toKey } from './dates';
 import type { Habit } from './storage';
 
@@ -11,9 +10,24 @@ export type HabitStats = {
   planned: number;
 };
 
+// Kayıtlar yerinde değiştirilmez, her değişiklikte yeni nesne oluşur; o yüzden nesneye bağlı
+// saklanan sonuç eskimez. Yıllık özet aynı alışkanlığı onlarca kez sorar.
+const entriesCache = new WeakMap<Habit['done'], [string, number][]>();
+
+/** Gün ve miktarlar, eskiden yeniye */
+function getEntries(done: Habit['done']): [string, number][] {
+  let entries = entriesCache.get(done);
+  if (!entries) {
+    entries = Object.entries(done).sort(([a], [b]) => (a < b ? -1 : 1));
+    entriesCache.set(done, entries);
+  }
+  return entries;
+}
+
 /** Alışkanlığın takip edildiği ilk gün. */
 export function firstDay(habit: Habit): string {
-  return Object.keys(habit.done).reduce((min, day) => (day < min ? day : min), habit.createdOn);
+  const first = getEntries(habit.done)[0]?.[0];
+  return first && first < habit.createdOn ? first : habit.createdOn;
 }
 
 /** Takibin son günü: bugün ya da alışkanlık silindiyse silinmeden önceki son gün. */
@@ -28,7 +42,8 @@ export function hasHistory(habit: Habit, today: string): boolean {
   return firstDay(habit) <= lastDay(habit, today);
 }
 
-function daysBetween(from: string, to: string): number {
+/** İki gün arasındaki gün sayısı, ikisi de dahil */
+export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }
 
@@ -49,7 +64,7 @@ export function getHabitStats(
   const to = last < end ? last : end;
   if (from > to) return null;
 
-  const amounts = Object.entries(habit.done)
+  const amounts = getEntries(habit.done)
     .filter(([day]) => day >= from && day <= to)
     .map(([, amount]) => amount);
   const total = amounts.reduce((sum, amount) => sum + amount, 0);
@@ -63,13 +78,6 @@ export function getHabitStats(
 /** En fazla 100. Aşağı yuvarlanır: hedef gerçekten tutmadan %100 görünmez. */
 export function getPercent({ count, planned }: HabitStats): number {
   return Math.min(100, Math.floor((count / planned) * 100));
-}
-
-/** Hedef aşıldıysa kaç katına çıkıldığı: "Hedefin 1,5 katı". Aşılmadıysa null. */
-export function getOverGoal(count: number, planned: number): string | null {
-  if (count <= planned) return null;
-  const ratio = Math.floor((count / planned) * 100) / 100;
-  return ratio > 1 ? `Hedefin ${formatAmount(ratio)} katı` : 'Hedefin üstünde';
 }
 
 /** Genel başarı; bir alışkanlıktaki fazlalık diğerindeki eksiği kapatmaz. */

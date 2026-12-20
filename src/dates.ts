@@ -96,9 +96,14 @@ export function getStreak(done: Record<string, number>, today: string): number {
   return streak;
 }
 
+/** Haftanın kaçıncı günü: Pazartesi 0, Pazar 6 */
+export function weekdayIndex(key: string): number {
+  return (fromKey(key).getDay() + 6) % 7;
+}
+
 /** Haftanın ilk günü (Pazartesi). */
 export function weekStart(key: string): string {
-  return addDays(key, -((fromKey(key).getDay() + 6) % 7));
+  return addDays(key, -weekdayIndex(key));
 }
 
 function countWeek(done: Record<string, number>, monday: string): number {

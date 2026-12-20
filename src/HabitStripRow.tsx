@@ -1,39 +1,36 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatDate, isDone } from './dates';
+import { formatDate } from './dates';
 import { getCardColors } from './habitColors';
 import type { Palette } from './palettes';
-import { firstDay, getPercent, lastDay, type HabitStats } from './stats';
+import { getPercent, type HabitStats } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
 
 type Props = {
   habit: Habit;
   stats: HabitStats;
-  /** Ayın bütün günleri, sırayla */
-  days: string[];
-  today: string;
   theme: Theme;
   palette: Palette;
   onPress: () => void;
   onHide: () => void;
+  /** Adın altındaki küçük görsel: ayın günleri ya da yılın ayları */
+  children: ReactNode;
 };
 
-/** Alışkanlığın ayı tek satırda: adı, günleri ve yüzdesi */
+/** Alışkanlığın dönemi tek satırda: adı, küçük görseli ve yüzdesi */
 export function HabitStripRow({
   habit,
   stats,
-  days,
-  today,
   theme: appTheme,
   palette,
   onPress,
   onHide,
+  children,
 }: Props) {
-  const { theme, mark, track } = getCardColors(habit.color, palette, appTheme);
+  const { theme } = getCardColors(habit.color, palette, appTheme);
   const percent = getPercent(stats);
-  const first = firstDay(habit);
-  const last = lastDay(habit, today);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
@@ -48,22 +45,7 @@ export function HabitStripRow({
           <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
             {habit.name}
           </Text>
-          <View style={styles.strip}>
-            {days.map((day) => {
-              const tracked = first <= day && day <= last;
-              const color = isDone(habit.done, day) ? mark : track;
-              return (
-                <View
-                  key={day}
-                  style={[
-                    styles.square,
-                    // Gelecek ve takip dışı günler yalnızca çerçevedir.
-                    tracked ? { backgroundColor: color } : { borderWidth: 1, borderColor: track },
-                  ]}
-                />
-              );
-            })}
-          </View>
+          {children}
         </View>
         <Text style={[styles.percent, { color: theme.text }]}>%{percent}</Text>
       </Pressable>
@@ -94,8 +76,6 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 22 },
   middle: { flex: 1, gap: 6 },
   name: { fontSize: 15, fontWeight: '600' },
-  strip: { flexDirection: 'row', gap: 1.5 },
-  square: { flex: 1, height: 10, borderRadius: 2 },
   // Şeritler satırlar arasında hizalı kalsın.
   percent: { minWidth: 48, textAlign: 'right', fontSize: 16, fontWeight: '800' },
   deleted: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },

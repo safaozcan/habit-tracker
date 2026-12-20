@@ -3,19 +3,31 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { getHeatColors } from './habitColors';
-import type { Insights } from './monthSummary';
+import type { Insights, YearInsights } from './periodSummary';
 import type { Theme } from './theme';
 
 const WEEK = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
 const BAR_AREA = 48;
 
-type Props = { insights: Insights; theme: Theme };
+type Props = {
+  /** Yıllık özetin ek kartları yalnızca verilirse çizilir. */
+  insights: Insights & Partial<YearInsights>;
+  period: 'month' | 'year';
+  theme: Theme;
+};
 
-/** Ayın öne çıkanları; yalnızca anlamlı olan kartlar çizilir. */
-export function InsightCards({ insights, theme }: Props) {
+/** Dönemin öne çıkanları; yalnızca anlamlı olan kartlar çizilir. */
+export function InsightCards({ insights, period, theme }: Props) {
   const { fontScale } = useWindowDimensions();
-  const { best, hardest, streak, totals, weekday } = insights;
-  if (!best && !hardest && !streak && totals.length === 0 && !weekday) return null;
+  const { best, hardest, streak, totals, weekday, steadiest, changes } = insights;
+  const changeText = [
+    changes?.added ? `${changes.added}\u00a0eklendi` : '',
+    changes?.dropped ? `${changes.dropped}\u00a0bırakıldı` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const isEmpty = !best && !hardest && !streak && totals.length === 0 && !weekday;
+  if (isEmpty && !steadiest && !changeText) return null;
 
   // Büyük yazıda iki sütun dar kalır.
   const wide = fontScale > 1.3;
@@ -41,13 +53,25 @@ export function InsightCards({ insights, theme }: Props) {
       {best && card('En iyi alışkanlık', best.name, `%${best.percent}`)}
       {hardest &&
         card('Zorlandığın alışkanlık', hardest.name, `${hardest.count}/${hardest.planned} gün`)}
-      {streak && card('Bu ayın en uzun serisi', `${streak.days} gün`, streak.name)}
+      {streak &&
+        card(
+          period === 'month' ? 'Bu ayın en uzun serisi' : 'Yılın en uzun serisi',
+          `${streak.days} gün`,
+          streak.name,
+        )}
       {totals.length > 0 &&
         card(
           'Toplamlar',
           // Sayı ile birimi ayrı satırlara düşmesin.
           totals.map(({ unit, total }) => `${formatAmount(total)}\u00a0${unit}`).join(' · '),
         )}
+      {steadiest &&
+        card(
+          'En istikrarlı alışkanlık',
+          steadiest.name,
+          steadiest.lowest === 100 ? 'her ay %100' : `her ay en az %${steadiest.lowest}`,
+        )}
+      {changeText !== '' && card('Yıl içinde alışkanlıkların', changeText)}
       {weekday &&
         card(
           'Haftanın günleri',

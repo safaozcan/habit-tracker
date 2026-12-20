@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
-import { getDayHabits } from './monthSummary';
+import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
 import type { Theme } from './theme';

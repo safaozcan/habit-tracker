@@ -2,7 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { addDays, dayNumber, weekStart } from './dates';
 import { getHeatColors } from './habitColors';
-import { describeDay, getLevel, type DayRate } from './monthSummary';
+import { HeatLegend } from './HeatLegend';
+import { describeDay, getLevel, type DayRate } from './periodSummary';
 import type { Theme } from './theme';
 
 const WEEK = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
@@ -85,17 +86,7 @@ export function MonthCalendar({ rates, today, theme, onSelect }: Props) {
         <Text style={[styles.perfect, { color: theme.text }]}>
           {perfect > 0 ? `${perfect} gün hepsini yaptın` : 'Hepsini yaptığın gün yok'}
         </Text>
-        <View
-          style={styles.legend}
-          accessible
-          accessibilityLabel="Renkler: açıktan belirgine, az yapılandan hepsi yapılana"
-        >
-          <Text style={[styles.legendText, { color: theme.muted }]}>az</Text>
-          {heat.map(({ color }) => (
-            <View key={color} style={[styles.box, { backgroundColor: color }]} />
-          ))}
-          <Text style={[styles.legendText, { color: theme.muted }]}>tam</Text>
-        </View>
+        <HeatLegend theme={theme} />
       </View>
     </View>
   );
@@ -127,7 +118,4 @@ const styles = StyleSheet.create({
     paddingTop: 12,
   },
   perfect: { fontSize: 15, fontWeight: '600' },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  legendText: { fontSize: 13, marginHorizontal: 2 },
-  box: { width: 14, height: 14, borderRadius: 4 },
 });

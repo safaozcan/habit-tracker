@@ -8,27 +8,36 @@ import { MONTHS } from '../../dates';
 import { DaySheet } from '../../DaySheet';
 import { useHabits } from '../../HabitsContext';
 import { HabitStripRow } from '../../HabitStripRow';
+import { DaySquares, MonthBars } from '../../HabitStrips';
 import { InsightCards } from '../../InsightCards';
 import { MonthCalendar } from '../../MonthCalendar';
 import {
+  getActiveDays,
   getDayRates,
   getInsights,
   getMonthComparison,
+  getMonthSummaries,
+  getYearComparison,
+  getYearInsights,
   inMonth,
+  inYear,
   withAccusative,
-} from '../../monthSummary';
+} from '../../periodSummary';
 import {
   firstDay,
   getHabitStats,
   getOverallPercent,
-  getOverGoal,
   monthRange,
   yearRange,
 } from '../../stats';
 import { Segments } from '../../Segments';
-import { SummaryCard } from '../../SummaryCard';
+import { YearGrid } from '../../YearGrid';
+import { YearTrend } from '../../YearTrend';
 
 type Mode = 'month' | 'year';
+
+/** Sayfanın yan boşluğu */
+const SIDE = 20;
 
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
@@ -63,28 +72,39 @@ export default function SummaryScreen() {
       }),
     [habits, start, end, today],
   );
-  const allStats = items.map((item) => item.stats);
-  const overallPercent = getOverallPercent(allStats);
-  const totalPlanned = allStats.reduce((sum, stats) => sum + stats.planned, 0);
-  const totalCount = allStats.reduce((sum, stats) => sum + stats.count, 0);
 
   const summary = useMemo(() => {
-    if (mode === 'year' || items.length === 0) return null;
+    if (items.length === 0) return null;
     const percent = getOverallPercent(items.map((item) => item.stats));
-    const rates = getDayRates(habits, year, month, today);
-    const isFirstDay = start === today;
+    const rates = getDayRates(habits, start, end, today);
+    if (mode === 'year') {
+      const isFirstWeek = start <= today && today <= `${year}-01-07`;
+      return {
+        mode,
+        percent,
+        rates,
+        months: getMonthSummaries(habits, rates, year, today),
+        activeDays: getActiveDays(rates),
+        comparison: getYearComparison(habits, year, today, percent),
+        // Birkaç günlük veriden sonuç çıkarılmaz.
+        insights: isFirstWeek ? null : getYearInsights(habits, items, rates, year, today),
+      };
+    }
     return {
+      mode,
       percent,
       rates,
       days: rates.map(({ day }) => day),
       comparison: getMonthComparison(habits, year, month, today, percent),
       // Tek günlük veriden sonuç çıkarılmaz.
-      insights: isFirstDay ? null : getInsights(items, rates, start, end, today),
+      insights: start === today ? null : getInsights(items, rates, start, end, today),
     };
   }, [mode, habits, items, year, month, start, end, today]);
 
-  // Bütün alışkanlıklar hedefini tutturmadan "hedefin üstünde" denmez.
-  const overGoal = overallPercent === 100 ? getOverGoal(totalCount, totalPlanned) : null;
+  const openMonth = (selectedMonth: number) => {
+    setSelected(year * 12 + selectedMonth);
+    setMode('month');
+  };
 
   const arrow = (direction: -1 | 1, enabled: boolean) => (
     <Pressable
@@ -103,6 +123,8 @@ export default function SummaryScreen() {
       />
     </Pressable>
   );
+
+  const periodName = mode === 'year' ? inYear(year) : isCurrent ? 'Bu ay' : inMonth(month);
 
   const header = (
     <View style={styles.header}>
@@ -132,7 +154,7 @@ export default function SummaryScreen() {
         <>
           <View style={styles.sentence}>
             <Text style={[styles.sentenceText, { color: theme.text }]}>
-              {isCurrent ? 'Bu ay' : inMonth(month)} hedeflerinin %{withAccusative(summary.percent)}{' '}
+              {periodName} hedeflerinin %{withAccusative(summary.percent)}{' '}
               tuttun
             </Text>
             {summary.comparison && (
@@ -143,27 +165,36 @@ export default function SummaryScreen() {
             {summary.comparison?.note && (
               <Text style={[styles.note, { color: theme.muted }]}>{summary.comparison.note}</Text>
             )}
+            {summary.mode === 'year' && summary.activeDays > 0 && (
+              <Text style={[styles.comparison, { color: theme.text }]}>
+                Yılın {summary.activeDays} gününde en az bir alışkanlık yaptın
+              </Text>
+            )}
           </View>
-          <MonthCalendar
-            rates={summary.rates}
-            today={today}
-            theme={theme}
-            onSelect={(day) => setSheet({ visible: true, day })}
-          />
-          {summary.insights && <InsightCards insights={summary.insights} theme={theme} />}
+          {summary.mode === 'year' ? (
+            <>
+              <YearGrid
+                rates={summary.rates}
+                months={summary.months}
+                today={today}
+                theme={theme}
+                margin={SIDE * 2}
+                onSelectMonth={openMonth}
+              />
+              <YearTrend months={summary.months} theme={theme} onSelectMonth={openMonth} />
+            </>
+          ) : (
+            <MonthCalendar
+              rates={summary.rates}
+              today={today}
+              theme={theme}
+              onSelect={(day) => setSheet({ visible: true, day })}
+            />
+          )}
+          {summary.insights && (
+            <InsightCards insights={summary.insights} period={summary.mode} theme={theme} />
+          )}
         </>
-      )}
-
-      {mode === 'year' && items.length > 0 && (
-        <View style={styles.hero}>
-          <Text style={[styles.heroNumber, { color: theme.text }]}>%{overallPercent}</Text>
-          <Text style={[styles.heroText, { color: theme.text }]}>hedef gerçekleşti</Text>
-          {overGoal && <Text style={[styles.heroText, { color: theme.text }]}>🎯 {overGoal}</Text>}
-          <Text style={[styles.heroNote, { color: theme.muted }]}>
-            {items.length} alışkanlık, toplam {totalCount} kez yapıldı
-            {isCurrent ? '\nHedefler bugüne kadar geçen günlere göre' : ''}
-          </Text>
-        </View>
       )}
     </View>
   );
@@ -224,32 +255,27 @@ export default function SummaryScreen() {
                 grafik: mode === 'month' ? 'ay' : 'yil',
               },
             });
-          return summary ? (
+          return (
             <HabitStripRow
               habit={habit}
               stats={stats}
-              days={summary.days}
-              today={today}
               theme={theme}
               palette={palette}
               onPress={openHistory}
               onHide={() => setHidden(habit.id, true)}
-            />
-          ) : (
-            <SummaryCard
-              habit={habit}
-              stats={stats}
-              today={today}
-              theme={theme}
-              palette={palette}
-              year={year}
-              onHistory={openHistory}
-              onHide={() => setHidden(habit.id, true)}
-              onSelectMonth={(selectedMonth) => {
-                setSelected(year * 12 + selectedMonth);
-                setMode('month');
-              }}
-            />
+            >
+              {summary?.mode === 'month' ? (
+                <DaySquares
+                  habit={habit}
+                  days={summary.days}
+                  today={today}
+                  theme={theme}
+                  palette={palette}
+                />
+              ) : (
+                <MonthBars habit={habit} year={year} today={today} theme={theme} palette={palette} />
+              )}
+            </HabitStripRow>
           );
         }}
         style={{ backgroundColor: theme.background }}
@@ -268,7 +294,7 @@ export default function SummaryScreen() {
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
+  list: { paddingHorizontal: SIDE, paddingBottom: 24, gap: 12 },
   header: { gap: 16, marginBottom: 8 },
   title: { fontSize: 34, fontWeight: '800' },
   period: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -281,10 +307,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabled: { opacity: 0.35 },
-  hero: { alignItems: 'center', paddingVertical: 8 },
-  heroNumber: { fontSize: 56, fontWeight: '800' },
-  heroText: { fontSize: 16, fontWeight: '600' },
-  heroNote: { fontSize: 14, textAlign: 'center', marginTop: 6, lineHeight: 20 },
   hidden: { gap: 8 },
   hiddenToggle: {
     flexDirection: 'row',
