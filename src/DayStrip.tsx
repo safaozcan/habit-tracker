@@ -87,7 +87,7 @@ export function DayStrip({ habits, today, day, theme, onSelect }: Props) {
                     style={[
                       styles.circle,
                       { backgroundColor: selected ? theme.accent : theme.card },
-                      key === today && { borderWidth: 2, borderColor: theme.accent },
+                      key === today && { borderWidth: 2, borderColor: theme.muted },
                     ]}
                   >
                     <Text

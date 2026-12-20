@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { CardPart } from './cardParts';
 import { toKey } from './dates';
+import { getPalette, type PaletteId } from './palettes';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
 
@@ -43,6 +44,7 @@ const BACKUP_KEY = 'habits.v1.backup';
 /** Setler ayrı ayrı girilmeden önceki verinin bir defalık yedeği */
 const SETS_BACKUP_KEY = 'habits.v1.backup2';
 const THEME_KEY = 'theme.v1';
+const PALETTE_KEY = 'palette.v1';
 const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
@@ -114,6 +116,15 @@ export async function loadThemeMode(): Promise<ThemeMode> {
 
 export function saveThemeMode(mode: ThemeMode): Promise<void> {
   return AsyncStorage.setItem(THEME_KEY, mode);
+}
+
+/** Kayıt yoksa ya da geçersizse varsayılan palet */
+export async function loadPaletteId(): Promise<PaletteId> {
+  return getPalette(await AsyncStorage.getItem(PALETTE_KEY)).id;
+}
+
+export function savePaletteId(id: PaletteId): Promise<void> {
+  return AsyncStorage.setItem(PALETTE_KEY, id);
 }
 
 /** Kartlarda gizlenen bölümler. Gizlenenler saklanır; böylece yeni eklenen bölümler açık gelir. */

@@ -14,7 +14,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Aylık ve yıllık özetler; silinen alışkanlıkların geçmişi korunur, istenirse gizlenir
 - Her alışkanlık için aylık ve yıllık grafikler (haftalık düzen, miktar, hareket gelişimi, kitaplar)
 - Ana ekrandaki kartlarda nelerin görüneceğini seçme (bütün kartlar için ortak)
-- Açık ve koyu tema
+- Seçilebilen 8 pastel renk paleti; sistem, açık ve koyu tema
 
 ## Çalıştırma
 
@@ -45,4 +45,5 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/storage.ts`: veri biçimi ve eski kayıtların dönüştürülmesi
 - `src/stats.ts`, `src/dates.ts`: özet ve seri hesapları
 - `src/charts.ts`, `src/HabitCharts.tsx`, `src/BarChart.tsx`: grafik verileri ve çizimi
+- `src/palettes.ts`, `src/habitColors.ts`: renk paletleri ve alışkanlık kartı renkleri
 - `src/presets.ts`: hazır alışkanlıklar

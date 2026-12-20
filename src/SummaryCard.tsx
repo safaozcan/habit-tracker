@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { formatDate, MONTHS } from './dates';
+import { getCardColors } from './habitColors';
+import type { Palette } from './palettes';
 import { getHabitStats, getOverGoal, getPercent, monthRange, type HabitStats } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
@@ -14,6 +16,7 @@ type Props = {
   stats: HabitStats;
   today: string;
   theme: Theme;
+  palette: Palette;
   /** Verilirse aylara göre dağılım da gösterilir. */
   year?: number;
   onSelectMonth: (month: number) => void;
@@ -25,12 +28,14 @@ export function SummaryCard({
   habit,
   stats,
   today,
-  theme,
+  theme: appTheme,
+  palette,
   year,
   onSelectMonth,
   onHistory,
   onHide,
 }: Props) {
+  const { theme, mark, tint, track } = getCardColors(habit.color, palette, appTheme);
   const percent = getPercent(stats);
   const overGoal = getOverGoal(stats.count, stats.planned);
   // Birim zaten "kez" ise ve sayılar aynıysa toplam satırı tekrar olur.
@@ -45,7 +50,7 @@ export function SummaryCard({
         accessibilityLabel={`${habit.name}, yüzde ${percent}. Grafikleri aç`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        <View style={[styles.emojiBox, { backgroundColor: habit.color + '26' }]}>
+        <View style={[styles.emojiBox, { backgroundColor: tint }]}>
           <Text style={styles.emoji}>{habit.emoji}</Text>
         </View>
         <View style={styles.texts}>
@@ -60,8 +65,8 @@ export function SummaryCard({
         <Ionicons name="chevron-forward" size={18} color={theme.muted} />
       </Pressable>
 
-      <View style={[styles.track, { backgroundColor: habit.color + '33' }]}>
-        <View style={[styles.fill, { backgroundColor: habit.color, width: `${percent}%` }]} />
+      <View style={[styles.track, { backgroundColor: track }]}>
+        <View style={[styles.fill, { backgroundColor: mark, width: `${percent}%` }]} />
       </View>
 
       <View style={styles.facts}>
@@ -106,7 +111,7 @@ export function SummaryCard({
                       style={[
                         styles.bar,
                         // Ölçek bütün alışkanlıklarda aynı: tam yükseklik 31 gün.
-                        { backgroundColor: habit.color, height: (count / 31) * BAR_AREA },
+                        { backgroundColor: mark, height: (count / 31) * BAR_AREA },
                       ]}
                     />
                   )}

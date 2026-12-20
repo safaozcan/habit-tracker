@@ -4,16 +4,18 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
+import type { Palette } from './palettes';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
-import { HABIT_COLORS, HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
+import { HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
+import { Toggle } from './Toggle';
 
 type Props = {
   /** Boşsa yeni alışkanlık ekleniyor demektir. */
@@ -21,6 +23,7 @@ type Props = {
   /** Yeni alışkanlıkta alanların ilk değerleri */
   initial?: Partial<HabitDraft>;
   theme: Theme;
+  palette: Palette;
   onSave: (draft: HabitDraft) => void;
   onDelete?: () => void;
   onCancel: () => void;
@@ -30,6 +33,7 @@ export function HabitForm({
   habit,
   initial = habit ?? {},
   theme,
+  palette,
   onSave,
   onDelete,
   onCancel,
@@ -39,7 +43,11 @@ export function HabitForm({
   const [emoji, setEmoji] = useState(initial.emoji ?? HABIT_EMOJIS[0]);
   // Hazır alışkanlığın emojisi listede yoksa başa eklenir; seçim değişse de listede kalır.
   const [emojis] = useState(HABIT_EMOJIS.includes(emoji) ? HABIT_EMOJIS : [emoji, ...HABIT_EMOJIS]);
-  const [color, setColor] = useState(initial.color ?? HABIT_COLORS[0].hex);
+  const colors = getHabitColors(palette);
+  const [color, setColor] = useState(
+    initial.color ? resolveHabitColor(initial.color, palette) : colors[0].hex,
+  );
+  const { mark, badge } = getCardColors(color, palette, theme);
 
   const [unit, setUnit] = useState(initial.unit ?? '');
   const [customUnit, setCustomUnit] = useState(unit !== '' && !HABIT_UNITS.includes(unit));
@@ -149,12 +157,11 @@ export function HabitForm({
               Miktar ve detay ekleme düğmesi gösterilmez.
             </Text>
           </View>
-          <Switch
+          <Toggle
             value={skipAmount}
-            onValueChange={setSkipAmount}
-            accessibilityLabel="Miktar sorma"
-            trackColor={{ true: color }}
-            thumbColor="#FFFFFF"
+            label="Miktar sorma"
+            theme={theme}
+            onChange={setSkipAmount}
           />
         </View>
 
@@ -255,6 +262,7 @@ export function HabitForm({
                 style={[
                   styles.dayButton,
                   { backgroundColor: selected ? theme.accent : theme.subtle },
+                  selected && { borderColor: theme.onAccent },
                 ]}
               >
                 <Text
@@ -270,7 +278,7 @@ export function HabitForm({
 
         <Text style={labelStyle}>Renk</Text>
         <View style={[styles.panel, { backgroundColor: theme.card }]}>
-          {HABIT_COLORS.map((item) => {
+          {colors.map((item) => {
             const selected = item.hex === color;
             return (
               <Pressable
@@ -281,8 +289,17 @@ export function HabitForm({
                 accessibilityLabel={item.name}
                 style={styles.colorCell}
               >
-                <View style={[styles.swatch, { backgroundColor: item.hex }]}>
-                  {selected && <Text style={styles.swatchCheck}>✓</Text>}
+                <View
+                  style={[
+                    styles.swatch,
+                    { backgroundColor: item.hex, borderColor: theme.text + '26' },
+                  ]}
+                >
+                  {selected && (
+                    <Text style={[styles.swatchCheck, { color: readableOn(item.hex, theme) }]}>
+                      ✓
+                    </Text>
+                  )}
                 </View>
               </Pressable>
             );
@@ -305,7 +322,7 @@ export function HabitForm({
                 <View
                   style={[
                     styles.emojiBox,
-                    selected && { backgroundColor: color + '26', borderColor: color },
+                    selected && { backgroundColor: badge, borderColor: mark },
                   ]}
                 >
                   <Text style={styles.emoji}>{item}</Text>
@@ -337,7 +354,11 @@ function Chip({ label, selected, theme, onPress }: ChipProps) {
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      style={[styles.chip, { backgroundColor: selected ? theme.accent : theme.subtle }]}
+      style={[
+        styles.chip,
+        { backgroundColor: selected ? theme.accent : theme.subtle },
+        selected && { borderColor: theme.onAccent },
+      ]}
     >
       <Text style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}>
         {label}
@@ -377,7 +398,14 @@ const styles = StyleSheet.create({
   optionNote: { fontSize: 14 },
   note: { fontSize: 14, marginTop: 8, marginLeft: 4 },
   chips: { gap: 8, padding: 12 },
-  chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },
+  // Çerçeve: bazı pastel paletlerde accent ile subtle birbirine çok yakın.
+  chip: {
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
   chipText: { fontSize: 15, fontWeight: '600' },
   customUnit: { marginTop: 8 },
   days: { gap: 6, padding: 12, flexWrap: 'nowrap' },
@@ -385,6 +413,8 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -394,10 +424,11 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  swatchCheck: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  swatchCheck: { fontSize: 18, fontWeight: '700' },
   emojiCell: { width: '16.666%', alignItems: 'center', paddingVertical: 4 },
   emojiBox: {
     width: 44,

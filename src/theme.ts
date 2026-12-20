@@ -10,30 +10,6 @@ export type Theme = {
   danger: string;
 };
 
-export const lightTheme: Theme = {
-  dark: false,
-  background: '#F5F5F7',
-  card: '#FFFFFF',
-  text: '#17171C',
-  muted: '#666673',
-  subtle: '#E8E8ED',
-  accent: '#17171C',
-  onAccent: '#FFFFFF',
-  danger: '#C62F2F',
-};
-
-export const darkTheme: Theme = {
-  dark: true,
-  background: '#0F0F13',
-  card: '#1B1B21',
-  text: '#F4F4F7',
-  muted: '#A0A0AD',
-  subtle: '#2C2C35',
-  accent: '#F4F4F7',
-  onAccent: '#17171C',
-  danger: '#FF7B7B',
-};
-
 export const HABIT_COLORS = [
   { name: 'Mor', hex: '#6D5BD0' },
   { name: 'Mavi', hex: '#2F6FDB' },

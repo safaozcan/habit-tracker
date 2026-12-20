@@ -13,6 +13,8 @@ import {
   isDone,
   lastSevenDays,
 } from './dates';
+import { getCardColors } from './habitColors';
+import type { Palette } from './palettes';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
 import { getTemplate } from './templates';
@@ -24,6 +26,7 @@ type Props = {
   /** Ana ekranda seçili gün; işaret ve detaylar bu güne yazılır. */
   day: string;
   theme: Theme;
+  palette: Palette;
   hiddenParts: CardPart[];
   /** Seçili günü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
@@ -36,13 +39,15 @@ export function HabitCard({
   habit,
   today,
   day: selectedDay,
-  theme,
+  theme: appTheme,
+  palette,
   hiddenParts,
   onMark,
   onDetails,
   onHistory,
   onEdit,
 }: Props) {
+  const { theme, mark, onMark: onMarkColor, tint } = getCardColors(habit.color, palette, appTheme);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
   const showHistory = shows('history');
   const showDetails = shows('details') && !habit.skipAmount;
@@ -78,7 +83,7 @@ export function HabitCard({
           accessibilityHint="Kayıtları açar"
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         >
-          <View style={[styles.emojiBox, { backgroundColor: habit.color + '26' }]}>
+          <View style={[styles.emojiBox, { backgroundColor: tint }]}>
             <Text style={styles.emoji}>{habit.emoji}</Text>
           </View>
           <View style={styles.texts}>
@@ -111,12 +116,12 @@ export function HabitCard({
           accessibilityLabel={`${habit.name}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
           style={({ pressed }) => [
             styles.check,
-            { borderColor: habit.color },
-            done && { backgroundColor: habit.color },
+            { borderColor: mark },
+            done && { backgroundColor: mark },
             pressed && styles.pressed,
           ]}
         >
-          {done && <Text style={styles.checkMark}>✓</Text>}
+          {done && <Text style={[styles.checkMark, { color: onMarkColor }]}>✓</Text>}
         </Pressable>
         <Pressable
           onPress={onEdit}
@@ -154,13 +159,13 @@ export function HabitCard({
                 <View
                   style={[
                     styles.dayCircle,
-                    { backgroundColor: done ? habit.color : theme.subtle },
-                    isToday && { borderWidth: 2, borderColor: habit.color },
+                    { backgroundColor: done ? mark : theme.subtle },
+                    isToday && { borderWidth: 2, borderColor: mark },
                   ]}
                 >
                   <Text
                     maxFontSizeMultiplier={1.2}
-                    style={[styles.dayNumber, { color: done ? '#FFFFFF' : theme.muted }]}
+                    style={[styles.dayNumber, { color: done ? onMarkColor : theme.muted }]}
                   >
                     {dayNumber(day)}
                   </Text>
@@ -237,7 +242,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkMark: { color: '#FFFFFF', fontSize: 18, fontWeight: '700' },
+  checkMark: { fontSize: 18, fontWeight: '700' },
   more: { width: 32, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   footer: { flexDirection: 'row' },
   detailsLink: { marginLeft: 'auto' },

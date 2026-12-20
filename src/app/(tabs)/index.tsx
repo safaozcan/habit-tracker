@@ -15,7 +15,7 @@ import { firstDay } from '../../stats';
 import type { Habit, HabitDraft, ThemeMode } from '../../storage';
 
 const THEME_LABELS: Record<ThemeMode, string> = {
-  system: '🌗 Otomatik',
+  system: '🌗 Sistem',
   light: '☀️ Açık',
   dark: '🌙 Koyu',
 };
@@ -26,6 +26,7 @@ export default function TodayScreen() {
     habits,
     today,
     theme,
+    palette,
     themeMode,
     cycleTheme,
     hiddenParts,
@@ -138,6 +139,7 @@ export default function TodayScreen() {
             today={today}
             day={day}
             theme={theme}
+            palette={palette}
             hiddenParts={hiddenParts}
             onMark={() => toggleDay(item)}
             onDetails={() => setDetail({ visible: true, habitId: item.id, day })}
@@ -172,12 +174,13 @@ export default function TodayScreen() {
               key={form.habit.id}
               habit={form.habit}
               theme={theme}
+              palette={palette}
               onSave={saveForm}
               onDelete={deleteFromForm}
               onCancel={closeForm}
             />
           ) : (
-            <NewHabit theme={theme} onSave={saveForm} onCancel={closeForm} />
+            <NewHabit theme={theme} palette={palette} onSave={saveForm} onCancel={closeForm} />
           )}
         </SafeAreaProvider>
       </Modal>

@@ -21,6 +21,8 @@ import {
   type Series,
 } from './charts';
 import { formatShort } from './dates';
+import { getCardColors } from './habitColors';
+import type { Palette } from './palettes';
 import { getHabitStats } from './stats';
 import type { Habit } from './storage';
 import { getTemplate } from './templates';
@@ -33,12 +35,13 @@ type Props = {
   month: number | null;
   today: string;
   theme: Theme;
+  palette: Palette;
 };
 
 const sum = (series: Series) => round(Object.values(series).reduce((a, b) => a + b, 0));
 
 /** Alışkanlığın bir aydaki ya da yıldaki verilerinin grafikleri */
-export function HabitCharts({ habit, year, month, today, theme }: Props) {
+export function HabitCharts({ habit, year, month, today, theme: appTheme, palette }: Props) {
   const [itemName, setItemName] = useState<string | null>(null);
   const buckets = getBuckets(year, month);
   const { start, end } = getRange(habit, buckets, today);
@@ -47,14 +50,15 @@ export function HabitCharts({ habit, year, month, today, theme }: Props) {
 
   if (count === 0) {
     return (
-      <Text style={[styles.empty, { color: theme.muted }]}>
+      <Text style={[styles.empty, { color: appTheme.muted }]}>
         Bu dönemde kayıt yok. Kayıt ekledikçe grafikler burada görünür.
       </Text>
     );
   }
 
   const { fields, ratio } = getTemplate(habit.template);
-  const { unit, color } = habit;
+  const { unit } = habit;
+  const { theme, mark: color } = getCardColors(habit.color, palette, appTheme);
   const amounts = getAmountSeries(habit, start, end);
   const amountDays = Object.keys(amounts);
   const total = sum(amounts);

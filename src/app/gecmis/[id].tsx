@@ -8,6 +8,7 @@ import { addDays, dayNumber, formatLong, isDone, MONTHS, weekStart } from '../..
 import { DetailSheet } from '../../DetailSheet';
 import { HabitCharts } from '../../HabitCharts';
 import { useHabits } from '../../HabitsContext';
+import { getCardColors } from '../../habitColors';
 import { confirmUnmark, getDaySummary } from '../../records';
 import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
@@ -28,7 +29,7 @@ export default function HistoryScreen() {
     ay?: string;
     grafik?: 'ay' | 'yil';
   }>();
-  const { allHabits, today, theme, markDay, saveDetails } = useHabits();
+  const { allHabits, today, theme, palette, markDay, saveDetails } = useHabits();
   const habit = allHabits.find((item) => item.id === id);
 
   const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
@@ -51,6 +52,7 @@ export default function HistoryScreen() {
     );
   }
 
+  const card = getCardColors(habit.color, palette, theme);
   const first = firstDay(habit);
   const last = lastDay(habit, today);
   const readOnly = habit.deletedOn !== undefined;
@@ -213,15 +215,16 @@ export default function HistoryScreen() {
             month={yearly ? null : index % 12}
             today={today}
             theme={theme}
+            palette={palette}
           />
         ) : (
           <>
-            <View style={[styles.card, styles.grid, { backgroundColor: theme.card }]}>
+            <View style={[styles.card, styles.grid, { backgroundColor: card.theme.card }]}>
               {WEEK.map((name) => (
                 <Text
                   key={name}
                   maxFontSizeMultiplier={1.2}
-                  style={[styles.cell, styles.weekday, { color: theme.muted }]}
+                  style={[styles.cell, styles.weekday, { color: card.theme.muted }]}
                 >
                   {name}
                 </Text>
@@ -242,18 +245,24 @@ export default function HistoryScreen() {
                   >
                     <View
                       style={[
-                        styles.day,
-                        enabled && { backgroundColor: done ? habit.color : theme.subtle },
-                        day === selected && { borderWidth: 2, borderColor: theme.text },
+                        styles.ring,
+                        day === selected && { borderColor: card.theme.text },
                         !enabled && styles.disabled,
                       ]}
                     >
-                      <Text
-                        maxFontSizeMultiplier={1.2}
-                        style={[styles.dayText, { color: done ? '#FFFFFF' : theme.muted }]}
+                      <View
+                        style={[
+                          styles.day,
+                          enabled && { backgroundColor: done ? card.mark : card.theme.subtle },
+                        ]}
                       >
-                        {dayNumber(day)}
-                      </Text>
+                        <Text
+                          maxFontSizeMultiplier={1.2}
+                          style={[styles.dayText, { color: done ? card.onMark : card.theme.muted }]}
+                        >
+                          {dayNumber(day)}
+                        </Text>
+                      </View>
                     </View>
                   </Pressable>
                 );
@@ -331,9 +340,11 @@ const styles = StyleSheet.create({
   month: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },
   card: { borderRadius: 20, padding: 16, gap: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 0 },
-  cell: { width: '14.28%', alignItems: 'center', paddingVertical: 4 },
+  cell: { width: '14.28%', alignItems: 'center', paddingVertical: 2 },
   weekday: { fontSize: 12, textAlign: 'center' },
-  day: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  // Seçim halkası günün dışında durur; dolu günde de seçildiği anlaşılır.
+  ring: { padding: 2, borderWidth: 2, borderRadius: 21, borderColor: 'transparent' },
+  day: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   dayText: { fontSize: 14, fontWeight: '600' },
   recordDate: { fontSize: 16, fontWeight: '700' },
   text: { fontSize: 15, lineHeight: 21 },

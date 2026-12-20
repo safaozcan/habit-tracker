@@ -2,19 +2,22 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { getCardColors, resolveHabitColor } from './habitColors';
 import { HabitForm } from './HabitForm';
+import type { Palette } from './palettes';
 import { searchPresets } from './presets';
 import type { HabitDraft } from './storage';
 import type { Theme } from './theme';
 
 type Props = {
   theme: Theme;
+  palette: Palette;
   onSave: (draft: HabitDraft) => void;
   onCancel: () => void;
 };
 
 /** Önce hazır alışkanlık seçtirir, sonra seçimi doldurulmuş formda açar. */
-export function NewHabit({ theme, onSave, onCancel }: Props) {
+export function NewHabit({ theme, palette, onSave, onCancel }: Props) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
@@ -25,6 +28,7 @@ export function NewHabit({ theme, onSave, onCancel }: Props) {
         habit={null}
         initial={initial}
         theme={theme}
+        palette={palette}
         onSave={onSave}
         onCancel={() => setInitial(null)}
       />
@@ -105,7 +109,18 @@ export function NewHabit({ theme, onSave, onCancel }: Props) {
               pressed && styles.pressed,
             ]}
           >
-            <View style={[styles.emojiBox, { backgroundColor: item.color + '26' }]}>
+            <View
+              style={[
+                styles.emojiBox,
+                {
+                  backgroundColor: getCardColors(
+                    resolveHabitColor(item.color, palette),
+                    palette,
+                    theme,
+                  ).badge,
+                },
+              ]}
+            >
               <Text style={styles.emoji}>{item.emoji}</Text>
             </View>
             <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>

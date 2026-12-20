@@ -21,7 +21,7 @@ type Mode = 'month' | 'year';
 
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
-  const { allHabits, setHidden, today, theme } = useHabits();
+  const { allHabits, setHidden, today, theme, palette } = useHabits();
   const habits = allHabits.filter((habit) => !habit.hidden);
   const hiddenHabits = allHabits.filter((habit) => habit.hidden);
   const [showHidden, setShowHidden] = useState(false);
@@ -162,6 +162,7 @@ export default function SummaryScreen() {
           stats={item.stats}
           today={today}
           theme={theme}
+          palette={palette}
           year={mode === 'year' ? year : undefined}
           onHistory={() =>
             router.push({

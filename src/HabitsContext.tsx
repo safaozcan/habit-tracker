@@ -18,20 +18,24 @@ import {
 } from 'react-native';
 
 import type { CardPart } from './cardParts';
+import { resolveHabitColor } from './habitColors';
+import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { hasHistory } from './stats';
 import {
   loadHabits,
   loadHiddenParts,
+  loadPaletteId,
   loadThemeMode,
   saveHabits,
   saveHiddenParts,
+  savePaletteId,
   saveThemeMode,
   type Habit,
   type HabitDraft,
   type ThemeMode,
 } from './storage';
 import { getTemplate, getTotal, type Details } from './templates';
-import { darkTheme, lightTheme, type Theme } from './theme';
+import type { Theme } from './theme';
 import { useToday } from './useToday';
 
 const NEXT_THEME: Record<ThemeMode, ThemeMode> = { system: 'light', light: 'dark', dark: 'system' };
@@ -44,7 +48,10 @@ type HabitsValue = {
   today: string;
   theme: Theme;
   themeMode: ThemeMode;
+  selectThemeMode: (mode: ThemeMode) => void;
   cycleTheme: () => void;
+  palette: Palette;
+  selectPalette: (id: PaletteId) => void;
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
   hiddenParts: CardPart[];
   setPartVisible: (part: CardPart, visible: boolean) => void;
@@ -73,6 +80,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const today = useToday();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [paletteId, setPaletteId] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -80,20 +88,23 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const persisted = useRef<Habit[] | null>(null);
 
   const isDark = themeMode === 'system' ? systemScheme === 'dark' : themeMode === 'dark';
-  const theme = isDark ? darkTheme : lightTheme;
+  const theme = getTheme(paletteId, isDark);
+  const palette = getPalette(paletteId);
 
   const load = useCallback(async () => {
     setStatus('loading');
     try {
-      const [storedHabits, storedMode, storedParts] = await Promise.all([
+      const [storedHabits, storedMode, storedPalette, storedParts] = await Promise.all([
         loadHabits(),
         loadThemeMode(),
+        loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
       ]);
       persisted.current = storedHabits;
       setHabits(storedHabits);
       setThemeMode(storedMode);
+      setPaletteId(storedPalette);
       setHiddenParts(storedParts);
       setStatus('ready');
     } catch {
@@ -160,16 +171,29 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       }),
     );
 
+  const selectThemeMode = (mode: ThemeMode) => {
+    setThemeMode(mode);
+    saveThemeMode(mode).catch(() => {});
+  };
+
+  // Sayfalar renkleri seçili paletteki karşılığıyla görür; kayıtlı renkler değişmez.
+  const allHabits = habits.map((habit) => ({
+    ...habit,
+    color: resolveHabitColor(habit.color, palette),
+  }));
+
   const value: HabitsValue = {
-    habits: habits.filter((habit) => !habit.deletedOn),
-    allHabits: habits,
+    habits: allHabits.filter((habit) => !habit.deletedOn),
+    allHabits,
     today,
     theme,
     themeMode,
-    cycleTheme: () => {
-      const next = NEXT_THEME[themeMode];
-      setThemeMode(next);
-      saveThemeMode(next).catch(() => {});
+    selectThemeMode,
+    cycleTheme: () => selectThemeMode(NEXT_THEME[themeMode]),
+    palette,
+    selectPalette: (id) => {
+      setPaletteId(id);
+      savePaletteId(id).catch(() => {});
     },
     hiddenParts,
     setPartVisible: (part, visible) => {
@@ -190,7 +214,12 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       ]),
     updateHabit: (id, draft) =>
       setHabits((current) =>
-        current.map((habit) => (habit.id === id ? { ...habit, ...draft } : habit)),
+        current.map((habit) => {
+          if (habit.id !== id) return habit;
+          // Formda renge dokunulmadıysa paletteki karşılığı değil, asıl renk saklansın.
+          const sameColor = draft.color === resolveHabitColor(habit.color, palette);
+          return { ...habit, ...draft, color: sameColor ? habit.color : draft.color };
+        }),
       ),
     deleteHabit: (id) =>
       setHabits((current) =>
