@@ -61,6 +61,8 @@ type HabitsValue = {
   /** Silinmiş alışkanlığı geçmişiyle geri getirir ve yeni ayarlarını uygular. */
   restoreHabit: (id: string, draft: HabitDraft) => void;
   updateHabit: (id: string, draft: HabitDraft) => void;
+  /** Verilen alışkanlıkları bu sıraya dizer; listede olmayanların yeri değişmez. */
+  reorderHabits: (ids: string[]) => void;
   /** Takibi bitirir; geçmiş kayıtlar özetler için saklanır. */
   deleteHabit: (id: string) => void;
   /** Silinmiş bir alışkanlığı özetlerde gizler ya da yeniden gösterir. */
@@ -238,6 +240,12 @@ export function HabitsProvider({ children }: PropsWithChildren) {
           return { ...habit, ...draft, color: sameColor ? habit.color : draft.color };
         }),
       ),
+    reorderHabits: (ids) =>
+      setHabits((current) => {
+        const queue = ids.flatMap((id) => current.find((habit) => habit.id === id) ?? []);
+        const moving = new Set(queue);
+        return current.map((habit) => (moving.has(habit) ? queue.shift()! : habit));
+      }),
     deleteHabit: (id) =>
       setHabits((current) =>
         current.flatMap((habit) => {

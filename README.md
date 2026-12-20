@@ -10,6 +10,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Tek dokunuşla işaretleme; isteğe bağlı miktar ve detay (antrenman, koşu, kitap, su)
 - Ölçü birimi ve haftalık gün hedefi
 - Geçmiş: aylık takvim, detayları düzenleme, unutulan günü ekleme
+- Kartları basılı tutup sürükleyerek sıralama
 - Ana ekranda son 7 gün; geriye kaydırıp eski bir günü seçerek işaretleme
 - Günlük ve haftalık seri, son 7 günün görünümü
 - Aylık ve yıllık özetler; silinen alışkanlıkların geçmişi korunur, istenirse gizlenir

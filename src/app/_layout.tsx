@@ -1,13 +1,17 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { HabitsProvider, useHabits } from '../HabitsContext';
 
 export default function RootLayout() {
   return (
-    <HabitsProvider>
-      <RootStack />
-    </HabitsProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <HabitsProvider>
+        <RootStack />
+      </HabitsProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -22,3 +26,5 @@ function RootStack() {
     </>
   );
 }
+
+const styles = StyleSheet.create({ root: { flex: 1 } });

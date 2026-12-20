@@ -1,7 +1,9 @@
 import { router, useNavigation } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Sortable from 'react-native-sortables';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
 import { DayStrip } from '../../DayStrip';
@@ -33,6 +35,7 @@ export default function TodayScreen() {
     hiddenParts,
     addHabit,
     restoreHabit,
+    reorderHabits,
     markDay,
     saveDetails,
   } = useHabits();
@@ -97,6 +100,22 @@ export default function TodayScreen() {
     }
   };
 
+  // Kart bırakılırken parmağın kalkması, kartın düğmelerine dokunma sayılmasın.
+  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const dragging = useRef(false);
+  const unlessDragging = (action: () => void) => () => {
+    if (!dragging.current) action();
+  };
+
+  const moveHabit = (id: string, direction: -1 | 1) => {
+    const ids = dayHabits.map((habit) => habit.id);
+    const from = ids.indexOf(id);
+    const to = from + direction;
+    if (to < 0 || to >= ids.length) return;
+    [ids[from], ids[to]] = [ids[to], ids[from]];
+    reorderHabits(ids);
+  };
+
   const closeDetail = () => setDetail((current) => ({ ...current, visible: false }));
 
   const header = (
@@ -132,11 +151,12 @@ export default function TodayScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <FlatList
-        data={dayHabits}
-        keyExtractor={(habit) => habit.id}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
+      <Animated.ScrollView
+        ref={scrollRef}
+        contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
+      >
+        {header}
+        {dayHabits.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>{habits.length > 0 ? '🗓️' : '🌱'}</Text>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>
@@ -148,22 +168,48 @@ export default function TodayScreen() {
                 : 'Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.'}
             </Text>
           </View>
-        }
-        renderItem={({ item }) => (
-          <HabitCard
-            habit={item}
-            today={today}
-            day={day}
-            theme={theme}
-            palette={palette}
-            hiddenParts={hiddenParts}
-            onMark={() => toggleDay(item)}
-            onDetails={() => setDetail({ visible: true, habitId: item.id, day })}
-            onHistory={() => router.push({ pathname: '/gecmis/[id]', params: { id: item.id } })}
+        ) : (
+          <Sortable.Grid
+            data={dayHabits}
+            keyExtractor={(habit) => habit.id}
+            columns={1}
+            rowGap={12}
+            scrollableRef={scrollRef}
+            dragActivationDelay={250}
+            overDrag="vertical"
+            activeItemScale={1.03}
+            itemEntering={null}
+            itemExiting={null}
+            onDragStart={() => {
+              dragging.current = true;
+            }}
+            onDragEnd={({ data }) => {
+              reorderHabits(data.map((habit) => habit.id));
+              setTimeout(() => {
+                dragging.current = false;
+              }, 100);
+            }}
+            renderItem={({ item }) => (
+              <HabitCard
+                habit={item}
+                today={today}
+                day={day}
+                theme={theme}
+                palette={palette}
+                hiddenParts={hiddenParts}
+                onMark={unlessDragging(() => toggleDay(item))}
+                onDetails={unlessDragging(() =>
+                  setDetail({ visible: true, habitId: item.id, day }),
+                )}
+                onHistory={unlessDragging(() =>
+                  router.push({ pathname: '/gecmis/[id]', params: { id: item.id } }),
+                )}
+                onMove={(direction) => moveHabit(item.id, direction)}
+              />
+            )}
           />
         )}
-        contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
-      />
+      </Animated.ScrollView>
 
       <DetailSheet
         visible={detail.visible}

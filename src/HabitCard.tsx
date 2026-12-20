@@ -32,6 +32,8 @@ type Props = {
   onMark: () => void;
   onDetails: () => void;
   onHistory: () => void;
+  /** Sürükleyemeyen ekran okuyucu kullanıcıları için: kartı bir sıra taşır. */
+  onMove: (direction: -1 | 1) => void;
 };
 
 export function HabitCard({
@@ -44,6 +46,7 @@ export function HabitCard({
   onMark,
   onDetails,
   onHistory,
+  onMove,
 }: Props) {
   const { theme, mark, onMark: onMarkColor, tint } = getCardColors(habit.color, palette, appTheme);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
@@ -79,6 +82,13 @@ export function HabitCard({
           onPress={onHistory}
           accessibilityRole="button"
           accessibilityHint="Kayıtları açar"
+          accessibilityActions={[
+            { name: 'up', label: 'Yukarı taşı' },
+            { name: 'down', label: 'Aşağı taşı' },
+          ]}
+          onAccessibilityAction={({ nativeEvent }) =>
+            onMove(nativeEvent.actionName === 'up' ? -1 : 1)
+          }
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         >
           <View style={[styles.emojiBox, { backgroundColor: tint }]}>
