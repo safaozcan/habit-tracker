@@ -1,10 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CardSettings } from '../../CardSettings';
 import { formatLong, isDone } from '../../dates';
 import { DetailSheet } from '../../DetailSheet';
 import { HabitCard } from '../../HabitCard';
@@ -29,7 +27,6 @@ export default function TodayScreen() {
     themeMode,
     cycleTheme,
     hiddenParts,
-    setPartVisible,
     addHabit,
     updateHabit,
     deleteHabit,
@@ -43,8 +40,6 @@ export default function TodayScreen() {
   });
   // Detayı girilen alışkanlık; gün, sayfa açıkken gece yarısı geçse de sabit kalır.
   const [detail, setDetail] = useState({ visible: false, habitId: '', day: today });
-
-  const [settingsVisible, setSettingsVisible] = useState(false);
 
   // Bugün zaten açıkken alttaki "+" düğmesine dokunmak yeni alışkanlık ekler.
   const navigation = useNavigation();
@@ -97,19 +92,6 @@ export default function TodayScreen() {
         >
           <Text style={[styles.themeText, { color: theme.text }]}>{THEME_LABELS[themeMode]}</Text>
         </Pressable>
-        <Pressable
-          onPress={() => setSettingsVisible(true)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Kart görünümünü ayarla"
-          style={({ pressed }) => [
-            styles.settingsButton,
-            { backgroundColor: theme.card },
-            pressed && styles.pressed,
-          ]}
-        >
-          <Ionicons name="settings-outline" size={20} color={theme.text} />
-        </Pressable>
       </View>
     </View>
   );
@@ -157,22 +139,6 @@ export default function TodayScreen() {
       />
 
       <Modal
-        visible={settingsVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setSettingsVisible(false)}
-      >
-        <SafeAreaProvider>
-          <CardSettings
-            hiddenParts={hiddenParts}
-            theme={theme}
-            onChange={setPartVisible}
-            onClose={() => setSettingsVisible(false)}
-          />
-        </SafeAreaProvider>
-      </Modal>
-
-      <Modal
         visible={form.visible}
         animationType="slide"
         presentationStyle="pageSheet"
@@ -206,14 +172,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, fontWeight: '800' },
   date: { fontSize: 16, marginTop: 2 },
   themeButton: { borderRadius: 18, paddingHorizontal: 14, paddingVertical: 9, marginTop: 4 },
-  settingsButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    marginTop: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   themeText: { fontSize: 14, fontWeight: '600' },
   empty: { alignItems: 'center', paddingTop: 96, gap: 8 },
   emptyEmoji: { fontSize: 56 },

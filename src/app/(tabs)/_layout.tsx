@@ -8,7 +8,7 @@ import { useHabits } from '../../HabitsContext';
 export default function TabLayout() {
   const { theme } = useHabits();
   const insets = useSafeAreaInsets();
-  const onToday = usePathname() !== '/ozet';
+  const onToday = usePathname() === '/';
   return (
     <Tabs
       screenOptions={{
@@ -50,6 +50,19 @@ export default function TabLayout() {
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? 'bar-chart' : 'bar-chart-outline'}
+              size={28}
+              color={focused ? theme.text : theme.muted}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="ayarlar"
+        options={{
+          title: 'Ayarlar',
+          tabBarIcon: ({ focused }) => (
+            <Ionicons
+              name={focused ? 'settings' : 'settings-outline'}
               size={28}
               color={focused ? theme.text : theme.muted}
             />
