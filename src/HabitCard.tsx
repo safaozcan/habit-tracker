@@ -55,13 +55,21 @@ export function HabitCard({
     .join('  ·  ');
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.card }]}>
+    // Ekran okuyucu kartı tek parça saymasın, içindeki düğmeleri ayrı ayrı görsün.
+    <Pressable
+      accessible={false}
+      onPress={onHistory}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.card },
+        pressed && styles.pressed,
+      ]}
+    >
       <View style={styles.row}>
         <Pressable
-          onPress={onMark}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: doneToday }}
-          accessibilityLabel={`${habit.name}, bugün yapıldı`}
+          onPress={onHistory}
+          accessibilityRole="button"
+          accessibilityHint="Kayıtları açar"
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         >
           <View style={[styles.emojiBox, { backgroundColor: habit.color + '26' }]}>
@@ -86,15 +94,21 @@ export function HabitCard({
               <Text style={[styles.detail, { color: theme.muted }]}>Bugün: {summary}</Text>
             )}
           </View>
-          <View
-            style={[
-              styles.check,
-              { borderColor: habit.color },
-              doneToday && { backgroundColor: habit.color },
-            ]}
-          >
-            {doneToday && <Text style={styles.checkMark}>✓</Text>}
-          </View>
+        </Pressable>
+        <Pressable
+          onPress={onMark}
+          hitSlop={{ top: 12, bottom: 12, left: 12 }}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: doneToday }}
+          accessibilityLabel={`${habit.name}, bugün yapıldı`}
+          style={({ pressed }) => [
+            styles.check,
+            { borderColor: habit.color },
+            doneToday && { backgroundColor: habit.color },
+            pressed && styles.pressed,
+          ]}
+        >
+          {doneToday && <Text style={styles.checkMark}>✓</Text>}
         </Pressable>
         <Pressable
           onPress={onEdit}
@@ -185,7 +199,7 @@ export function HabitCard({
           )}
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -209,6 +223,7 @@ const styles = StyleSheet.create({
   check: {
     width: 36,
     height: 36,
+    marginLeft: 12,
     borderRadius: 18,
     borderWidth: 2,
     alignItems: 'center',
