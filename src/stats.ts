@@ -1,5 +1,5 @@
-import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './dates';
-import { getWeekTarget, goalOn, isExpected, isPaused } from './goals';
+import { addDays, countWeek, isDone, toKey, weekStart } from './dates';
+import { getDayShare, getWeekTarget, isExpected } from './goals';
 import type { Habit } from './storage';
 
 export type HabitStats = {
@@ -94,10 +94,7 @@ function getPlannedDays(habit: Habit, from: string, to: string): number {
   // Yuvarlama hatası birikmesin diye günlerin payı yedide bir cinsinden toplanır.
   let sevenths = 0;
   for (let day = from; day <= to; day = addDays(day, 1)) {
-    if (isPaused(habit, day)) continue;
-    const { weeklyTarget, weekdays } = goalOn(habit, day);
-    if (!weekdays) sevenths += weeklyTarget;
-    else if (weekdays.includes(weekdayIndex(day))) sevenths += 7;
+    sevenths += getDayShare(habit, day);
   }
   return sevenths / 7;
 }

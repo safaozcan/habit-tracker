@@ -27,6 +27,12 @@ describe('hızlı ekleme adımı', () => {
     expect(getQuickStep(makeHabit({ quickAdd: 2 }), DAY)).toBeNull();
   });
 
+  test('geçmiş günde o günün hedefine bakılır', () => {
+    const habit = makeHabit({ dailyTarget: 8, dailyTargetHistory: [{ until: '2026-12-20' }] });
+    expect(getQuickStep(habit, '2026-12-20')).toBeNull();
+    expect(getQuickStep(habit, DAY)).toBe(1);
+  });
+
   test('miktar sorulmayan ve listeyle girilen türlerde yoktur', () => {
     const habit = makeHabit({ dailyTarget: 8, quickAdd: 1 });
     expect(getQuickStep({ ...habit, skipAmount: true }, DAY)).toBeNull();

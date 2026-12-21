@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 
 import type { CardPart } from './cardParts';
-import { changeGoal, pauseFrom, resumeFrom } from './goals';
+import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
@@ -86,7 +86,8 @@ type HabitsValue = {
 
 /** Formdaki ayarları uygular; eski günler eski hedefiyle kalır. */
 function applyDraft(habit: Habit, draft: HabitDraft, today: string): Habit {
-  return rejudgeDay(habit, { ...changeGoal(habit, draft, today), ...draft }, today);
+  const changed = changeDailyTarget(habit, draft.dailyTarget, today);
+  return rejudgeDay(habit, { ...changeGoal(changed, draft, today), ...draft }, today);
 }
 
 const HabitsContext = createContext<HabitsValue | null>(null);

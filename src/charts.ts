@@ -10,7 +10,7 @@ import {
   MONTHS,
   weekStart,
 } from './dates';
-import { isExpected } from './goals';
+import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
 import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
 import { getTemplate, type Item, type ListField, type Row } from './templates';
@@ -92,6 +92,45 @@ export function getDoneSeries(habit: Habit, start: string, end: string): Series 
 /** Miktar girilen günler, hedefin altında kalanlar dahil; tek dokunuşla işaretlenen alışkanlıkta boştur. */
 export function getAmountSeries(habit: Habit, start: string, end: string): Series {
   return habit.skipAmount ? {} : pick({ ...habit.partial, ...habit.done }, start, end);
+}
+
+/** Grafikteki hedef çizgisi; çubuk başına bir değer, hedefi olmayanda null */
+export type Target = { values: (number | null)[]; label: string };
+
+/** Dönemde geçerli olan hedefler sırayla: "8", arada değiştiyse "8 → 10" */
+function describeTargets(values: (number | undefined)[]): string {
+  return values
+    .filter((value) => value !== undefined)
+    .filter((value, i, all) => value !== all[i - 1])
+    .map(formatAmount)
+    .join(' → ');
+}
+
+/** Ayın günlük miktar hedefleri; hiç hedef yoksa undefined */
+export function getDailyTargets(habit: Habit, days: Bucket[]): Target | undefined {
+  const targets = days.map(({ start }) => dailyTargetOn(habit, start));
+  const label = describeTargets(targets);
+  if (!label) return undefined;
+  return {
+    values: targets.map((value) => value ?? null),
+    label: `Günlük hedef: ${label} ${habit.unit}`,
+  };
+}
+
+/** Haftaların hedefleri. Yazıda, verilen günlerde seçili olan haftalık hedefler geçer. */
+export function getWeekTargets(
+  habit: Habit,
+  weeks: Bucket[],
+  start: string,
+  end: string,
+): Target | undefined {
+  const values = weeks.map((week) => getWeekTarget(habit, week.start) || null);
+  if (values.every((value) => value === null)) return undefined;
+  const goals: number[] = [];
+  for (let day = start; day <= end; day = addDays(day, 1)) {
+    goals.push(goalOn(habit, day).weeklyTarget);
+  }
+  return { values, label: `Haftalık hedef: ${describeTargets(goals)} gün` };
 }
 
 /** Alışkanlığın şu anki türüyle girilmiş detaylar */

@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
+import { dailyTargetOn } from './goals';
 import type { Habit } from './storage';
 import { summarize, type Details } from './templates';
 import type { Theme } from './theme';
@@ -9,9 +10,9 @@ import type { Theme } from './theme';
 /** Günün kaydı. complete: miktar hedefin altında olsa da gün yapıldı sayılır. */
 export type DayRecord = { amount: number; details?: Details; complete?: boolean };
 
-/** Günün miktar hedefi; miktar sorulmuyorsa ya da hedef yoksa undefined */
-export function getTarget(habit: Habit): number | undefined {
-  return habit.skipAmount ? undefined : habit.dailyTarget;
+/** O günkü miktar hedefi; miktar sorulmuyorsa ya da hedef yoksa undefined */
+export function getTarget(habit: Habit, day: string): number | undefined {
+  return habit.skipAmount ? undefined : dailyTargetOn(habit, day);
 }
 
 /** Günde girilen miktar; hedefin altında kalan günler de dahildir. */
@@ -21,7 +22,7 @@ export function getAmount(habit: Habit, day: string): number {
 
 /** Günlük hedefin ne kadarı doldu: 0-1. Hedef yoksa null, yapıldı sayılan günde 1. */
 export function getProgress(habit: Habit, day: string): number | null {
-  const target = getTarget(habit);
+  const target = getTarget(habit, day);
   if (!target) return null;
   return day in habit.done ? 1 : Math.min(1, getAmount(habit, day) / target);
 }
@@ -36,7 +37,7 @@ export function setRecord(habit: Habit, day: string, record: DayRecord | null): 
   delete details[day];
   if (record) {
     const { amount, complete } = record;
-    const target = getTarget(habit);
+    const target = getTarget(habit, day);
     if (complete || !target || amount >= target) done[day] = amount;
     else if (amount > 0 || record.details) partial[day] = amount;
     if (record.details) details[day] = record.details;
@@ -51,7 +52,7 @@ export function setRecord(habit: Habit, day: string, record: DayRecord | null): 
 
 /** Günlük hedefi değişen alışkanlığın o günkü kaydını yeni hedefe göre yeniden değerlendirir. */
 export function rejudgeDay(before: Habit, after: Habit, day: string): Habit {
-  const [old, target] = [getTarget(before), getTarget(after)];
+  const [old, target] = [getTarget(before, day), getTarget(after, day)];
   if (old === target || after.skipAmount) return after;
   const isDone = day in after.done;
   if (!isDone && after.partial?.[day] === undefined) return after;
@@ -82,7 +83,7 @@ export function setNote(habit: Habit, day: string, text: string): Habit {
 
 /** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
 export function getDailyGoal(habit: Habit, day: string): string | null {
-  const target = getTarget(habit);
+  const target = getTarget(habit, day);
   if (!target) return null;
   const amount = getAmount(habit, day);
   const reached = amount >= target ? ' ✓' : '';

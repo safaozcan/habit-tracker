@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
-import { formatTick, getTicks, type Bar } from './charts';
+import { formatTick, getTicks, type Bar, type Target } from './charts';
 import type { Theme } from './theme';
 
 const PLOT_HEIGHT = 120;
@@ -15,8 +15,8 @@ type Props = {
   unit: string;
   color: string;
   theme: Theme;
-  /** Kesikli çizgiyle gösterilen hedef */
-  target?: { value: number; label: string };
+  /** Kesikli çizgiyle gösterilen hedef; arada değiştiyse çizgi de o çubukta yer değiştirir. */
+  target?: Target;
   /** Başlığın altındaki seçenekler, örn. hareketler */
   children?: ReactNode;
 };
@@ -24,7 +24,7 @@ type Props = {
 /** Sütun grafik. Bir sütuna dokununca değeri başlığın altında yazar. */
 export function BarChart({ title, summary, bars, unit, color, theme, target, children }: Props) {
   const [selected, setSelected] = useState<number | null>(null);
-  const max = Math.max(...bars.map(({ value }) => value), target?.value ?? 0);
+  const max = Math.max(...bars.map(({ value }) => value), ...(target?.values ?? []).map((value) => value ?? 0));
   const ticks = getTicks(max || 1);
   const top = ticks[ticks.length - 1];
   const describe = ({ name, value }: Bar) => `${name}: ${formatAmount(value)} ${unit}`;
@@ -102,12 +102,17 @@ export function BarChart({ title, summary, bars, unit, color, theme, target, chi
             ))}
           </View>
           {target && (
-            <View
-              pointerEvents="none"
-              style={[styles.target, { bottom: (target.value / top) * PLOT_HEIGHT }]}
-            >
-              {Array.from({ length: 80 }, (_, i) => (
-                <View key={i} style={[styles.dash, { backgroundColor: theme.muted }]} />
+            <View pointerEvents="none" style={styles.targets}>
+              {target.values.map((value, i) => (
+                <View key={bars[i].name} style={styles.targetSlot}>
+                  {value !== null && (
+                    <View style={[styles.target, { bottom: (value / top) * PLOT_HEIGHT }]}>
+                      {Array.from({ length: Math.ceil(80 / bars.length) }, (_, dash) => (
+                        <View key={dash} style={[styles.dash, { backgroundColor: theme.muted }]} />
+                      ))}
+                    </View>
+                  )}
+                </View>
               ))}
             </View>
           )}
@@ -158,6 +163,8 @@ const styles = StyleSheet.create({
   column: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   bar: { width: '70%', maxWidth: 24, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   faded: { opacity: 0.4 },
+  targets: { ...StyleSheet.absoluteFill, flexDirection: 'row' },
+  targetSlot: { flex: 1 },
   target: {
     position: 'absolute',
     left: 0,

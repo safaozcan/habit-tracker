@@ -6,6 +6,7 @@ import { BarChart } from './BarChart';
 import {
   getAmountSeries,
   getBuckets,
+  getDailyTargets,
   getDoneSeries,
   getFieldSeries,
   getGroups,
@@ -15,13 +16,14 @@ import {
   getRatio,
   getWeekdayBars,
   getWeeks,
+  getWeekTargets,
   round,
   toBars,
   type Progress,
   type Series,
+  type Target,
 } from './charts';
 import { formatShort } from './dates';
-import { goalOn } from './goals';
 import { getCardColors } from './habitColors';
 import type { Palette } from './palettes';
 import { getHabitStats } from './stats';
@@ -65,8 +67,6 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const amountDays = Object.keys(amounts);
   const total = sum(amounts);
   const planned = getHabitStats(habit, start, end, today)?.planned;
-  // Eski ayda o ayın sonunda geçerli olan hedef gösterilir.
-  const { weeklyTarget } = goalOn(habit, end);
   const tempo = getRatio(habit, start, end);
   // Yeni dönemde çubuk seçimi sıfırlansın.
   const period = `${year}-${month}`;
@@ -99,20 +99,14 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     toBars(weeks, getDoneSeries(habit, weeks[0].start, weeks[weeks.length - 1].end), 'sum');
 
   // Günlük hedef yalnızca her çubuğun bir gün olduğu ay görünümünde anlamlıdır.
-  const dailyTarget =
-    month !== null && habit.dailyTarget
-      ? {
-          value: habit.dailyTarget,
-          label: `Günlük hedef: ${formatAmount(habit.dailyTarget)} ${unit}`,
-        }
-      : undefined;
+  const dailyTargets = month === null ? undefined : getDailyTargets(habit, buckets);
 
   const amountChart = (
     key: string,
     title: string,
     series: Series,
     chartUnit: string,
-    target?: { value: number; label: string },
+    target?: Target,
   ) => {
     const bars = toBars(buckets, series, 'sum');
     if (bars.every(({ value }) => value === 0)) return null;
@@ -218,7 +212,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
         ))}
       </View>
 
-      {weekBars ? (
+      {weeks && weekBars ? (
         <BarChart
           key={`done-${period}`}
           title="Hafta hafta yapılan gün"
@@ -227,10 +221,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
           unit="gün"
           color={color}
           theme={theme}
-          target={{
-            value: weeklyTarget,
-            label: `Haftalık hedef: ${weeklyTarget} gün`,
-          }}
+          target={getWeekTargets(habit, weeks, start, end)}
         />
       ) : (
         <BarChart
@@ -248,7 +239,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
         if (habit.skipAmount) return null;
         if (field.kind === 'list') {
           return [
-            amountChart(field.key, field.totalLabel, amounts, unit, dailyTarget),
+            amountChart(field.key, field.totalLabel, amounts, unit, dailyTargets),
             <View key="progress">
               {renderProgress(field.progressLabel, getProgress(habit, field, start, end))}
             </View>,
@@ -258,7 +249,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
           return renderGroups(field.groupLabel, getGroups(habit, field.key, amounts));
         }
         return field.primary
-          ? amountChart(field.key, field.label, amounts, unit, dailyTarget)
+          ? amountChart(field.key, field.label, amounts, unit, dailyTargets)
           : amountChart(
               field.key,
               field.label,
