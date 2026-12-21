@@ -18,7 +18,7 @@ export function getDefaultStep(unit: string): number {
 /** Karttaki "+" düğmesinin ekleyeceği miktar; günlük hedef yoksa ya da düğme kapalıysa null */
 export function getQuickStep(habit: Habit, day: string): number | null {
   const template = habit.details?.[day]?.template ?? habit.template;
-  if (!getTarget(habit) || !getAmountKey(template)) return null;
+  if (!getTarget(habit, day) || !getAmountKey(template)) return null;
   return (habit.quickAdd ?? getDefaultStep(habit.unit)) || null;
 }
 
@@ -36,7 +36,7 @@ export function completeDay(habit: Habit, day: string): DayRecord {
   if (habit.skipAmount) return { amount: 1 };
   const amount = getAmount(habit, day);
   const details = habit.details?.[day];
-  const missing = (getTarget(habit) ?? 0) - amount;
+  const missing = (getTarget(habit, day) ?? 0) - amount;
   // Listeden hesaplanan toplam (örn. setler) tamamlanamaz; girilen kadarıyla yapıldı sayılır.
   if (missing <= 0 || !getAmountKey(details?.template ?? habit.template)) {
     return { amount, details, complete: true };

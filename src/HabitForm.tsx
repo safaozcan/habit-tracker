@@ -134,6 +134,11 @@ export function HabitForm({
     goal !== null &&
     !isSameGoal(goal, habit) &&
     hasPastDays;
+  const dailyTargetChanges =
+    habit !== null &&
+    !dailyTargetInvalid &&
+    (parsedDailyTarget ?? undefined) !== habit.dailyTarget &&
+    hasPastDays;
   const unitChangesHistory =
     habit !== null &&
     !skipAmount &&
@@ -399,6 +404,11 @@ export function HabitForm({
               />
               <Text style={[styles.amountUnit, { color: theme.muted }]}>{trimmedUnit}</Text>
             </View>
+            {dailyTargetChanges && (
+              <Text style={[styles.note, { color: theme.muted }]}>
+                Yeni günlük hedef bugünden itibaren geçerli olur, önceki günlerinki değişmez.
+              </Text>
+            )}
             {dailyTargetInvalid && (
               <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
                 Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5) ya da boş bırak.

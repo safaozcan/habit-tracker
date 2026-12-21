@@ -17,6 +17,9 @@ export type Goal = {
   weekdays?: number[];
 };
 
+/** Günlük miktar hedefi; seçilmediyse yoktur. */
+export type DailyTarget = { dailyTarget?: number };
+
 /** Güne göre saat: { 0: "08:00" }; Pazartesi 0, Pazar 6 */
 export type DayTimes = Partial<Record<number, string>>;
 
@@ -40,6 +43,8 @@ export type Habit = Goal & {
   pauses?: { from: string; to?: string }[];
   /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşınca yapıldı sayılır. */
   dailyTarget?: number;
+  /** Değiştirilmiş eski günlük hedefler, eskiden yeniye. until: geçerli olduğu son gün */
+  dailyTargetHistory?: (DailyTarget & { until: string })[];
   /** Karttaki "+" düğmesinin eklediği miktar. 0: düğme yok; seçilmediyse birime göre belirlenir. */
   quickAdd?: number;
   /** Yapılmadıysa bildirim gelecek saat. Yoksa hatırlatılmaz. */

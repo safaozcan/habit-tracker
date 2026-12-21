@@ -1,5 +1,5 @@
 import { addDays, DAYS_FROM_MONDAY, weekdayIndex } from './dates';
-import type { Goal, Habit } from './storage';
+import type { DailyTarget, Goal, Habit } from './storage';
 
 /** Hedef eksikse null. weekdays: belirli günler seçiliyorsa o günler; hepsi seçiliyse her gündür. */
 export function toGoal(weekdays: number[] | null, weeklyTarget: number | null): Goal | null {
@@ -50,13 +50,24 @@ export function resumeFrom(habit: Habit, day: string): Habit {
 
 /**
  * Pazartesiyle başlayan haftada yapılması gereken gün sayısı. Ara verilen günlerin payı düşer;
- * haftanın tamamında ara verildiyse 0'dır. Hafta içinde değişen hedefte sonuncusu geçerlidir.
+ * haftanın tamamında ara verildiyse 0'dır. Hedef hafta içinde değiştiyse her gün kendi hedefiyle
+ * sayılır.
  */
 export function getWeekTarget(habit: Habit, monday: string): number {
-  const { weeklyTarget, weekdays } = goalOn(habit, addDays(monday, 6));
-  const active = [0, 1, 2, 3, 4, 5, 6].filter((index) => !isPaused(habit, addDays(monday, index)));
-  if (weekdays) return weekdays.filter((index) => active.includes(index)).length;
-  return Math.round((weeklyTarget * active.length) / 7);
+  // Yuvarlama hatası birikmesin diye günlerin payı yedide bir cinsinden toplanır.
+  let sevenths = 0;
+  for (let index = 0; index < 7; index += 1) {
+    sevenths += getDayShare(habit, addDays(monday, index));
+  }
+  return Math.round(sevenths / 7);
+}
+
+/** Günün hedefe katkısı, yedide bir gün cinsinden: haftada 3 gün hedefinde her gün 3'tür. */
+export function getDayShare(habit: Habit, day: string): number {
+  if (isPaused(habit, day)) return 0;
+  const { weeklyTarget, weekdays } = goalOn(habit, day);
+  if (!weekdays) return weeklyTarget;
+  return weekdays.includes(weekdayIndex(day)) ? 7 : 0;
 }
 
 /** O gün yapılması bekleniyor mu? Ara verilen ve planda olmayan günlerde beklenmez. */
@@ -74,26 +85,61 @@ export function formatWeekdays(weekdays: number[]): string {
   return weekdays.map((index) => DAYS_FROM_MONDAY[index]).join(', ');
 }
 
+/** Değişen hedefin geçmişi: eskisi düne kadar geçerli sayılır. */
+function extendHistory<T extends object>(
+  habit: Habit,
+  history: (T & { until: string })[],
+  old: T,
+  isRestored: (last: T) => boolean,
+  today: string,
+): (T & { until: string })[] | undefined {
+  const yesterday = addDays(today, -1);
+  const last = history[history.length - 1];
+  const days = Object.keys({ ...habit.done, ...habit.partial });
+  const isNew = habit.createdOn >= today && days.every((day) => day >= today);
+
+  let next = history;
+  if (last?.until === yesterday) {
+    // Bugün ikinci kez değişiyor: aradaki hedef hiç geçerli olmadı.
+    if (isRestored(last)) next = history.slice(0, -1);
+  } else if (!isNew) {
+    next = [...history, { ...old, until: yesterday }];
+  }
+  return next.length > 0 ? next : undefined;
+}
+
 /** Hedefi bugünden itibaren değiştirir; önceki günler eski hedefiyle hesaplanmaya devam eder. */
 export function changeGoal(habit: Habit, goal: Goal, today: string): Habit {
   if (isSameGoal(habit, goal)) return habit;
-  const yesterday = addDays(today, -1);
-  const { goalHistory = [], ...rest } = habit;
-  const last = goalHistory[goalHistory.length - 1];
-  const isNew = habit.createdOn >= today && Object.keys({ ...habit.done, ...habit.partial }).every((day) => day >= today);
-
-  let history = goalHistory;
-  if (last?.until === yesterday) {
-    // Bugün ikinci kez değişiyor: aradaki hedef hiç geçerli olmadı.
-    if (isSameGoal(last, goal)) history = goalHistory.slice(0, -1);
-  } else if (!isNew) {
-    const { weeklyTarget, weekdays } = habit;
-    history = [...goalHistory, { weeklyTarget, weekdays, until: yesterday }];
-  }
-  const changed: Habit = {
-    ...rest,
+  const { weeklyTarget, weekdays, goalHistory = [] } = habit;
+  const isRestored = (last: Goal) => isSameGoal(last, goal);
+  return {
+    ...habit,
     weeklyTarget: goal.weeklyTarget,
     weekdays: goal.weekdays,
+    goalHistory: extendHistory(habit, goalHistory, { weeklyTarget, weekdays }, isRestored, today),
   };
-  return history.length > 0 ? { ...changed, goalHistory: history } : changed;
+}
+
+/** O gün geçerli olan günlük miktar hedefi */
+export function dailyTargetOn(habit: Habit, day: string): number | undefined {
+  const past = habit.dailyTargetHistory?.find(({ until }) => day <= until);
+  return past ? past.dailyTarget : habit.dailyTarget;
+}
+
+/** Günlük miktar hedefini bugünden itibaren değiştirir ya da kaldırır; önceki günler etkilenmez. */
+export function changeDailyTarget(
+  habit: Habit,
+  dailyTarget: number | undefined,
+  today: string,
+): Habit {
+  if (habit.dailyTarget === dailyTarget) return habit;
+  const history = habit.dailyTargetHistory ?? [];
+  const old: DailyTarget = { dailyTarget: habit.dailyTarget };
+  const isRestored = (last: DailyTarget) => last.dailyTarget === dailyTarget;
+  return {
+    ...habit,
+    dailyTarget,
+    dailyTargetHistory: extendHistory(habit, history, old, isRestored, today),
+  };
 }
