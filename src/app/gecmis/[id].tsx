@@ -19,6 +19,7 @@ import { HabitCharts } from '../../HabitCharts';
 import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { getCardColors } from '../../habitColors';
+import { NoteSheet } from '../../NoteSheet';
 import { confirmUnmark, getDailyGoal, getDaySummary } from '../../records';
 import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
@@ -39,7 +40,7 @@ export default function HistoryScreen() {
     gun?: string;
     grafik?: 'ay' | 'yil';
   }>();
-  const { habits, allHabits, today, theme, palette, markDay, saveDetails, updateHabit, setPaused, deleteHabit } = useHabits();
+  const { habits, allHabits, today, theme, palette, markDay, saveDetails, saveNote, updateHabit, setPaused, deleteHabit } = useHabits();
   const habit = allHabits.find((item) => item.id === id);
 
   const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
@@ -48,6 +49,7 @@ export default function HistoryScreen() {
   const [month, setMonth] = useState<number | null>(ay || gun ? toIndex((ay ?? gun)!) : null);
   const [selected, setSelected] = useState<string | null>(ay ? null : (gun ?? today));
   const [formVisible, setFormVisible] = useState(false);
+  const [noting, setNoting] = useState({ visible: false, day: today });
   const [editing, setEditing] = useState({ visible: false, day: today });
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -83,6 +85,7 @@ export default function HistoryScreen() {
   for (let day = weekStart(start); day <= end; day = addDays(day, 1)) days.push(day);
 
   const { noun } = getTemplate(habit.template);
+  const closeNoting = () => setNoting((current) => ({ ...current, visible: false }));
   const closeEditing = () => setEditing((current) => ({ ...current, visible: false }));
 
   const arrow = (direction: -1 | 1, enabled: boolean) => (
@@ -134,6 +137,9 @@ export default function HistoryScreen() {
               {line}
             </Text>
           ))}
+        {habit.notes?.[day] && (
+          <Text style={[styles.text, { color: theme.text }]}>📝 {habit.notes[day]}</Text>
+        )}
       </>
     );
   };
@@ -161,6 +167,9 @@ export default function HistoryScreen() {
           button(getDaySummary(habit, day) ? `${noun}ı düzenle` : `${noun} ekle`, () =>
             setEditing({ visible: true, day }),
           )}
+        {button(habit.notes?.[day] ? 'Notu düzenle' : 'Not ekle', () =>
+          setNoting({ visible: true, day }),
+        )}
         {(done || hasPartial(day)) &&
           button(
             done ? 'İşareti kaldır' : 'Kaydı sil',
@@ -334,6 +343,19 @@ export default function HistoryScreen() {
           </>
         )}
       </ScrollView>
+
+      <NoteSheet
+        visible={noting.visible}
+        title={`${habit.emoji} ${habit.name}`}
+        day={noting.day}
+        note={habit.notes?.[noting.day] ?? ''}
+        theme={theme}
+        onSave={(note) => {
+          saveNote(habit.id, noting.day, note);
+          closeNoting();
+        }}
+        onClose={closeNoting}
+      />
 
       <DetailSheet
         visible={editing.visible}

@@ -45,11 +45,12 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
         </Text>
         {items.map((habit) => {
           const summary = getDaySummary(habit, day);
+          const note = habit.notes?.[day];
           return (
             <View
               key={habit.id}
               accessible
-              accessibilityLabel={[habit.name, title.toLocaleLowerCase('tr'), summary]
+              accessibilityLabel={[habit.name, title.toLocaleLowerCase('tr'), summary, note]
                 .filter(Boolean)
                 .join(', ')}
               style={[styles.row, { backgroundColor: theme.card }]}
@@ -58,6 +59,7 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
               <View style={styles.texts}>
                 <Text style={[styles.name, { color: theme.text }]}>{habit.name}</Text>
                 {summary && <Text style={[styles.note, { color: theme.muted }]}>{summary}</Text>}
+                {note && <Text style={[styles.note, { color: theme.muted }]}>📝 {note}</Text>}
               </View>
               {isDone && <Ionicons name="checkmark" size={20} color={theme.text} />}
             </View>

@@ -71,6 +71,15 @@ export function getDaySummary(habit: Habit, day: string): string | null {
   return amount && !habit.skipAmount ? `${formatAmount(amount)} ${habit.unit}` : null;
 }
 
+/** Günün notunu değiştirir; boş not kaydı siler. */
+export function setNote(habit: Habit, day: string, text: string): Habit {
+  const notes = { ...habit.notes };
+  const note = text.trim();
+  if (note) notes[day] = note;
+  else delete notes[day];
+  return { ...habit, notes };
+}
+
 /** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
 export function getDailyGoal(habit: Habit, day: string): string | null {
   const target = getTarget(habit);

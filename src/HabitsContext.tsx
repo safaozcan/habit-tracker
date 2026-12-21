@@ -25,7 +25,7 @@ import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
 import { addAmount, completeDay } from './quickAdd';
-import { getAmount, rejudgeDay, setRecord, type DayRecord } from './records';
+import { getAmount, rejudgeDay, setNote, setRecord, type DayRecord } from './records';
 import { hasHistory } from './stats';
 import {
   loadHabits,
@@ -78,6 +78,8 @@ type HabitsValue = {
   markDay: (id: string, day: string, done: boolean) => void;
   /** Günün miktarına ekler; günlük hedefe ulaşınca gün yapıldı sayılır. */
   addToDay: (id: string, day: string, step: number) => void;
+  /** Günün notunu kaydeder; boş yazı notu siler. İşareti değiştirmez. */
+  saveNote: (id: string, day: string, note: string) => void;
   /** Günün detaylarını kaydeder; günlük hedefin altında kalmıyorsa gün yapıldı sayılır. */
   saveDetails: (id: string, day: string, details: Details) => void;
 };
@@ -284,6 +286,10 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     markDay: (id, day, done) =>
       changeDay(id, day, (habit) => (done ? completeDay(habit, day) : null)),
     addToDay: (id, day, step) => changeDay(id, day, (habit) => addAmount(habit, day, step)),
+    saveNote: (id, day, note) =>
+      setHabits((current) =>
+        current.map((habit) => (habit.id === id ? setNote(habit, day, note) : habit)),
+      ),
     saveDetails: (id, day, details) =>
       changeDay(id, day, (habit) => {
         const template = getTemplate(details.template);
