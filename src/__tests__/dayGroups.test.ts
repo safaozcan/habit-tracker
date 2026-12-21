@@ -1,4 +1,4 @@
-import { groupByDay } from '../dayGroups';
+import { getDayStatus, groupByDay } from '../dayGroups';
 import { changeGoal } from '../goals';
 import type { Habit } from '../storage';
 import { doneOn, makeHabit } from '../testHabit';
@@ -36,4 +36,10 @@ test('eski günlerde o günkü hedefe bakılır, başlamamış olan çıkmaz', (
   expect(groupOf(changed, '2026-12-20')).toBe('planned');
   expect(groupOf(changed, MONDAY)).toBe('otherDays');
   expect(groupOf({ ...gym, createdOn: TUESDAY }, MONDAY)).toBeUndefined();
+});
+
+test('günün durumu yalnızca o günün kartlarını sayar', () => {
+  const habits = [makeHabit({ done: doneOn(MONDAY, TUESDAY) }), makeHabit(), gym];
+  expect(getDayStatus(habits, MONDAY)).toEqual({ done: 1, total: 3 });
+  expect(getDayStatus(habits, TUESDAY)).toEqual({ done: 1, total: 2 });
 });

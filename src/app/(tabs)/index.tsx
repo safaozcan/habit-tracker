@@ -36,6 +36,7 @@ export default function TodayScreen() {
   const day = pastDay ?? today;
   const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
   const { planned, paused, otherDays } = groupByDay(habits, day);
+  const dayDone = planned.filter((habit) => isDone(habit.done, day)).length;
   const [adding, setAdding] = useState(false);
   // Bugün zaten açıkken alttaki "+" düğmesine dokunmak yeni alışkanlık ekler.
   const navigation = useNavigation();
@@ -109,9 +110,19 @@ export default function TodayScreen() {
   const header = (
     <View style={styles.header}>
       <View>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {dayName ?? formatShort(day)}
-        </Text>
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+            {dayName ?? formatShort(day)}
+          </Text>
+          {planned.length > 0 && (
+            <Text
+              style={[styles.status, { color: theme.text }]}
+              accessibilityLabel={`${planned.length} alışkanlıktan ${dayDone} tamam`}
+            >
+              {dayDone}/{planned.length} tamam{dayDone === planned.length ? ' ✓' : ''}
+            </Text>
+          )}
+        </View>
         <Text style={[styles.date, { color: theme.muted }]}>
           {dayName ? formatLong(day) : dayLong(day)}
         </Text>
@@ -121,6 +132,7 @@ export default function TodayScreen() {
         today={today}
         day={day}
         theme={theme}
+        palette={palette}
         onSelect={(selected) => setPastDay(selected === today ? null : selected)}
       />
     </View>
@@ -228,7 +240,15 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   list: { paddingHorizontal: 20, paddingBottom: 24, gap: 12 },
   header: { gap: 16, marginBottom: 4 },
+  titleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    columnGap: 12,
+  },
   title: { fontSize: 34, fontWeight: '800' },
+  status: { fontSize: 17, fontWeight: '700' },
   date: { fontSize: 16, marginTop: 2 },
   paused: { gap: 12, marginTop: 12 },
   section: { fontSize: 14, fontWeight: '600', marginLeft: 4 },

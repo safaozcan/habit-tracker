@@ -90,6 +90,43 @@ function getFill({ card, text, muted }: Theme, mark: string): string {
   return mix(card, mark, 0.1);
 }
 
+/** Renk tonu (0-360), doygunluk ve açıklıktan (0-1) hex */
+function fromHsl(hue: number, saturation: number, lightness: number): string {
+  const channel = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const value =
+      lightness -
+      saturation * Math.min(lightness, 1 - lightness) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(value * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+function toHsl(hex: string): [number, number, number] {
+  const [r, g, b] = toRgb(hex).map((value) => value / 255);
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const [lightness, range] = [(max + min) / 2, max - min];
+  if (range === 0) return [0, 0, lightness];
+  const hue =
+    max === r ? ((g - b) / range + 6) % 6 : max === g ? (b - r) / range + 2 : (r - g) / range + 4;
+  return [hue * 60, range / (1 - Math.abs(2 * lightness - 1)), lightness];
+}
+
+/** Pastel kartın dolgusu: koyu yazıyla karıştırmak çamurlaştırır, aynı tonun canlısı kullanılır. */
+function getVividFill(card: string, text: string): string {
+  const [hue, saturation, lightness] = toHsl(card);
+  let fill = card;
+  for (let step = 0.02; step < 0.4; step += 0.01) {
+    const next = fromHsl(hue, Math.max(saturation, 0.7), lightness - step);
+    if (contrast(next, text) < 4.5) break;
+    fill = next;
+    if (contrast(fill, card) >= 1.35) break;
+  }
+  return fill;
+}
+
 export type CardColors = {
   /** Kartın içinde kullanılacak tema */
   theme: Theme;
@@ -136,7 +173,7 @@ export function getCardColors(color: string, palette: Palette, theme: Theme): Ca
     onMark: color,
     tint: palette.light.card + '99',
     track: ink + '26',
-    fill: getFill(cardTheme, ink),
+    fill: getVividFill(color, ink),
     badge: color,
   };
 }
