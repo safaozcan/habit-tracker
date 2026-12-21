@@ -66,6 +66,7 @@ export function HabitCard({
   // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
   const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
   const isPast = selectedDay !== today;
+  const note = habit.notes?.[selectedDay];
   const progress = getProgress(habit, selectedDay);
   // Günlük hedef tamamlanınca eklenecek bir şey kalmaz.
   const quickStep = done ? null : getQuickStep(habit, selectedDay);
@@ -140,6 +141,11 @@ export function HabitCard({
             )}
             {shows('today') && goal && goal !== dayText && (
               <Text style={[styles.detail, { color: theme.muted }]}>Günlük hedef: {goal}</Text>
+            )}
+            {shows('today') && note && (
+              <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>
+                📝 {note}
+              </Text>
             )}
           </View>
         </Pressable>

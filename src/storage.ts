@@ -56,6 +56,8 @@ export type Habit = Goal & {
   partial?: Record<string, number>;
   /** Detay girilen günler. Yalnızca tek miktar girilenler burada değil, `done` içindedir. */
   details?: Record<string, Details>;
+  /** Günlere yazılan notlar. Gün yapılmamış olsa da not yazılabilir. */
+  notes?: Record<string, string>;
 };
 
 export type HabitDraft = Pick<
