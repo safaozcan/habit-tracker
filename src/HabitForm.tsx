@@ -18,14 +18,12 @@ import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './
 import { requestReminderPermission } from './notifications';
 import type { Palette } from './palettes';
 import { isSameName } from './presets';
+import { DEFAULT_REMINDER, ReminderFields } from './ReminderFields';
 import { Segments } from './Segments';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
-import { TimeField } from './TimeField';
 import { Toggle } from './Toggle';
-
-const DEFAULT_REMINDER = '20:00';
 
 type Props = {
   /** Boşsa yeni alışkanlık ekleniyor demektir. */
@@ -95,6 +93,7 @@ export function HabitForm({
     !trimmedName && 'isim',
     !skipAmount && !trimmedUnit && 'ölçü birimi',
     !goal && (goalMode === 'days' ? 'en az bir gün' : 'haftalık hedef'),
+    typeof reminder === 'object' && Object.keys(reminder).length === 0 && 'hatırlatma günü',
   ].filter(Boolean);
   const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid;
   const toggleWeekday = (index: number) =>
@@ -413,17 +412,12 @@ export function HabitForm({
             />
           </View>
           {reminder !== undefined && (
-            <View style={styles.option}>
-              <Text style={[styles.optionTexts, styles.optionTitle, { color: theme.text }]}>
-                Saat
-              </Text>
-              <TimeField
-                value={reminder}
-                label="Hatırlatma saati"
-                theme={theme}
-                onChange={setReminder}
-              />
-            </View>
+            <ReminderFields
+              value={reminder}
+              goalDays={goal?.weekdays ?? null}
+              theme={theme}
+              onChange={setReminder}
+            />
           )}
         </View>
 

@@ -1,5 +1,5 @@
-import { addDays, countWeek, isDone, toKey, weekStart } from './dates';
-import { getWeekTarget, isExpected } from './goals';
+import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './dates';
+import { getWeekTarget, isExpected, isPaused } from './goals';
 import type { Habit } from './storage';
 
 export type Reminder = {
@@ -13,6 +13,15 @@ export type Reminder = {
 
 const MAX_DAYS = 60;
 
+/** O günün hatırlatma saati; o gün hatırlatılmayacaksa null */
+export function getReminderTime(habit: Habit, day: string): string | null {
+  const { reminder } = habit;
+  if (!reminder) return null;
+  if (typeof reminder === 'string') return isExpected(habit, day) ? reminder : null;
+  // Elle seçilen gün, hedefte olmasa da hatırlatılır.
+  return isPaused(habit, day) ? null : (reminder[weekdayIndex(day)] ?? null);
+}
+
 /**
  * Kurulacak bildirimler, en yakından başlayarak en çok `limit` tane. Tekrarlayan bildirim
  * kullanılmaz: işaretlenen günün bildirimi tek başına iptal edilemezdi.
@@ -24,7 +33,6 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
 
   for (const habit of habits) {
     if (!habit.reminder || habit.deletedOn) continue;
-    const [hour, minute] = habit.reminder.split(':').map(Number);
     // Haftalık sayı hedefinde, hedef tuttuysa haftanın kalan günleri serbesttir.
     const weekTarget = getWeekTarget(habit, thisWeek);
     const isWeekMet =
@@ -33,12 +41,14 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
 
     for (let i = 0; i < MAX_DAYS; i += 1) {
       const day = addDays(today, i);
-      if (isDone(habit.done, day) || !isExpected(habit, day)) continue;
+      const time = getReminderTime(habit, day);
+      if (!time || isDone(habit.done, day)) continue;
       if (isWeekMet && weekStart(day) === thisWeek) continue;
       const [year, month, date] = day.split('-').map(Number);
+      const [hour, minute] = time.split(':').map(Number);
       const at = new Date(year, month - 1, date, hour, minute);
       if (at <= now) continue;
-      const id = `reminder|${habit.id}|${day}|${habit.reminder}|${title}`;
+      const id = `reminder|${habit.id}|${day}|${time}|${title}`;
       reminders.push({ id, habitId: habit.id, day, date: at, title });
     }
   }
