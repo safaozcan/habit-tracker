@@ -15,10 +15,10 @@ export function getDefaultStep(unit: string): number {
   return unit === 'bardak' ? 1 : 0;
 }
 
-/** Karttaki "+" düğmesinin ekleyeceği miktar; düğme gösterilmeyecekse null */
+/** Karttaki "+" düğmesinin ekleyeceği miktar; günlük hedef yoksa ya da düğme kapalıysa null */
 export function getQuickStep(habit: Habit, day: string): number | null {
   const template = habit.details?.[day]?.template ?? habit.template;
-  if (habit.skipAmount || !getAmountKey(template)) return null;
+  if (!getTarget(habit) || !getAmountKey(template)) return null;
   return (habit.quickAdd ?? getDefaultStep(habit.unit)) || null;
 }
 

@@ -68,7 +68,7 @@ export function HabitCard({
   const isPast = selectedDay !== today;
   const progress = getProgress(habit, selectedDay);
   // Günlük hedef tamamlanınca eklenecek bir şey kalmaz.
-  const quickStep = done && progress !== null ? null : getQuickStep(habit, selectedDay);
+  const quickStep = done ? null : getQuickStep(habit, selectedDay);
   const streak = getStreak(habit, today);
   const weekCount = getWeekCount(habit.done, today);
   const weekTarget = getWeekTarget(habit, weekStart(today));

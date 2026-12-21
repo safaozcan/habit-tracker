@@ -12,18 +12,25 @@ const DAY = '2026-12-21';
 
 describe('hızlı ekleme adımı', () => {
   test('seçilmediyse yalnızca bardakla ölçülende 1', () => {
-    expect(getQuickStep(makeHabit(), DAY)).toBe(1);
-    expect(getQuickStep(makeHabit({ unit: 'sayfa' }), DAY)).toBeNull();
+    expect(getQuickStep(makeHabit({ dailyTarget: 8 }), DAY)).toBe(1);
+    expect(getQuickStep(makeHabit({ dailyTarget: 20, unit: 'sayfa' }), DAY)).toBeNull();
   });
 
   test('seçilen adım geçerlidir, 0 kapatır', () => {
-    expect(getQuickStep(makeHabit({ unit: 'sayfa', quickAdd: 10 }), DAY)).toBe(10);
-    expect(getQuickStep(makeHabit({ quickAdd: 0 }), DAY)).toBeNull();
+    const habit = makeHabit({ dailyTarget: 20, unit: 'sayfa', quickAdd: 10 });
+    expect(getQuickStep(habit, DAY)).toBe(10);
+    expect(getQuickStep({ ...habit, quickAdd: 0 }, DAY)).toBeNull();
+  });
+
+  test('günlük hedef yoksa yoktur', () => {
+    expect(getQuickStep(makeHabit(), DAY)).toBeNull();
+    expect(getQuickStep(makeHabit({ quickAdd: 2 }), DAY)).toBeNull();
   });
 
   test('miktar sorulmayan ve listeyle girilen türlerde yoktur', () => {
-    expect(getQuickStep(makeHabit({ skipAmount: true, quickAdd: 1 }), DAY)).toBeNull();
-    expect(getQuickStep(makeHabit({ template: 'strength', quickAdd: 1 }), DAY)).toBeNull();
+    const habit = makeHabit({ dailyTarget: 8, quickAdd: 1 });
+    expect(getQuickStep({ ...habit, skipAmount: true }, DAY)).toBeNull();
+    expect(getQuickStep({ ...habit, template: 'strength' }, DAY)).toBeNull();
   });
 });
 

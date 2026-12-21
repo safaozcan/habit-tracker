@@ -84,11 +84,12 @@ export function HabitForm({
   );
   const defaultStep = getDefaultStep(unit.trim());
   const quickAddText = quickAdd ?? (defaultStep ? formatAmount(defaultStep) : '');
-  const showsQuickAdd = !skipAmount && getAmountKey(template) !== null;
-  const quickAddInvalid =
-    showsQuickAdd && quickAddText.trim() !== '' && parseAmount(quickAddText) === null;
   const [reminder, setReminder] = useState(initial.reminder);
   const parsedDailyTarget = parseAmount(dailyTarget);
+  // Günlük hedef yoksa kartta "+" çıkmaz, eklenecek miktar da sorulmaz.
+  const showsQuickAdd = !skipAmount && !!parsedDailyTarget && getAmountKey(template) !== null;
+  const quickAddInvalid =
+    showsQuickAdd && quickAddText.trim() !== '' && parseAmount(quickAddText) === null;
   // Alan görünmüyorsa içindeki yazı kaydetmeyi engellemesin.
   const dailyTargetInvalid =
     !skipAmount && dailyTarget.trim() !== '' && parsedDailyTarget === null;
