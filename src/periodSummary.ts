@@ -93,7 +93,7 @@ function withYear(year: number): string {
 
 // --- Günler ---
 
-/** Planda olmayan gün, yalnızca yapıldıysa hesaba katılır. */
+/** Ara verilen ya da planda olmayan gün, yalnızca yapıldıysa hesaba katılır. */
 const counts = (habit: Habit, day: string) => isDone(habit.done, day) || isExpected(habit, day);
 
 /** Dönemin her günü için yapılan ve takipteki alışkanlık sayıları */

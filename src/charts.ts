@@ -191,7 +191,7 @@ export function getWeekdayBars(done: Series): Bar[] {
   });
 }
 
-/** Dönemde üst üste yapılan en fazla gün. Planda olmayan günler seriyi bozmaz. */
+/** Dönemde üst üste yapılan en fazla gün. Ara verilen ve planda olmayan günler seriyi bozmaz. */
 export function getLongestStreak(
   habit: Habit,
   start: string,

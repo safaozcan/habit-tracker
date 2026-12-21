@@ -18,8 +18,50 @@ export function goalOn(habit: Habit, day: string): Goal {
   return habit.goalHistory?.find(({ until }) => day <= until) ?? habit;
 }
 
-/** O gün yapılması bekleniyor mu? Belirli günler seçilmediyse her gün beklenir. */
+type Pause = { from: string; to?: string };
+
+const includesDay = ({ from, to }: Pause, day: string) => from <= day && (!to || day <= to);
+
+export function isPaused(habit: Habit, day: string): boolean {
+  return habit.pauses?.some((pause) => includesDay(pause, day)) ?? false;
+}
+
+/** Verilen günden itibaren ara verir; daha sonraki bir araya kadar ya da devam edilene kadar sürer. */
+export function pauseFrom(habit: Habit, day: string): Habit {
+  if (isPaused(habit, day)) return habit;
+  const pauses = habit.pauses ?? [];
+  const next = pauses.find(({ from }) => from > day);
+  const pause: Pause = next ? { from: day, to: addDays(next.from, -1) } : { from: day };
+  return {
+    ...habit,
+    pauses: [...pauses, pause].sort((a, b) => (a.from < b.from ? -1 : 1)),
+  };
+}
+
+/** O günü kapsayan arayı bir önceki günde bitirir. */
+export function resumeFrom(habit: Habit, day: string): Habit {
+  if (!isPaused(habit, day)) return habit;
+  const pauses = habit.pauses?.flatMap((pause): Pause[] => {
+    if (!includesDay(pause, day)) return [pause];
+    return pause.from === day ? [] : [{ from: pause.from, to: addDays(day, -1) }];
+  });
+  return { ...habit, pauses: pauses?.length ? pauses : undefined };
+}
+
+/**
+ * Pazartesiyle başlayan haftada yapılması gereken gün sayısı. Ara verilen günlerin payı düşer;
+ * haftanın tamamında ara verildiyse 0'dır. Hafta içinde değişen hedefte sonuncusu geçerlidir.
+ */
+export function getWeekTarget(habit: Habit, monday: string): number {
+  const { weeklyTarget, weekdays } = goalOn(habit, addDays(monday, 6));
+  const active = [0, 1, 2, 3, 4, 5, 6].filter((index) => !isPaused(habit, addDays(monday, index)));
+  if (weekdays) return weekdays.filter((index) => active.includes(index)).length;
+  return Math.round((weeklyTarget * active.length) / 7);
+}
+
+/** O gün yapılması bekleniyor mu? Ara verilen ve planda olmayan günlerde beklenmez. */
 export function isExpected(habit: Habit, day: string): boolean {
+  if (isPaused(habit, day)) return false;
   const { weekdays } = goalOn(habit, day);
   return !weekdays || weekdays.includes(weekdayIndex(day));
 }

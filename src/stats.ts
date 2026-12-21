@@ -1,5 +1,5 @@
 import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './dates';
-import { goalOn, isExpected } from './goals';
+import { getWeekTarget, goalOn, isExpected, isPaused } from './goals';
 import type { Habit } from './storage';
 
 export type HabitStats = {
@@ -81,10 +81,11 @@ export function getHabitStats(
 
 /** İki gün arasında hedeflenen gün sayısı; hedef arada değiştiyse her gün kendi hedefiyle sayılır. */
 function getPlannedDays(habit: Habit, from: string, to: string): number {
-  if (!habit.goalHistory && !habit.weekdays) return (habit.weeklyTarget * daysBetween(from, to)) / 7;
+  if (!habit.goalHistory && !habit.weekdays && !habit.pauses) return (habit.weeklyTarget * daysBetween(from, to)) / 7;
   // Yuvarlama hatası birikmesin diye günlerin payı yedide bir cinsinden toplanır.
   let sevenths = 0;
   for (let day = from; day <= to; day = addDays(day, 1)) {
+    if (isPaused(habit, day)) continue;
     const { weeklyTarget, weekdays } = goalOn(habit, day);
     if (!weekdays) sevenths += weeklyTarget;
     else if (weekdays.includes(weekdayIndex(day))) sevenths += 7;
@@ -94,7 +95,8 @@ function getPlannedDays(habit: Habit, from: string, to: string): number {
 
 /**
  * Kesintisiz yapılan gün sayısı. Bugün henüz işaretlenmediyse seri bozulmuş
- * sayılmaz; dünden geriye doğru sayılır. Planda olmayan günler seriyi bozmaz.
+ * sayılmaz; dünden geriye doğru sayılır. Ara verilen ve planda olmayan günler
+ * seriyi bozmaz.
  */
 export function getStreak(habit: Habit, today: string): number {
   const first = firstDay(habit);
@@ -109,18 +111,18 @@ export function getStreak(habit: Habit, today: string): number {
 
 /**
  * Haftalık hedefe üst üste ulaşılan hafta sayısı. Bu haftanın hedefi henüz
- * tutmadıysa seri bozulmuş sayılmaz; geçen haftadan geriye doğru sayılır.
+ * tutmadıysa seri bozulmuş sayılmaz; geçen haftadan geriye doğru sayılır. Tamamında
+ * ara verilen haftalar atlanır.
  */
 export function getWeeklyStreak(habit: Habit, today: string): number {
-  // Hafta içinde değişen hedefte, haftanın sonunda geçerli olana bakılır.
-  const isReached = (monday: string) =>
-    countWeek(habit.done, monday) >= goalOn(habit, addDays(monday, 6)).weeklyTarget;
-  let monday = weekStart(today);
-  if (!isReached(monday)) monday = addDays(monday, -7);
+  const firstWeek = weekStart(firstDay(habit));
+  const thisWeek = weekStart(today);
   let streak = 0;
-  while (isReached(monday)) {
-    streak += 1;
-    monday = addDays(monday, -7);
+  for (let monday = thisWeek; monday >= firstWeek; monday = addDays(monday, -7)) {
+    const target = getWeekTarget(habit, monday);
+    if (target === 0) continue;
+    if (countWeek(habit.done, monday) >= target) streak += 1;
+    else if (monday !== thisWeek) break;
   }
   return streak;
 }

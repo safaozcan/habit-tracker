@@ -14,7 +14,7 @@ import {
   weekStart,
 } from '../../dates';
 import { DetailSheet } from '../../DetailSheet';
-import { isExpected } from '../../goals';
+import { isExpected, isPaused } from '../../goals';
 import { HabitCharts } from '../../HabitCharts';
 import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
@@ -39,7 +39,7 @@ export default function HistoryScreen() {
     gun?: string;
     grafik?: 'ay' | 'yil';
   }>();
-  const { habits, allHabits, today, theme, palette, markDay, saveDetails, updateHabit, deleteHabit } = useHabits();
+  const { habits, allHabits, today, theme, palette, markDay, saveDetails, updateHabit, setPaused, deleteHabit } = useHabits();
   const habit = allHabits.find((item) => item.id === id);
 
   const [view, setView] = useState<'charts' | 'records'>(grafik ? 'charts' : 'records');
@@ -107,7 +107,10 @@ export default function HistoryScreen() {
   );
 
   /** Yapılmamış günün durumu */
-  const missedText = (day: string) => (isExpected(habit, day) ? 'Yapılmadı' : 'Planda yok');
+  const missedText = (day: string) => {
+    if (isPaused(habit, day)) return 'Ara verildi';
+    return isExpected(habit, day) ? 'Yapılmadı' : 'Planda yok';
+  };
 
   const renderRecord = (day: string) => {
     const details = habit.details?.[day];
@@ -161,6 +164,14 @@ export default function HistoryScreen() {
             () => confirmUnmark(habit, day, theme, () => markDay(habit.id, day, false)),
             theme.danger,
           )}
+        {isPaused(habit, day)
+          ? button(day === today ? 'Devam et' : 'Bu günden devam et', () =>
+              setPaused(habit.id, day, false),
+            )
+          : day >= first &&
+            button(day === today ? 'Ara ver' : 'Bu günden ara ver', () =>
+              setPaused(habit.id, day, true),
+            )}
       </View>
     );
   };
@@ -304,6 +315,11 @@ export default function HistoryScreen() {
             {selected && canSelect(selected) && (
               <View style={[styles.card, { backgroundColor: theme.card }]}>
                 {renderRecord(selected)}
+                {isPaused(habit, selected) && (
+                  <Text style={[styles.text, { color: theme.muted }]}>
+                    Ara verilen günler hedefe eklenmez ve serileri bozmaz.
+                  </Text>
+                )}
                 {!readOnly && selected < first && (
                   <Text style={[styles.text, { color: theme.muted }]}>
                     Bu güne kayıt eklersen hedefin bu tarihten itibaren hesaplanır.
