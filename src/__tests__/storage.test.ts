@@ -1,0 +1,77 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import { loadHabits, removeFromBackups, saveHabits } from '../storage';
+import { makeHabit } from '../testHabit';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+const KEY = 'habits.v1';
+const store = (habits: unknown) => AsyncStorage.setItem(KEY, JSON.stringify(habits));
+
+beforeEach(() => AsyncStorage.clear());
+
+// 1797710211992 → Aralık 2026
+const FIRST_VERSION = {
+  id: '1797710211992-zzv50a',
+  name: 'Kitap oku',
+  emoji: '📚',
+  color: '#4A90D9',
+  done: { '2026-12-19': true, '2026-12-20': 12 },
+};
+
+test('kayıt yoksa liste boştur', async () => {
+  expect(await loadHabits()).toEqual([]);
+});
+
+test('ilk sürümün kaydı kayıpsız dönüşür ve önce yedeklenir', async () => {
+  await store([FIRST_VERSION]);
+  const [habit] = await loadHabits();
+  expect(habit).toMatchObject({ unit: 'kez', skipAmount: false, weeklyTarget: 7 });
+  expect(habit.done).toEqual({ '2026-12-19': 1, '2026-12-20': 12 });
+  expect(habit.createdOn).toMatch(/^2026-12-\d\d$/);
+  expect(JSON.parse((await AsyncStorage.getItem('habits.v1.backup'))!)).toEqual([FIRST_VERSION]);
+});
+
+test('eski "quit" alanı miktar sormamaya dönüşür', async () => {
+  await store([{ ...FIRST_VERSION, quit: true }]);
+  const [habit] = await loadHabits();
+  expect(habit.skipAmount).toBe(true);
+  expect(habit).not.toHaveProperty('quit');
+});
+
+test('tek satırlık eski hareket, setlere ayrılır ve önce yedeklenir', async () => {
+  const exercises = [{ name: 'Squat', sets: 3, reps: 10, weight: 60 }];
+  await store([
+    makeHabit({
+      template: 'strength',
+      done: { '2026-12-19': 1800 },
+      details: { '2026-12-19': { template: 'strength', values: { exercises: exercises as never } } },
+    }),
+  ]);
+  const [habit] = await loadHabits();
+  const set = { reps: 10, weight: 60 };
+  expect(habit.details?.['2026-12-19'].values.exercises).toEqual([
+    { name: 'Squat', sets: [set, set, set] },
+  ]);
+  expect(await AsyncStorage.getItem('habits.v1.backup2')).not.toBeNull();
+});
+
+test('güncel kayıt yazılıp okununca aynı kalır', async () => {
+  const habit = makeHabit({ done: { '2026-12-19': 2.5 }, dailyTarget: 8, details: {} });
+  await saveHabits([habit]);
+  expect(await loadHabits()).toEqual([habit]);
+});
+
+test('bozuk veri boş liste sayılmaz, hata verir', async () => {
+  await AsyncStorage.setItem(KEY, '{bozuk');
+  await expect(loadHabits()).rejects.toThrow();
+});
+
+test('tamamen silinen alışkanlık yedekten de çıkar', async () => {
+  await store([FIRST_VERSION]);
+  await loadHabits();
+  await removeFromBackups(FIRST_VERSION.id);
+  expect(await AsyncStorage.getItem('habits.v1.backup')).toBe('[]');
+});
