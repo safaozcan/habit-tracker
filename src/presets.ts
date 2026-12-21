@@ -23,7 +23,10 @@ export type PresetCategory = (typeof PRESET_CATEGORIES)[number]['id'];
  * https://readmedium.com/top-100-habits-to-track-in-2018-4940bf459d5
  * Aynı anlama gelen ya da yalnızca süre/saat farkı olan maddeler çıkarıldı.
  */
-export type HabitPreset = Omit<HabitDraft, 'weeklyTarget' | 'weekdays' | 'dailyTarget'> & {
+export type HabitPreset = Omit<
+  HabitDraft,
+  'weeklyTarget' | 'weekdays' | 'dailyTarget' | 'reminder'
+> & {
   category: PresetCategory;
   /** Aramada isimle birlikte bakılan eş anlamlılar */
   keywords: string;

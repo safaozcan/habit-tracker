@@ -30,6 +30,13 @@
           "imageWidth": 200,
           "backgroundColor": "#0F3D2E"
         }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "scheme": "aliskanlik-takibi",

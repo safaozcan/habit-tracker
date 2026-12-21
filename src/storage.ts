@@ -34,6 +34,8 @@ export type Habit = Goal & {
   pauses?: { from: string; to?: string }[];
   /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
   dailyTarget?: number;
+  /** Yapılmadıysa bildirim gelecek saat: "20:00". Yoksa hatırlatılmaz. */
+  reminder?: string;
   /** Eklendiği gün */
   createdOn: string;
   /** Silindiği gün. Silinenler Bugün'de görünmez, geçmişleri özetlerde kalır. */
@@ -57,6 +59,7 @@ export type HabitDraft = Pick<
   | 'weeklyTarget'
   | 'weekdays'
   | 'dailyTarget'
+  | 'reminder'
 >;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
