@@ -35,6 +35,7 @@ Wi-Fi ağında olmalı.
 ```bash
 npx tsc --noEmit
 npx expo lint
+npm test
 npx expo-doctor
 ```
 
@@ -63,3 +64,4 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/charts.ts`, `src/HabitCharts.tsx`, `src/BarChart.tsx`: grafik verileri ve çizimi
 - `src/palettes.ts`, `src/habitColors.ts`: renk paletleri ve alışkanlık kartı renkleri
 - `src/presets.ts`: hazır alışkanlıklar
+- `src/__tests__/`: seri, yüzde, özet ve kayıt dönüşümü testleri

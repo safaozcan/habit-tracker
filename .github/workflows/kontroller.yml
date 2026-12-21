@@ -29,6 +29,9 @@ jobs:
       - name: Lint
         if: ${{ !cancelled() }}
         run: npx expo lint
+      - name: Testler
+        if: ${{ !cancelled() }}
+        run: npm test
       - name: Expo Doctor
         if: ${{ !cancelled() }}
         run: npx expo-doctor
