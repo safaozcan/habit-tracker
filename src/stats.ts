@@ -15,6 +15,8 @@ export type HabitStats = {
 // saklanan sonuç eskimez. Yıllık özet aynı alışkanlığı onlarca kez sorar.
 const entriesCache = new WeakMap<Habit['done'], [string, number][]>();
 
+const NONE: Habit['done'] = {};
+
 /** Gün ve miktarlar, eskiden yeniye */
 function getEntries(done: Habit['done']): [string, number][] {
   let entries = entriesCache.get(done);
@@ -27,8 +29,11 @@ function getEntries(done: Habit['done']): [string, number][] {
 
 /** Alışkanlığın takip edildiği ilk gün. */
 export function firstDay(habit: Habit): string {
-  const first = getEntries(habit.done)[0]?.[0];
-  return first && first < habit.createdOn ? first : habit.createdOn;
+  const starts = [habit.done, habit.partial ?? NONE].map((days) => getEntries(days)[0]?.[0]);
+  return starts.reduce<string>(
+    (first, day) => (day && day < first ? day : first),
+    habit.createdOn,
+  );
 }
 
 /** Takibin son günü: bugün ya da alışkanlık silindiyse silinmeden önceki son gün. */
@@ -66,12 +71,16 @@ export function getHabitStats(
   const to = last < end ? last : end;
   if (from > to) return null;
 
-  const amounts = getEntries(habit.done)
-    .filter(([day]) => day >= from && day <= to)
-    .map(([, amount]) => amount);
+  const pick = (days: Habit['done']) =>
+    getEntries(days)
+      .filter(([day]) => day >= from && day <= to)
+      .map(([, amount]) => amount);
+  const amounts = pick(habit.done);
+  // Günlük hedefin altında kalan günler yapılmış sayılmaz ama miktarları toplanır.
+  const partial = pick(habit.partial ?? NONE);
   const planned = getPlannedDays(habit, from, to);
-  if (planned === 0 && amounts.length === 0) return null;
-  const total = amounts.reduce((sum, amount) => sum + amount, 0);
+  if (planned === 0 && amounts.length + partial.length === 0) return null;
+  const total = [...amounts, ...partial].reduce((sum, amount) => sum + amount, 0);
   return {
     count: amounts.length,
     total: Math.round(total * 100) / 100,

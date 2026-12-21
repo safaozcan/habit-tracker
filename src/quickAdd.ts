@@ -1,5 +1,6 @@
+import { getAmount, getTarget, type DayRecord } from './records';
 import type { Habit } from './storage';
-import { getTemplate, type Details, type TemplateId } from './templates';
+import { getTemplate, type TemplateId } from './templates';
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -22,14 +23,23 @@ export function getQuickStep(habit: Habit, day: string): number | null {
 }
 
 /** Günün miktarına ekler; girilmiş diğer detaylar korunur. */
-export function addAmount(
-  habit: Habit,
-  day: string,
-  step: number,
-): { amount: number; details?: Details } {
-  const amount = round((habit.done[day] ?? 0) + step);
+export function addAmount(habit: Habit, day: string, step: number): DayRecord {
+  const amount = round(getAmount(habit, day) + step);
   const details = habit.details?.[day];
   const key = details && getAmountKey(details.template);
   if (!details || !key) return { amount };
   return { amount, details: { ...details, values: { ...details.values, [key]: amount } } };
+}
+
+/** Günü elle tikler: miktarı günlük hedefe tamamlar, hedef yoksa miktarı değiştirmez. */
+export function completeDay(habit: Habit, day: string): DayRecord {
+  if (habit.skipAmount) return { amount: 1 };
+  const amount = getAmount(habit, day);
+  const details = habit.details?.[day];
+  const missing = (getTarget(habit) ?? 0) - amount;
+  // Listeden hesaplanan toplam (örn. setler) tamamlanamaz; girilen kadarıyla yapıldı sayılır.
+  if (missing <= 0 || !getAmountKey(details?.template ?? habit.template)) {
+    return { amount, details, complete: true };
+  }
+  return addAmount(habit, day, missing);
 }

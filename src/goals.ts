@@ -80,7 +80,7 @@ export function changeGoal(habit: Habit, goal: Goal, today: string): Habit {
   const yesterday = addDays(today, -1);
   const { goalHistory = [], ...rest } = habit;
   const last = goalHistory[goalHistory.length - 1];
-  const isNew = habit.createdOn >= today && Object.keys(habit.done).every((day) => day >= today);
+  const isNew = habit.createdOn >= today && Object.keys({ ...habit.done, ...habit.partial }).every((day) => day >= today);
 
   let history = goalHistory;
   if (last?.until === yesterday) {

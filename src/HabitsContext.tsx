@@ -24,7 +24,8 @@ import { resolveHabitColor } from './habitColors';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
-import { addAmount } from './quickAdd';
+import { addAmount, completeDay } from './quickAdd';
+import { getAmount, rejudgeDay, setRecord, type DayRecord } from './records';
 import { hasHistory } from './stats';
 import {
   loadHabits,
@@ -73,17 +74,17 @@ type HabitsValue = {
   setHidden: (id: string, hidden: boolean) => void;
   /** Silinmiş bir alışkanlığı bütün kayıtlarıyla kalıcı olarak siler; geri alınamaz. */
   removeHabit: (id: string) => void;
-  /** Günü detaysız işaretler ya da işaretini detaylarıyla birlikte kaldırır. */
+  /** Günü miktarını günlük hedefe tamamlayarak işaretler ya da işaretini detaylarıyla birlikte kaldırır. */
   markDay: (id: string, day: string, done: boolean) => void;
-  /** Günün miktarına ekler ve günü yapıldı sayar. */
+  /** Günün miktarına ekler; günlük hedefe ulaşınca gün yapıldı sayılır. */
   addToDay: (id: string, day: string, step: number) => void;
-  /** Günün detaylarını kaydeder ve günü yapıldı sayar. */
+  /** Günün detaylarını kaydeder; günlük hedefin altında kalmıyorsa gün yapıldı sayılır. */
   saveDetails: (id: string, day: string, details: Details) => void;
 };
 
 /** Formdaki ayarları uygular; eski günler eski hedefiyle kalır. */
 function applyDraft(habit: Habit, draft: HabitDraft, today: string): Habit {
-  return { ...changeGoal(habit, draft, today), ...draft };
+  return rejudgeDay(habit, { ...changeGoal(habit, draft, today), ...draft }, today);
 }
 
 const HabitsContext = createContext<HabitsValue | null>(null);
@@ -183,22 +184,10 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const changeDay = (
     id: string,
     day: string,
-    change: (habit: Habit) => { amount: number; details?: Details } | null,
+    change: (habit: Habit) => DayRecord | null,
   ) =>
     setHabits((current) =>
-      current.map((habit) => {
-        if (habit.id !== id) return habit;
-        const done = { ...habit.done };
-        const details = { ...habit.details };
-        delete done[day];
-        delete details[day];
-        const record = change(habit);
-        if (record) {
-          done[day] = record.amount;
-          if (record.details) details[day] = record.details;
-        }
-        return { ...habit, done, details };
-      }),
+      current.map((habit) => (habit.id === id ? setRecord(habit, day, change(habit)) : habit)),
     );
 
   const selectThemeMode = (mode: ThemeMode) => {
@@ -293,7 +282,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       removeFromBackups(id).catch(() => {});
     },
     markDay: (id, day, done) =>
-      changeDay(id, day, (habit) => (done ? { amount: habit.skipAmount ? 1 : 0 } : null)),
+      changeDay(id, day, (habit) => (done ? completeDay(habit, day) : null)),
     addToDay: (id, day, step) => changeDay(id, day, (habit) => addAmount(habit, day, step)),
     saveDetails: (id, day, details) =>
       changeDay(id, day, (habit) => {
@@ -302,7 +291,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
         if (Object.keys(details.values).length === 0) {
           // Detaylar gelmeden önce girilmiş bir toplam, boş kaydetmekle kaybolmasın.
           const keepsOld = template.fixedUnit && !habit.details?.[day];
-          return { amount: keepsOld ? (habit.done[day] ?? 0) : 0 };
+          return { amount: keepsOld ? getAmount(habit, day) : 0 };
         }
         return template.id === 'amount' ? { amount } : { amount, details };
       }),

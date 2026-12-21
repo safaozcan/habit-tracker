@@ -42,7 +42,7 @@ function luminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function contrast(a: string, b: string): number {
+export function contrast(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
@@ -81,6 +81,15 @@ export function getHeatColors(theme: Theme): HeatColor[] {
   }));
 }
 
+/** Kartın üstündeki yazıları okunur bırakan en belirgin dolgu */
+function getFill({ card, text, muted }: Theme, mark: string): string {
+  for (let amount = 0.3; amount > 0.1; amount -= 0.02) {
+    const fill = mix(card, mark, amount);
+    if ([text, muted].every((color) => contrast(fill, color) >= 4.5)) return fill;
+  }
+  return mix(card, mark, 0.1);
+}
+
 export type CardColors = {
   /** Kartın içinde kullanılacak tema */
   theme: Theme;
@@ -90,6 +99,8 @@ export type CardColors = {
   /** Kartın içindeki emoji kutusu ve ilerleme çubuğunun boş kısmı */
   tint: string;
   track: string;
+  /** Kartın günlük hedefe göre dolan kısmı */
+  fill: string;
   /** Alışkanlık rengindeki kutunun, renkli olmayan bir zemindeki hâli */
   badge: string;
 };
@@ -106,23 +117,26 @@ export function getCardColors(color: string, palette: Palette, theme: Theme): Ca
       onMark: readableOn(color, theme),
       tint: color + '26',
       track: color + '33',
+      fill: getFill(theme, color),
       badge: color + '26',
     };
   }
   const ink = palette.light.text;
+  const cardTheme = {
+    ...palette.light,
+    card: color,
+    muted: ink,
+    subtle: ink + '1F',
+    accent: ink,
+    onAccent: color,
+  };
   return {
-    theme: {
-      ...palette.light,
-      card: color,
-      muted: ink,
-      subtle: ink + '1F',
-      accent: ink,
-      onAccent: color,
-    },
+    theme: cardTheme,
     mark: ink,
     onMark: color,
     tint: palette.light.card + '99',
     track: ink + '26',
+    fill: getFill(cardTheme, ink),
     badge: color,
   };
 }

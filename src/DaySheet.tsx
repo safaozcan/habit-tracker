@@ -44,7 +44,7 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
           {title} ({items.length})
         </Text>
         {items.map((habit) => {
-          const summary = isDone ? getDaySummary(habit, day) : null;
+          const summary = getDaySummary(habit, day);
           return (
             <View
               key={habit.id}

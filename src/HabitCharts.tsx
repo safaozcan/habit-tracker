@@ -49,7 +49,9 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const done = getDoneSeries(habit, start, end);
   const count = Object.keys(done).length;
 
-  if (count === 0) {
+  const amounts = getAmountSeries(habit, start, end);
+
+  if (count === 0 && Object.keys(amounts).length === 0) {
     return (
       <Text style={[styles.empty, { color: appTheme.muted }]}>
         Bu dönemde kayıt yok. Kayıt ekledikçe grafikler burada görünür.
@@ -60,7 +62,6 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const { fields, ratio } = getTemplate(habit.template);
   const { unit } = habit;
   const { theme, mark: color } = getCardColors(habit.color, palette, appTheme);
-  const amounts = getAmountSeries(habit, start, end);
   const amountDays = Object.keys(amounts);
   const total = sum(amounts);
   const planned = getHabitStats(habit, start, end, today)?.planned;

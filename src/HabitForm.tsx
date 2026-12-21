@@ -137,7 +137,7 @@ export function HabitForm({
     habit !== null &&
     !skipAmount &&
     trimmedUnit !== habit.unit &&
-    Object.keys(habit.done).length > 0;
+    Object.keys({ ...habit.done, ...habit.partial }).length > 0;
 
   const toggleReminder = async (on: boolean) => {
     if (!on) {
