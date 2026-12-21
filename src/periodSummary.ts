@@ -1,5 +1,6 @@
-import { getDoneSeries, getLongestStreak, round } from './charts';
+import { getLongestStreak, round } from './charts';
 import { addDays, dayNumber, DAYS, formatShort, isDone, MONTHS, weekdayIndex } from './dates';
+import { isExpected } from './goals';
 import {
   daysBetween,
   firstDay,
@@ -19,7 +20,7 @@ export type DayRate = {
   day: string;
   /** O gün yapılan alışkanlık sayısı */
   done: number;
-  /** O gün takipte olan alışkanlık sayısı; gelecekte 0'dır. */
+  /** O gün takipte ve planda olan (ya da yapılan) alışkanlık sayısı; gelecekte 0'dır. */
   tracked: number;
 };
 
@@ -92,6 +93,9 @@ function withYear(year: number): string {
 
 // --- Günler ---
 
+/** Planda olmayan gün, yalnızca yapıldıysa hesaba katılır. */
+const counts = (habit: Habit, day: string) => isDone(habit.done, day) || isExpected(habit, day);
+
 /** Dönemin her günü için yapılan ve takipteki alışkanlık sayıları */
 export function getDayRates(
   habits: Habit[],
@@ -100,29 +104,33 @@ export function getDayRates(
   today: string,
 ): DayRate[] {
   const spans = habits.map((habit) => ({
-    done: habit.done,
+    habit,
     first: firstDay(habit),
     last: lastDay(habit, today),
   }));
   const rates: DayRate[] = [];
   for (let day = start; day <= end; day = addDays(day, 1)) {
-    const active = spans.filter(({ first, last }) => first <= day && day <= last);
+    const active = spans.filter(
+      ({ habit, first, last }) => first <= day && day <= last && counts(habit, day),
+    );
     rates.push({
       day,
-      done: active.filter(({ done }) => isDone(done, day)).length,
+      done: active.filter(({ habit }) => isDone(habit.done, day)).length,
       tracked: active.length,
     });
   }
   return rates;
 }
 
-/** O gün takipte olan alışkanlıklar, yapılanlar ve yapılmayanlar olarak */
+/** O gün takipte ve planda olan alışkanlıklar, yapılanlar ve yapılmayanlar olarak */
 export function getDayHabits(
   habits: Habit[],
   day: string,
   today: string,
 ): { done: Habit[]; missed: Habit[] } {
-  const active = habits.filter((habit) => firstDay(habit) <= day && day <= lastDay(habit, today));
+  const active = habits.filter(
+    (habit) => firstDay(habit) <= day && day <= lastDay(habit, today) && counts(habit, day),
+  );
   return {
     done: active.filter((habit) => isDone(habit.done, day)),
     missed: active.filter((habit) => !isDone(habit.done, day)),
@@ -347,7 +355,7 @@ export function getInsights(
   const streak = items
     .map(({ habit }) => ({
       name: habit.name,
-      days: getLongestStreak(getDoneSeries(habit, start, end)),
+      days: getLongestStreak(habit, start, end, today),
     }))
     .reduce<{ name: string; days: number } | null>(
       (longest, item) => (item.days > (longest?.days ?? 1) ? item : longest),

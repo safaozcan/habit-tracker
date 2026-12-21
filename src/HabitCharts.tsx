@@ -72,7 +72,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
 
   const tiles: { label: string; value: string; note?: string }[] = [
     { label: 'Yapılan gün', value: String(count), note: planned ? `hedef ${planned}` : undefined },
-    { label: 'En uzun seri', value: `${getLongestStreak(done)} gün` },
+    { label: 'En uzun seri', value: `${getLongestStreak(habit, start, end, today)} gün` },
   ];
   if (amountDays.length > 0) {
     const best = amountDays.reduce((a, b) => (amounts[b] > amounts[a] ? b : a));

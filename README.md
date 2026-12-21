@@ -8,7 +8,8 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Kategorilere ayrılmış hazır listeden arayarak ya da kendin oluşturarak alışkanlık ekleme
 - Aynı alışkanlık iki kez eklenemez; silinmiş olan eski kayıtlarıyla geri getirilebilir
 - Tek dokunuşla işaretleme; isteğe bağlı miktar ve detay (antrenman, koşu, kitap, su)
-- Ölçü birimi, haftalık gün hedefi ve isteğe bağlı günlük hedef
+- Haftalık hedef: haftada kaç gün ya da belirli günler (Pzt, Çar, Cum); değişince eski dönemler korunur
+- Ölçü birimi ve isteğe bağlı günlük hedef
 - Geçmiş: aylık takvim, detayları düzenleme, unutulan günü ekleme
 - Kartları basılı tutup sürükleyerek sıralama
 - Ana ekranda son 7 gün; geriye kaydırıp eski bir günü seçerek işaretleme
@@ -57,6 +58,7 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/DetailSheet.tsx`: detay girişi (alanları şablondan çizer)
 - `src/HabitsContext.tsx`: ortak veri ve kaydetme
 - `src/storage.ts`: veri biçimi ve eski kayıtların dönüştürülmesi
+- `src/goals.ts`: haftalık hedef, belirli günler ve hedef geçmişi
 - `src/stats.ts`, `src/dates.ts`: özet ve seri hesapları
 - `src/periodSummary.ts`: aylık ve yıllık özetin hesapları; `src/InsightCards.tsx`,
   `src/HabitStripRow.tsx`: ikisinin ortak bölümleri

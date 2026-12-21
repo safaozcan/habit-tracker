@@ -2,7 +2,8 @@
 // (toISOString UTC kullandığı için gece yarısı civarında yanlış güne kayardı.)
 
 export const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+/** Haftanın gösterim sırasıyla: Pazartesi 0, Pazar 6 */
+export const DAYS_FROM_MONDAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export const MONTHS = [
   'Ocak',
   'Şubat',
@@ -70,7 +71,7 @@ export function dayLong(key: string): string {
 }
 
 export function dayShort(key: string): string {
-  return DAYS_SHORT[fromKey(key).getDay()];
+  return DAYS_FROM_MONDAY[weekdayIndex(key)];
 }
 
 export function dayNumber(key: string): number {
@@ -80,20 +81,6 @@ export function dayNumber(key: string): number {
 /** Gün işaretli mi? Miktar girilmeden işaretlenen günün değeri 0'dır. */
 export function isDone(done: Record<string, number>, day: string): boolean {
   return day in done;
-}
-
-/**
- * Kesintisiz yapılan gün sayısı. Bugün henüz işaretlenmediyse seri bozulmuş
- * sayılmaz; dünden geriye doğru sayılır.
- */
-export function getStreak(done: Record<string, number>, today: string): number {
-  let day = isDone(done, today) ? today : addDays(today, -1);
-  let streak = 0;
-  while (isDone(done, day)) {
-    streak += 1;
-    day = addDays(day, -1);
-  }
-  return streak;
 }
 
 /** Haftanın kaçıncı günü: Pazartesi 0, Pazar 6 */

@@ -1,5 +1,5 @@
-import { addDays, countWeek, isDone, toKey, weekStart } from './dates';
-import { goalOn } from './goals';
+import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './dates';
+import { goalOn, isExpected } from './goals';
 import type { Habit } from './storage';
 
 export type HabitStats = {
@@ -49,7 +49,8 @@ export function daysBetween(from: string, to: string): number {
 }
 
 /**
- * Dönemin özeti; alışkanlık o dönemde takip edilmiyorsa null.
+ * Dönemin özeti; alışkanlık o dönemde takip edilmiyorsa ya da dönemde ne planlı günü ne de
+ * kaydı varsa null.
  * Hedef yalnızca alışkanlığın eklendiği günden bugüne (ya da silinene) kadar olan günlere göre
  * hesaplanır; böylece ay ya da yıl ortasında hedef olduğundan düşük görünmez.
  */
@@ -68,20 +69,42 @@ export function getHabitStats(
   const amounts = getEntries(habit.done)
     .filter(([day]) => day >= from && day <= to)
     .map(([, amount]) => amount);
+  const planned = getPlannedDays(habit, from, to);
+  if (planned === 0 && amounts.length === 0) return null;
   const total = amounts.reduce((sum, amount) => sum + amount, 0);
   return {
     count: amounts.length,
     total: Math.round(total * 100) / 100,
-    planned: Math.max(1, Math.round(getPlannedDays(habit, from, to))),
+    planned: Math.max(1, Math.round(planned)),
   };
 }
 
 /** İki gün arasında hedeflenen gün sayısı; hedef arada değiştiyse her gün kendi hedefiyle sayılır. */
 function getPlannedDays(habit: Habit, from: string, to: string): number {
-  if (!habit.goalHistory) return (habit.weeklyTarget * daysBetween(from, to)) / 7;
-  let targets = 0;
-  for (let day = from; day <= to; day = addDays(day, 1)) targets += goalOn(habit, day).weeklyTarget;
-  return targets / 7;
+  if (!habit.goalHistory && !habit.weekdays) return (habit.weeklyTarget * daysBetween(from, to)) / 7;
+  // Yuvarlama hatası birikmesin diye günlerin payı yedide bir cinsinden toplanır.
+  let sevenths = 0;
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const { weeklyTarget, weekdays } = goalOn(habit, day);
+    if (!weekdays) sevenths += weeklyTarget;
+    else if (weekdays.includes(weekdayIndex(day))) sevenths += 7;
+  }
+  return sevenths / 7;
+}
+
+/**
+ * Kesintisiz yapılan gün sayısı. Bugün henüz işaretlenmediyse seri bozulmuş
+ * sayılmaz; dünden geriye doğru sayılır. Planda olmayan günler seriyi bozmaz.
+ */
+export function getStreak(habit: Habit, today: string): number {
+  const first = firstDay(habit);
+  let day = isDone(habit.done, today) ? today : addDays(today, -1);
+  let streak = 0;
+  for (; day >= first; day = addDays(day, -1)) {
+    if (isDone(habit.done, day)) streak += 1;
+    else if (isExpected(habit, day)) break;
+  }
+  return streak;
 }
 
 /**

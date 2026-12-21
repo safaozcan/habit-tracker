@@ -11,9 +11,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatAmount, parseAmount } from './amount';
+import { DAYS, DAYS_FROM_MONDAY } from './dates';
+import { isSameGoal, toGoal } from './goals';
 import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import type { Palette } from './palettes';
 import { isSameName } from './presets';
+import { Segments } from './Segments';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
@@ -64,6 +67,10 @@ export function HabitForm({
   const { fixedUnit } = getTemplate(template);
   const templates = getRelevantTemplates(name, template);
   const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
+  // İki seçim de saklanır; türler arasında gidip gelince girilen kaybolmaz.
+  const [goalMode, setGoalMode] = useState<'count' | 'days'>(initial.weekdays ? 'days' : 'count');
+  const [weekdays, setWeekdays] = useState<number[]>(initial.weekdays ?? []);
+  const goal = toGoal(goalMode === 'days' ? weekdays : null, weeklyTarget);
   const [dailyTarget, setDailyTarget] = useState(
     initial.dailyTarget ? formatAmount(initial.dailyTarget) : '',
   );
@@ -81,11 +88,17 @@ export function HabitForm({
   const missing = [
     !trimmedName && 'isim',
     !skipAmount && !trimmedUnit && 'ölçü birimi',
-    weeklyTarget === null && 'haftalık hedef',
+    !goal && (goalMode === 'days' ? 'en az bir gün' : 'haftalık hedef'),
   ].filter(Boolean);
   const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid;
+  const toggleWeekday = (index: number) =>
+    setWeekdays((current) =>
+      current.includes(index)
+        ? current.filter((item) => item !== index)
+        : [...current, index].sort((a, b) => a - b),
+    );
   const save = () => {
-    if (!canSave || weeklyTarget === null) return;
+    if (!canSave || !goal) return;
     onSave({
       name: trimmedName,
       emoji,
@@ -93,14 +106,15 @@ export function HabitForm({
       unit: trimmedUnit || 'kez',
       skipAmount,
       template,
-      weeklyTarget,
+      weekdays: undefined,
+      ...goal,
       dailyTarget: parsedDailyTarget ?? undefined,
     });
   };
   const goalChanges =
     habit !== null &&
-    weeklyTarget !== null &&
-    weeklyTarget !== habit.weeklyTarget &&
+    goal !== null &&
+    !isSameGoal(goal, habit) &&
     hasPastDays;
   const unitChangesHistory =
     habit !== null &&
@@ -272,23 +286,36 @@ export function HabitForm({
           </>
         )}
 
+        <Text style={labelStyle}>Hedef</Text>
+        <Segments
+          options={[
+            { id: 'count', label: 'Haftada kaç gün' },
+            { id: 'days', label: 'Belirli günler' },
+          ]}
+          selected={goalMode}
+          theme={theme}
+          onSelect={setGoalMode}
+        />
         <Text style={labelStyle}>
-          {weeklyTarget === null
-            ? 'Haftada kaç gün?'
-            : weeklyTarget === 7
-              ? 'Haftada kaç gün? Her gün'
-              : `Haftada kaç gün? ${weeklyTarget} gün`}
+          {goalMode === 'days'
+            ? 'Hangi günler?'
+            : weeklyTarget === null
+              ? 'Haftada kaç gün?'
+              : weeklyTarget === 7
+                ? 'Haftada kaç gün? Her gün'
+                : `Haftada kaç gün? ${weeklyTarget} gün`}
         </Text>
         <View style={[styles.panel, styles.days, { backgroundColor: theme.card }]}>
           {[1, 2, 3, 4, 5, 6, 7].map((count) => {
-            const selected = count === weeklyTarget;
+            const byDay = goalMode === 'days';
+            const selected = byDay ? weekdays.includes(count - 1) : count === weeklyTarget;
             return (
               <Pressable
                 key={count}
-                onPress={() => setWeeklyTarget(count)}
-                accessibilityRole="radio"
+                onPress={() => (byDay ? toggleWeekday(count - 1) : setWeeklyTarget(count))}
+                accessibilityRole={byDay ? 'checkbox' : 'radio'}
                 accessibilityState={{ checked: selected }}
-                accessibilityLabel={`Haftada ${count} gün`}
+                accessibilityLabel={byDay ? DAYS[count % 7] : `Haftada ${count} gün`}
                 style={[
                   styles.dayButton,
                   { backgroundColor: selected ? theme.accent : theme.subtle },
@@ -297,9 +324,13 @@ export function HabitForm({
               >
                 <Text
                   maxFontSizeMultiplier={1.3}
-                  style={[styles.dayText, { color: selected ? theme.onAccent : theme.text }]}
+                  style={[
+                    styles.dayText,
+                    byDay && styles.dayName,
+                    { color: selected ? theme.onAccent : theme.text },
+                  ]}
                 >
-                  {count}
+                  {byDay ? DAYS_FROM_MONDAY[count - 1] : count}
                 </Text>
               </Pressable>
             );
@@ -484,6 +515,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayText: { fontSize: 16, fontWeight: '700' },
+  dayName: { fontSize: 13 },
   colorCell: { width: '25%', alignItems: 'center', paddingVertical: 8 },
   swatch: {
     width: 40,
