@@ -7,6 +7,7 @@ import Sortable from 'react-native-sortables';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
 import { DayStrip } from '../../DayStrip';
+import { isExpected } from '../../goals';
 import { HabitCard } from '../../HabitCard';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
@@ -35,6 +36,8 @@ export default function TodayScreen() {
   const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
   // Seçili günde henüz başlamamış alışkanlıklar gösterilmez.
   const dayHabits = habits.filter((habit) => firstDay(habit) <= day);
+  const planned = dayHabits.filter((habit) => isDone(habit.done, day) || isExpected(habit, day));
+  const unplanned = dayHabits.filter((habit) => !planned.includes(habit));
   const [adding, setAdding] = useState(false);
   // Bugün zaten açıkken alttaki "+" düğmesine dokunmak yeni alışkanlık ekler.
   const navigation = useNavigation();
@@ -95,7 +98,7 @@ export default function TodayScreen() {
   };
 
   const moveHabit = (id: string, direction: -1 | 1) => {
-    const ids = dayHabits.map((habit) => habit.id);
+    const ids = planned.map((habit) => habit.id);
     const from = ids.indexOf(id);
     const to = from + direction;
     if (to < 0 || to >= ids.length) return;
@@ -123,6 +126,22 @@ export default function TodayScreen() {
     </View>
   );
 
+  const renderCard = (habit: Habit, onMove?: (direction: -1 | 1) => void) => (
+    <HabitCard
+      habit={habit}
+      today={today}
+      day={day}
+      theme={theme}
+      palette={palette}
+      hiddenParts={hiddenParts}
+      onMark={unlessDragging(() => toggleDay(habit))}
+      onHistory={unlessDragging(() =>
+        router.push({ pathname: '/gecmis/[id]', params: { id: habit.id, gun: day } }),
+      )}
+      onMove={onMove}
+    />
+  );
+
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Animated.ScrollView
@@ -144,7 +163,7 @@ export default function TodayScreen() {
           </View>
         ) : (
           <Sortable.Grid
-            data={dayHabits}
+            data={planned}
             keyExtractor={(habit) => habit.id}
             columns={1}
             rowGap={12}
@@ -163,22 +182,18 @@ export default function TodayScreen() {
                 dragging.current = false;
               }, 100);
             }}
-            renderItem={({ item }) => (
-              <HabitCard
-                habit={item}
-                today={today}
-                day={day}
-                theme={theme}
-                palette={palette}
-                hiddenParts={hiddenParts}
-                onMark={unlessDragging(() => toggleDay(item))}
-                onHistory={unlessDragging(() =>
-                  router.push({ pathname: '/gecmis/[id]', params: { id: item.id, gun: day } }),
-                )}
-                onMove={(direction) => moveHabit(item.id, direction)}
-              />
-            )}
+            renderItem={({ item }) => renderCard(item, (direction) => moveHabit(item.id, direction))}
           />
+        )}
+        {unplanned.length > 0 && (
+          <View style={styles.unplanned}>
+            <Text style={[styles.section, { color: theme.muted }]} accessibilityRole="header">
+              {dayName ?? 'O gün'} planda yok
+            </Text>
+            {unplanned.map((habit) => (
+              <View key={habit.id}>{renderCard(habit)}</View>
+            ))}
+          </View>
         )}
       </Animated.ScrollView>
 
@@ -208,6 +223,8 @@ const styles = StyleSheet.create({
   header: { gap: 16, marginBottom: 4 },
   title: { fontSize: 34, fontWeight: '800' },
   date: { fontSize: 16, marginTop: 2 },
+  unplanned: { gap: 12, marginTop: 12 },
+  section: { fontSize: 14, fontWeight: '600', marginLeft: 4 },
   empty: { alignItems: 'center', paddingTop: 64, gap: 8 },
   emptyEmoji: { fontSize: 56 },
   emptyTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center' },

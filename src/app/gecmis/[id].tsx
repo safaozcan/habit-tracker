@@ -4,8 +4,17 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { addDays, dayNumber, formatLong, isDone, MONTHS, weekStart } from '../../dates';
+import {
+  addDays,
+  dayNumber,
+  DAYS_FROM_MONDAY,
+  formatLong,
+  isDone,
+  MONTHS,
+  weekStart,
+} from '../../dates';
 import { DetailSheet } from '../../DetailSheet';
+import { isExpected } from '../../goals';
 import { HabitCharts } from '../../HabitCharts';
 import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
@@ -14,8 +23,6 @@ import { confirmUnmark, getDailyGoal, getDaySummary } from '../../records';
 import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
 import { describeItems, getTemplate } from '../../templates';
-
-const WEEK = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
 const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
 
@@ -99,6 +106,9 @@ export default function HistoryScreen() {
     </Pressable>
   );
 
+  /** Yapılmamış günün durumu */
+  const missedText = (day: string) => (isExpected(habit, day) ? 'Yapılmadı' : 'Planda yok');
+
   const renderRecord = (day: string) => {
     const details = habit.details?.[day];
     const done = isDone(habit.done, day);
@@ -107,7 +117,7 @@ export default function HistoryScreen() {
       <>
         <Text style={[styles.recordDate, { color: theme.text }]}>{formatLong(day)}</Text>
         <Text style={[styles.text, { color: theme.muted }]}>
-          {done ? (getDaySummary(habit, day) ?? 'Yapıldı') : 'Yapılmadı'}
+          {done ? (getDaySummary(habit, day) ?? 'Yapıldı') : missedText(day)}
         </Text>
         {goal && (
           <Text style={[styles.text, { color: theme.muted }]}>Günlük hedef: {goal}</Text>
@@ -239,7 +249,7 @@ export default function HistoryScreen() {
         ) : (
           <>
             <View style={[styles.card, styles.grid, { backgroundColor: card.theme.card }]}>
-              {WEEK.map((name) => (
+              {DAYS_FROM_MONDAY.map((name) => (
                 <Text
                   key={name}
                   maxFontSizeMultiplier={1.2}
@@ -259,7 +269,7 @@ export default function HistoryScreen() {
                     disabled={!enabled}
                     accessibilityRole="button"
                     accessibilityState={{ selected: day === selected, disabled: !enabled }}
-                    accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : 'yapılmadı'}`}
+                    accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : missedText(day).toLocaleLowerCase('tr')}`}
                     style={styles.cell}
                   >
                     <View
@@ -272,7 +282,10 @@ export default function HistoryScreen() {
                       <View
                         style={[
                           styles.day,
-                          enabled && { backgroundColor: done ? card.mark : card.theme.subtle },
+                          enabled &&
+                            (done || isExpected(habit, day)
+                              ? { backgroundColor: done ? card.mark : card.theme.subtle }
+                              : { borderWidth: 1, borderColor: card.theme.subtle }),
                         ]}
                       >
                         <Text

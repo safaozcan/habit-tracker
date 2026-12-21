@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { isDone, MONTHS } from './dates';
+import { isExpected } from './goals';
 import { getCardColors } from './habitColors';
 import type { Palette } from './palettes';
 import { firstDay, getHabitStats, lastDay, monthRange } from './stats';
@@ -19,14 +20,15 @@ export function DaySquares({ habit, days, today, theme, palette }: Props & { day
   return (
     <View style={styles.days}>
       {days.map((day) => {
-        const tracked = first <= day && day <= last;
-        const color = isDone(habit.done, day) ? mark : track;
+        const done = isDone(habit.done, day);
+        const tracked = first <= day && day <= last && (done || isExpected(habit, day));
+        const color = done ? mark : track;
         return (
           <View
             key={day}
             style={[
               styles.square,
-              // Gelecek ve takip dışı günler yalnızca çerçevedir.
+              // Gelecek, takip dışı ve plansız günler yalnızca çerçevedir.
               tracked ? { backgroundColor: color } : { borderWidth: 1, borderColor: track },
             ]}
           />

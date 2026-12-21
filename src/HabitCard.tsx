@@ -8,15 +8,15 @@ import {
   dayShort,
   formatLong,
   formatShort,
-  getStreak,
   getWeekCount,
   isDone,
   lastSevenDays,
 } from './dates';
+import { formatWeekdays, isExpected } from './goals';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
 import { getDailyGoal, getDaySummary } from './records';
-import { getWeeklyStreak } from './stats';
+import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
 
@@ -31,8 +31,8 @@ type Props = {
   /** Seçili günü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
   onHistory: () => void;
-  /** Sürükleyemeyen ekran okuyucu kullanıcıları için: kartı bir sıra taşır. */
-  onMove: (direction: -1 | 1) => void;
+  /** Sürükleyemeyen ekran okuyucu kullanıcıları için: kartı bir sıra taşır. Yoksa kart taşınamaz. */
+  onMove?: (direction: -1 | 1) => void;
 };
 
 export function HabitCard({
@@ -55,7 +55,7 @@ export function HabitCard({
   // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
   const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
   const isPast = selectedDay !== today;
-  const streak = getStreak(habit.done, today);
+  const streak = getStreak(habit, today);
   const weekCount = getWeekCount(habit.done, today);
   const weeklyStreak = getWeeklyStreak(habit, today);
   const streakText = [
@@ -81,12 +81,14 @@ export function HabitCard({
           onPress={onHistory}
           accessibilityRole="button"
           accessibilityHint="Kayıtları açar"
-          accessibilityActions={[
-            { name: 'up', label: 'Yukarı taşı' },
-            { name: 'down', label: 'Aşağı taşı' },
-          ]}
+          accessibilityActions={
+            onMove && [
+              { name: 'up', label: 'Yukarı taşı' },
+              { name: 'down', label: 'Aşağı taşı' },
+            ]
+          }
           onAccessibilityAction={({ nativeEvent }) =>
-            onMove(nativeEvent.actionName === 'up' ? -1 : 1)
+            onMove?.(nativeEvent.actionName === 'up' ? -1 : 1)
           }
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}
         >
@@ -101,6 +103,7 @@ export function HabitCard({
               <Text style={[styles.detail, { color: theme.muted }]}>
                 Bu hafta {weekCount}/{habit.weeklyTarget} gün
                 {weekCount >= habit.weeklyTarget ? ' ✓' : ''}
+                {habit.weekdays ? ` · ${formatWeekdays(habit.weekdays)}` : ''}
               </Text>
             )}
             {shows('streak') && streakText !== '' && (
@@ -138,6 +141,7 @@ export function HabitCard({
           {lastSevenDays(today).map((day) => {
             const done = isDone(habit.done, day);
             const isToday = day === today;
+            const filled = done || isExpected(habit, day);
             return (
               <View key={day} style={styles.day}>
                 <Text
@@ -153,7 +157,9 @@ export function HabitCard({
                 <View
                   style={[
                     styles.dayCircle,
-                    { backgroundColor: done ? mark : theme.subtle },
+                    filled
+                      ? { backgroundColor: done ? mark : theme.subtle }
+                      : { borderWidth: 1, borderColor: theme.subtle },
                     isToday && { borderWidth: 2, borderColor: mark },
                   ]}
                 >

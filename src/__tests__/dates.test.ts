@@ -1,5 +1,5 @@
-import { addDays, getStreak, getWeekCount, weekStart } from '../dates';
-import { getWeeklyStreak } from '../stats';
+import { addDays, getWeekCount, weekStart } from '../dates';
+import { getStreak, getWeeklyStreak } from '../stats';
 import { doneOn, makeHabit } from '../testHabit';
 
 // 21 Aralık 2026 Pazartesi'dir.
@@ -20,21 +20,24 @@ test('hafta Pazartesi başlar', () => {
 });
 
 describe('günlük seri', () => {
+  const streak = (done: Record<string, number>, today: string) =>
+    getStreak(makeHabit({ done }), today);
+
   test('bugün işaretlenmediyse dünden sayılır', () => {
-    expect(getStreak(doneOn('2026-12-19', '2026-12-20'), TODAY)).toBe(2);
-    expect(getStreak(doneOn('2026-12-19', '2026-12-20', TODAY), TODAY)).toBe(3);
+    expect(streak(doneOn('2026-12-19', '2026-12-20'), TODAY)).toBe(2);
+    expect(streak(doneOn('2026-12-19', '2026-12-20', TODAY), TODAY)).toBe(3);
   });
 
   test('dün yapılmadıysa seri biter', () => {
-    expect(getStreak(doneOn('2026-12-18', '2026-12-19'), TODAY)).toBe(0);
+    expect(streak(doneOn('2026-12-18', '2026-12-19'), TODAY)).toBe(0);
   });
 
   test('yıl geçişinde sürer', () => {
-    expect(getStreak(doneOn('2026-12-30', '2026-12-31', '2027-01-01'), '2027-01-01')).toBe(3);
+    expect(streak(doneOn('2026-12-30', '2026-12-31', '2027-01-01'), '2027-01-01')).toBe(3);
   });
 
   test('miktarı 0 olan gün yapılmış sayılır', () => {
-    expect(getStreak({ [TODAY]: 0 }, TODAY)).toBe(1);
+    expect(streak({ [TODAY]: 0 }, TODAY)).toBe(1);
   });
 });
 

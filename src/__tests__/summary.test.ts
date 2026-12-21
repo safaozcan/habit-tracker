@@ -1,5 +1,5 @@
 import { formatAmount, parseAmount } from '../amount';
-import { getDoneSeries, getLongestStreak } from '../charts';
+import { getLongestStreak } from '../charts';
 import { getDayRates, getMonthComparison, getYearComparison, withAccusative } from '../periodSummary';
 import { doneOn, makeHabit } from '../testHabit';
 
@@ -28,7 +28,7 @@ test('en uzun seri dönemin içinde aranır', () => {
   const habit = makeHabit({
     done: doneOn('2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-05'),
   });
-  expect(getLongestStreak(getDoneSeries(habit, '2026-12-01', '2026-12-31'))).toBe(2);
+  expect(getLongestStreak(habit, '2026-12-01', '2026-12-31', TODAY)).toBe(2);
 });
 
 test('gün oranları gelecek ve takip öncesi günleri saymaz', () => {

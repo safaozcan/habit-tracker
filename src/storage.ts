@@ -10,6 +10,11 @@ import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from '
 export type Goal = {
   /** Haftada hedeflenen gün sayısı (1-7) */
   weeklyTarget: number;
+  /**
+   * Yapılacağı belirli günler, sıralı: Pazartesi 0, Pazar 6. Yoksa haftanın herhangi günleridir.
+   * Varsa `weeklyTarget` bu günlerin sayısıdır.
+   */
+  weekdays?: number[];
 };
 
 export type Habit = Goal & {
@@ -48,6 +53,7 @@ export type HabitDraft = Pick<
   | 'skipAmount'
   | 'template'
   | 'weeklyTarget'
+  | 'weekdays'
   | 'dailyTarget'
 >;
 

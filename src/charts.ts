@@ -1,6 +1,17 @@
 import { formatAmount } from './amount';
-import { addDays, DAYS, dayNumber, formatLong, formatShort, MONTHS, weekStart } from './dates';
-import { lastDay, monthRange } from './stats';
+import {
+  addDays,
+  DAYS,
+  DAYS_FROM_MONDAY,
+  dayNumber,
+  formatLong,
+  formatShort,
+  isDone,
+  MONTHS,
+  weekStart,
+} from './dates';
+import { isExpected } from './goals';
+import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
 import { getTemplate, type Item, type ListField, type Row } from './templates';
 
@@ -176,18 +187,25 @@ export function getWeekdayBars(done: Series): Bar[] {
   return Array.from({ length: 7 }, (_, i) => {
     const name = DAYS[(i + 1) % 7];
     const value = days.filter((day) => addDays(weekStart(day), i) === day).length;
-    return { axis: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][i], name, value };
+    return { axis: DAYS_FROM_MONDAY[i], name, value };
   });
 }
 
-/** Dönemde üst üste yapılan en fazla gün */
-export function getLongestStreak(done: Series): number {
+/** Dönemde üst üste yapılan en fazla gün. Planda olmayan günler seriyi bozmaz. */
+export function getLongestStreak(
+  habit: Habit,
+  start: string,
+  end: string,
+  today: string,
+): number {
+  const first = firstDay(habit);
+  const last = lastDay(habit, today);
   let longest = 0;
-  for (const day of Object.keys(done)) {
-    if (done[addDays(day, -1)]) continue;
-    let length = 1;
-    while (done[addDays(day, length)]) length += 1;
-    longest = Math.max(longest, length);
+  let streak = 0;
+  for (let day = first > start ? first : start; day <= end && day <= last; day = addDays(day, 1)) {
+    if (isDone(habit.done, day)) streak += 1;
+    else if (isExpected(habit, day)) streak = 0;
+    longest = Math.max(longest, streak);
   }
   return longest;
 }
