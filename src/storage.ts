@@ -40,6 +40,8 @@ export type Habit = Goal & {
   pauses?: { from: string; to?: string }[];
   /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
   dailyTarget?: number;
+  /** Karttaki "+" düğmesinin eklediği miktar. 0: düğme yok; seçilmediyse birime göre belirlenir. */
+  quickAdd?: number;
   /** Yapılmadıysa bildirim gelecek saat. Yoksa hatırlatılmaz. */
   reminder?: ReminderTimes;
   /** Eklendiği gün */
@@ -65,6 +67,7 @@ export type HabitDraft = Pick<
   | 'weeklyTarget'
   | 'weekdays'
   | 'dailyTarget'
+  | 'quickAdd'
   | 'reminder'
 >;
 

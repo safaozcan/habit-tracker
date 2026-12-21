@@ -29,6 +29,7 @@ export default function TodayScreen() {
     restoreHabit,
     reorderHabits,
     markDay,
+    addToDay,
   } = useHabits();
   // null: bugün. Böylece gece yarısı geçince sayfa kendiliğinden yeni güne geçer.
   const [pastDay, setPastDay] = useState<string | null>(null);
@@ -93,9 +94,11 @@ export default function TodayScreen() {
   // Kart bırakılırken parmağın kalkması, kartın düğmelerine dokunma sayılmasın.
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const dragging = useRef(false);
-  const unlessDragging = (action: () => void) => () => {
-    if (!dragging.current) action();
-  };
+  const unlessDragging =
+    <T extends unknown[]>(action: (...args: T) => void) =>
+    (...args: T) => {
+      if (!dragging.current) action(...args);
+    };
 
   const moveHabit = (id: string, direction: -1 | 1) => {
     const ids = planned.map((habit) => habit.id);
@@ -135,6 +138,7 @@ export default function TodayScreen() {
       palette={palette}
       hiddenParts={hiddenParts}
       onMark={unlessDragging(() => toggleDay(habit))}
+      onAdd={unlessDragging((step: number) => addToDay(habit.id, day, step))}
       onHistory={unlessDragging(() =>
         router.push({ pathname: '/gecmis/[id]', params: { id: habit.id, gun: day } }),
       )}

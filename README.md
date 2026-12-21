@@ -9,6 +9,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Aynı alışkanlık iki kez eklenemez; silinmiş olan eski kayıtlarıyla geri getirilebilir
 - Tek dokunuşla işaretleme; isteğe bağlı miktar ve detay (antrenman, koşu, kitap, su)
 - Haftalık hedef: haftada kaç gün ya da belirli günler (Pzt, Çar, Cum); değişince eski dönemler korunur
+- Karttaki + düğmesiyle miktarı tek dokunuşla artırma (örn. her dokunuşta 1 bardak)
 - Ölçü birimi ve isteğe bağlı günlük hedef
 - Geçmiş: aylık takvim, detayları düzenleme, unutulan günü ekleme
 - Her alışkanlığa isteğe bağlı hatırlatıcı, her gün aynı ya da güne göre ayrı saatte; o gün işaretlendiyse bildirim gelmez

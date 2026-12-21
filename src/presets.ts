@@ -25,7 +25,7 @@ export type PresetCategory = (typeof PRESET_CATEGORIES)[number]['id'];
  */
 export type HabitPreset = Omit<
   HabitDraft,
-  'weeklyTarget' | 'weekdays' | 'dailyTarget' | 'reminder'
+  'weeklyTarget' | 'weekdays' | 'dailyTarget' | 'quickAdd' | 'reminder'
 > & {
   category: PresetCategory;
   /** Aramada isimle birlikte bakılan eş anlamlılar */

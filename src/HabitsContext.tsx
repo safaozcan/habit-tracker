@@ -24,6 +24,7 @@ import { resolveHabitColor } from './habitColors';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
+import { addAmount } from './quickAdd';
 import { hasHistory } from './stats';
 import {
   loadHabits,
@@ -74,6 +75,8 @@ type HabitsValue = {
   removeHabit: (id: string) => void;
   /** Günü detaysız işaretler ya da işaretini detaylarıyla birlikte kaldırır. */
   markDay: (id: string, day: string, done: boolean) => void;
+  /** Günün miktarına ekler ve günü yapıldı sayar. */
+  addToDay: (id: string, day: string, step: number) => void;
   /** Günün detaylarını kaydeder ve günü yapıldı sayar. */
   saveDetails: (id: string, day: string, details: Details) => void;
 };
@@ -291,6 +294,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     },
     markDay: (id, day, done) =>
       changeDay(id, day, (habit) => (done ? { amount: habit.skipAmount ? 1 : 0 } : null)),
+    addToDay: (id, day, step) => changeDay(id, day, (habit) => addAmount(habit, day, step)),
     saveDetails: (id, day, details) =>
       changeDay(id, day, (habit) => {
         const template = getTemplate(details.template);

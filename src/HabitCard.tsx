@@ -16,6 +16,7 @@ import {
 import { formatWeekdays, getWeekTarget, isExpected, isPaused } from './goals';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
+import { getQuickStep } from './quickAdd';
 import { getDailyGoal, getDaySummary } from './records';
 import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
@@ -31,6 +32,8 @@ type Props = {
   hiddenParts: CardPart[];
   /** Seçili günü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
+  /** Seçili günün miktarına ekler. */
+  onAdd: (step: number) => void;
   onHistory: () => void;
   /** Sürükleyemeyen ekran okuyucu kullanıcıları için: kartı bir sıra taşır. Yoksa kart taşınamaz. */
   onMove?: (direction: -1 | 1) => void;
@@ -44,6 +47,7 @@ export function HabitCard({
   palette,
   hiddenParts,
   onMark,
+  onAdd,
   onHistory,
   onMove,
 }: Props) {
@@ -56,6 +60,7 @@ export function HabitCard({
   // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
   const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
   const isPast = selectedDay !== today;
+  const quickStep = getQuickStep(habit, selectedDay);
   const streak = getStreak(habit, today);
   const weekCount = getWeekCount(habit.done, today);
   const weekTarget = getWeekTarget(habit, weekStart(today));
@@ -129,6 +134,24 @@ export function HabitCard({
             )}
           </View>
         </Pressable>
+        {quickStep !== null && (
+          <Pressable
+            onPress={() => onAdd(quickStep)}
+            hitSlop={{ top: 8, bottom: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${habit.name}: ${formatAmount(quickStep)} ${habit.unit} ekle`}
+            accessibilityValue={{ text: goal ?? summary ?? undefined }}
+            style={({ pressed }) => [
+              styles.add,
+              { backgroundColor: theme.subtle },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text maxFontSizeMultiplier={1.3} style={[styles.addText, { color: theme.text }]}>
+              +{formatAmount(quickStep)}
+            </Text>
+          </Pressable>
+        )}
         <CheckButton
           done={done}
           day={selectedDay}
@@ -201,6 +224,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pressed: { opacity: 0.6 },
+  add: {
+    minWidth: 44,
+    height: 36,
+    borderRadius: 18,
+    paddingHorizontal: 10,
+    marginLeft: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  addText: { fontSize: 15, fontWeight: '700' },
   emojiBox: {
     width: 48,
     height: 48,
