@@ -38,8 +38,10 @@ export type Habit = Goal & {
   goalHistory?: (Goal & { until: string })[];
   /** Ara verilen aralıklar, eskiden yeniye; iki uç da dahildir. `to` yoksa ara sürüyor. */
   pauses?: { from: string; to?: string }[];
-  /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
+  /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşınca yapıldı sayılır. */
   dailyTarget?: number;
+  /** Karttaki "+" düğmesinin eklediği miktar. 0: düğme yok; seçilmediyse birime göre belirlenir. */
+  quickAdd?: number;
   /** Yapılmadıysa bildirim gelecek saat. Yoksa hatırlatılmaz. */
   reminder?: ReminderTimes;
   /** Eklendiği gün */
@@ -50,6 +52,8 @@ export type Habit = Goal & {
   hidden?: boolean;
   /** Yapılan günler ve toplam miktar: { "2026-01-31": 30 }. Miktar girilmediyse 0. */
   done: Record<string, number>;
+  /** Günlük hedefin altında kalan, yapıldı sayılmayan günlerin miktarı. Bir gün ya burada ya `done` içindedir. */
+  partial?: Record<string, number>;
   /** Detay girilen günler. Yalnızca tek miktar girilenler burada değil, `done` içindedir. */
   details?: Record<string, Details>;
 };
@@ -65,6 +69,7 @@ export type HabitDraft = Pick<
   | 'weeklyTarget'
   | 'weekdays'
   | 'dailyTarget'
+  | 'quickAdd'
   | 'reminder'
 >;
 

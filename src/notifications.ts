@@ -53,7 +53,7 @@ async function syncReminders(habits: Habit[]): Promise<void> {
   for (const { id, date, title } of missing) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
-      content: { title, body: 'Bugün henüz işaretlemedin.', sound: true },
+      content: { title, body: 'Bugün henüz tamamlamadın.', sound: true },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date,

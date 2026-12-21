@@ -1,0 +1,45 @@
+import { getAmount, getTarget, type DayRecord } from './records';
+import type { Habit } from './storage';
+import { getTemplate, type TemplateId } from './templates';
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/** Günün toplamının tek sayı olarak girildiği alan; toplam listeden hesaplanıyorsa null */
+export function getAmountKey(template: TemplateId): string | null {
+  const field = getTemplate(template).fields.find((item) => item.kind === 'number' && item.primary);
+  return field?.key ?? null;
+}
+
+/** Adım seçilmediyse kullanılan değer. Bardak gün içinde tek tek birikir; 0: düğme yok. */
+export function getDefaultStep(unit: string): number {
+  return unit === 'bardak' ? 1 : 0;
+}
+
+/** Karttaki "+" düğmesinin ekleyeceği miktar; günlük hedef yoksa ya da düğme kapalıysa null */
+export function getQuickStep(habit: Habit, day: string): number | null {
+  const template = habit.details?.[day]?.template ?? habit.template;
+  if (!getTarget(habit) || !getAmountKey(template)) return null;
+  return (habit.quickAdd ?? getDefaultStep(habit.unit)) || null;
+}
+
+/** Günün miktarına ekler; girilmiş diğer detaylar korunur. */
+export function addAmount(habit: Habit, day: string, step: number): DayRecord {
+  const amount = round(getAmount(habit, day) + step);
+  const details = habit.details?.[day];
+  const key = details && getAmountKey(details.template);
+  if (!details || !key) return { amount };
+  return { amount, details: { ...details, values: { ...details.values, [key]: amount } } };
+}
+
+/** Günü elle tikler: miktarı günlük hedefe tamamlar, hedef yoksa miktarı değiştirmez. */
+export function completeDay(habit: Habit, day: string): DayRecord {
+  if (habit.skipAmount) return { amount: 1 };
+  const amount = getAmount(habit, day);
+  const details = habit.details?.[day];
+  const missing = (getTarget(habit) ?? 0) - amount;
+  // Listeden hesaplanan toplam (örn. setler) tamamlanamaz; girilen kadarıyla yapıldı sayılır.
+  if (missing <= 0 || !getAmountKey(details?.template ?? habit.template)) {
+    return { amount, details, complete: true };
+  }
+  return addAmount(habit, day, missing);
+}

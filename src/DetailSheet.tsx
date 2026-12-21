@@ -18,6 +18,7 @@ import { formatAmount } from './amount';
 import { formatLong } from './dates';
 import { ItemCard } from './ItemCard';
 import { OptionPicker } from './OptionPicker';
+import { getAmount } from './records';
 import type { Habit } from './storage';
 import {
   getLastList,
@@ -93,7 +94,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const saved = habit.details?.[day];
   const template = getTemplate(saved?.template ?? habit.template);
   const [draft, setDraft] = useState<Draft>(() =>
-    toDraft(template, saved?.values, habit.done[day] ?? 0),
+    toDraft(template, saved?.values, getAmount(habit, day)),
   );
   const [initial] = useState(() => JSON.stringify(draft));
   // Adı seçilen öğe: yeni öğede itemId yoktur.

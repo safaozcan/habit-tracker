@@ -1,7 +1,9 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import type { CardPart } from './cardParts';
+import { CardFill } from './CardFill';
 import { CheckButton } from './CheckButton';
 import {
   dayNumber,
@@ -16,7 +18,8 @@ import {
 import { formatWeekdays, getWeekTarget, isExpected, isPaused } from './goals';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
-import { getDailyGoal, getDaySummary } from './records';
+import { getQuickStep } from './quickAdd';
+import { getAmount, getDailyGoal, getDaySummary, getProgress } from './records';
 import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
@@ -31,6 +34,8 @@ type Props = {
   hiddenParts: CardPart[];
   /** Seçili günü işaretler ya da işaretini kaldırır. */
   onMark: () => void;
+  /** Seçili günün miktarına ekler. */
+  onAdd: (step: number) => void;
   onHistory: () => void;
   /** Sürükleyemeyen ekran okuyucu kullanıcıları için: kartı bir sıra taşır. Yoksa kart taşınamaz. */
   onMove?: (direction: -1 | 1) => void;
@@ -44,10 +49,15 @@ export function HabitCard({
   palette,
   hiddenParts,
   onMark,
+  onAdd,
   onHistory,
   onMove,
 }: Props) {
-  const { theme, mark, onMark: onMarkColor, tint } = getCardColors(habit.color, palette, appTheme);
+  const { theme, mark, onMark: onMarkColor, tint, fill } = getCardColors(
+    habit.color,
+    palette,
+    appTheme,
+  );
   const check = getCheckColors(palette, appTheme.dark);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
   const done = isDone(habit.done, selectedDay);
@@ -56,6 +66,9 @@ export function HabitCard({
   // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
   const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
   const isPast = selectedDay !== today;
+  const progress = getProgress(habit, selectedDay);
+  // Günlük hedef tamamlanınca eklenecek bir şey kalmaz.
+  const quickStep = done ? null : getQuickStep(habit, selectedDay);
   const streak = getStreak(habit, today);
   const weekCount = getWeekCount(habit.done, today);
   const weekTarget = getWeekTarget(habit, weekStart(today));
@@ -79,6 +92,7 @@ export function HabitCard({
         pressed && styles.pressed,
       ]}
     >
+      {progress !== null && <CardFill progress={progress} color={fill} radius={CARD_RADIUS} />}
       <View style={styles.row}>
         <Pressable
           onPress={onHistory}
@@ -129,6 +143,22 @@ export function HabitCard({
             )}
           </View>
         </Pressable>
+        {quickStep !== null && (
+          <Pressable
+            onPress={() => onAdd(quickStep)}
+            hitSlop={{ top: 8, bottom: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`${habit.name}: ${formatAmount(quickStep)} ${habit.unit} ekle`}
+            accessibilityValue={{ text: goal ?? summary ?? undefined }}
+            style={({ pressed }) => [
+              styles.add,
+              { backgroundColor: mark },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons name="add" size={22} color={onMarkColor} />
+          </Pressable>
+        )}
         <CheckButton
           done={done}
           day={selectedDay}
@@ -184,7 +214,7 @@ export function HabitCard({
                     numberOfLines={1}
                     style={[styles.dayAmount, { color: theme.muted }]}
                   >
-                    {habit.done[day] ? formatAmount(habit.done[day]) : ' '}
+                    {getAmount(habit, day) ? formatAmount(getAmount(habit, day)) : ' '}
                   </Text>
                 )}
               </View>
@@ -196,11 +226,21 @@ export function HabitCard({
   );
 }
 
+const CARD_RADIUS = 20;
+
 const styles = StyleSheet.create({
-  card: { borderRadius: 20, padding: 16, gap: 16 },
+  card: { borderRadius: CARD_RADIUS, padding: 16, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center' },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   pressed: { opacity: 0.6 },
+  add: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginLeft: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   emojiBox: {
     width: 48,
     height: 48,

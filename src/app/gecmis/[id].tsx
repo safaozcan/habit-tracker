@@ -106,8 +106,11 @@ export default function HistoryScreen() {
     </Pressable>
   );
 
+  const hasPartial = (day: string) => habit.partial?.[day] !== undefined;
+
   /** Yapılmamış günün durumu */
   const missedText = (day: string) => {
+    if (hasPartial(day)) return 'Günlük hedefe ulaşılmadı';
     if (isPaused(habit, day)) return 'Ara verildi';
     return isExpected(habit, day) ? 'Yapılmadı' : 'Planda yok';
   };
@@ -158,9 +161,9 @@ export default function HistoryScreen() {
           button(getDaySummary(habit, day) ? `${noun}ı düzenle` : `${noun} ekle`, () =>
             setEditing({ visible: true, day }),
           )}
-        {done &&
+        {(done || hasPartial(day)) &&
           button(
-            'İşareti kaldır',
+            done ? 'İşareti kaldır' : 'Kaydı sil',
             () => confirmUnmark(habit, day, theme, () => markDay(habit.id, day, false)),
             theme.danger,
           )}

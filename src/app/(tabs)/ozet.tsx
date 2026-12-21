@@ -204,7 +204,7 @@ export default function SummaryScreen() {
   );
 
   const confirmRemove = (habit: Habit) => {
-    const count = Object.keys(habit.done).length;
+    const count = Object.keys({ ...habit.done, ...habit.partial }).length;
     const records = count > 0 ? ` ve ${count} günlük kaydı` : '';
     Alert.alert(
       'Tamamen silinsin mi?',

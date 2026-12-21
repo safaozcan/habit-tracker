@@ -18,6 +18,7 @@ import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './
 import { requestReminderPermission } from './notifications';
 import type { Palette } from './palettes';
 import { isSameName } from './presets';
+import { getAmountKey, getDefaultStep } from './quickAdd';
 import { DEFAULT_REMINDER, ReminderFields } from './ReminderFields';
 import { Segments } from './Segments';
 import type { Habit, HabitDraft } from './storage';
@@ -77,8 +78,18 @@ export function HabitForm({
   const [dailyTarget, setDailyTarget] = useState(
     initial.dailyTarget ? formatAmount(initial.dailyTarget) : '',
   );
+  // null: seçilmedi, birime göre belirlenir. Boş yazı: düğme gösterilmez.
+  const [quickAdd, setQuickAdd] = useState<string | null>(
+    initial.quickAdd === undefined ? null : initial.quickAdd ? formatAmount(initial.quickAdd) : '',
+  );
+  const defaultStep = getDefaultStep(unit.trim());
+  const quickAddText = quickAdd ?? (defaultStep ? formatAmount(defaultStep) : '');
   const [reminder, setReminder] = useState(initial.reminder);
   const parsedDailyTarget = parseAmount(dailyTarget);
+  // Günlük hedef yoksa kartta "+" çıkmaz, eklenecek miktar da sorulmaz.
+  const showsQuickAdd = !skipAmount && !!parsedDailyTarget && getAmountKey(template) !== null;
+  const quickAddInvalid =
+    showsQuickAdd && quickAddText.trim() !== '' && parseAmount(quickAddText) === null;
   // Alan görünmüyorsa içindeki yazı kaydetmeyi engellemesin.
   const dailyTargetInvalid =
     !skipAmount && dailyTarget.trim() !== '' && parsedDailyTarget === null;
@@ -95,7 +106,7 @@ export function HabitForm({
     !goal && (goalMode === 'days' ? 'en az bir gün' : 'haftalık hedef'),
     typeof reminder === 'object' && Object.keys(reminder).length === 0 && 'hatırlatma günü',
   ].filter(Boolean);
-  const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid;
+  const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid && !quickAddInvalid;
   const toggleWeekday = (index: number) =>
     setWeekdays((current) =>
       current.includes(index)
@@ -114,6 +125,7 @@ export function HabitForm({
       weekdays: undefined,
       ...goal,
       dailyTarget: parsedDailyTarget ?? undefined,
+      quickAdd: quickAdd === null ? undefined : (parseAmount(quickAdd) ?? 0),
       reminder,
     });
   };
@@ -126,7 +138,7 @@ export function HabitForm({
     habit !== null &&
     !skipAmount &&
     trimmedUnit !== habit.unit &&
-    Object.keys(habit.done).length > 0;
+    Object.keys({ ...habit.done, ...habit.partial }).length > 0;
 
   const toggleReminder = async (on: boolean) => {
     if (!on) {
@@ -392,6 +404,35 @@ export function HabitForm({
                 Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5) ya da boş bırak.
               </Text>
             )}
+          </>
+        )}
+
+        {showsQuickAdd && (
+          <>
+            <Text style={labelStyle}>Karttan hızlı ekleme (isteğe bağlı)</Text>
+            <View style={[styles.amountBox, { backgroundColor: theme.card }]}>
+              <TextInput
+                value={quickAddText}
+                onChangeText={setQuickAdd}
+                placeholder="Boşsa düğme görünmez"
+                placeholderTextColor={theme.muted}
+                accessibilityLabel={`Karttan hızlı eklenecek miktar, ${trimmedUnit || 'isteğe bağlı'}`}
+                keyboardType="decimal-pad"
+                maxLength={6}
+                selectTextOnFocus
+                keyboardAppearance={theme.dark ? 'dark' : 'light'}
+                style={[styles.amountInput, { color: theme.text }]}
+              />
+              <Text style={[styles.amountUnit, { color: theme.muted }]}>{trimmedUnit}</Text>
+            </View>
+            <Text
+              style={[styles.note, { color: quickAddInvalid ? theme.danger : theme.muted }]}
+              accessibilityLiveRegion="polite"
+            >
+              {quickAddInvalid
+                ? 'Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5) ya da boş bırak.'
+                : 'Karttaki + düğmesi her dokunuşta bu kadar ekler.'}
+            </Text>
           </>
         )}
 

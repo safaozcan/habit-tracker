@@ -89,9 +89,9 @@ export function getDoneSeries(habit: Habit, start: string, end: string): Series 
   return pick(Object.fromEntries(Object.keys(habit.done).map((day) => [day, 1])), start, end);
 }
 
-/** Miktar girilen günler; tek dokunuşla işaretlenen alışkanlıkta boştur. */
+/** Miktar girilen günler, hedefin altında kalanlar dahil; tek dokunuşla işaretlenen alışkanlıkta boştur. */
 export function getAmountSeries(habit: Habit, start: string, end: string): Series {
-  return habit.skipAmount ? {} : pick(habit.done, start, end);
+  return habit.skipAmount ? {} : pick({ ...habit.partial, ...habit.done }, start, end);
 }
 
 /** Alışkanlığın şu anki türüyle girilmiş detaylar */

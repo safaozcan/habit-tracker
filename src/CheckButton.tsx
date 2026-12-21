@@ -27,16 +27,16 @@ type Props = {
 };
 
 /**
- * Kartın onay düğmesi. Dokunularak işaretlenince zıplar, çevresine halka ve parçacıklar saçılır.
+ * Kartın onay düğmesi. Gün dokunarak ya da hedefe ulaşarak işaretlenince zıplar, çevresine halka ve parçacıklar saçılır.
  * Telefonda "hareketi azalt" açıksa Reanimated animasyonları kendiliğinden atlar.
  */
 export function CheckButton({ done, day, label, colors, color, onPress }: Props) {
   const scale = useSharedValue(1);
   const burst = useSharedValue(0);
-  const tapped = useRef(false);
+  const shown = useRef({ done, day });
 
   useEffect(() => {
-    if (done && tapped.current) {
+    if (done && !shown.current.done && shown.current.day === day) {
       scale.value = withSequence(
         withTiming(0.75, { duration: 80 }),
         withSpring(1, { damping: 9, stiffness: 260, mass: 0.7 }),
@@ -44,7 +44,7 @@ export function CheckButton({ done, day, label, colors, color, onPress }: Props)
       burst.value = 0;
       burst.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) });
     }
-    tapped.current = false;
+    shown.current = { done, day };
   }, [done, day, scale, burst]);
 
   const buttonStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -55,10 +55,7 @@ export function CheckButton({ done, day, label, colors, color, onPress }: Props)
 
   return (
     <Pressable
-      onPress={() => {
-        tapped.current = !done;
-        onPress();
-      }}
+      onPress={onPress}
       hitSlop={{ top: 12, bottom: 12, left: 12 }}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done }}
