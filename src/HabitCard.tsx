@@ -10,13 +10,13 @@ import {
   formatShort,
   getStreak,
   getWeekCount,
-  getWeeklyStreak,
   isDone,
   lastSevenDays,
 } from './dates';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
 import { getDailyGoal, getDaySummary } from './records';
+import { getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
 
@@ -57,7 +57,7 @@ export function HabitCard({
   const isPast = selectedDay !== today;
   const streak = getStreak(habit.done, today);
   const weekCount = getWeekCount(habit.done, today);
-  const weeklyStreak = getWeeklyStreak(habit.done, today, habit.weeklyTarget);
+  const weeklyStreak = getWeeklyStreak(habit, today);
   const streakText = [
     streak > 0 && `🔥 ${streak} gün`,
     weeklyStreak > 0 && `🏆 ${weeklyStreak} hafta`,

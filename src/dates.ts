@@ -106,7 +106,8 @@ export function weekStart(key: string): string {
   return addDays(key, -weekdayIndex(key));
 }
 
-function countWeek(done: Record<string, number>, monday: string): number {
+/** Pazartesiyle başlayan haftada yapılan gün sayısı */
+export function countWeek(done: Record<string, number>, monday: string): number {
   return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((day) => isDone(done, day))
     .length;
 }
@@ -114,23 +115,4 @@ function countWeek(done: Record<string, number>, monday: string): number {
 /** İçinde bulunulan haftada (Pazartesi-Pazar) yapılan gün sayısı. */
 export function getWeekCount(done: Record<string, number>, today: string): number {
   return countWeek(done, weekStart(today));
-}
-
-/**
- * Haftalık hedefe üst üste ulaşılan hafta sayısı. Bu haftanın hedefi henüz
- * tutmadıysa seri bozulmuş sayılmaz; geçen haftadan geriye doğru sayılır.
- */
-export function getWeeklyStreak(
-  done: Record<string, number>,
-  today: string,
-  weeklyTarget: number,
-): number {
-  let monday = weekStart(today);
-  if (countWeek(done, monday) < weeklyTarget) monday = addDays(monday, -7);
-  let streak = 0;
-  while (countWeek(done, monday) >= weeklyTarget) {
-    streak += 1;
-    monday = addDays(monday, -7);
-  }
-  return streak;
 }

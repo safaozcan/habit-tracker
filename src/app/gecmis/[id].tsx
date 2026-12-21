@@ -324,6 +324,7 @@ export default function HistoryScreen() {
         <SafeAreaProvider>
           <HabitForm
             habit={habit}
+            hasPastDays={first < today}
             takenNames={habits.filter((item) => item.id !== id).map((item) => item.name)}
             theme={theme}
             palette={palette}

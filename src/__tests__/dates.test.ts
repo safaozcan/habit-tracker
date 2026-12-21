@@ -1,5 +1,6 @@
-import { addDays, getStreak, getWeekCount, getWeeklyStreak, weekStart } from '../dates';
-import { doneOn } from '../testHabit';
+import { addDays, getStreak, getWeekCount, weekStart } from '../dates';
+import { getWeeklyStreak } from '../stats';
+import { doneOn, makeHabit } from '../testHabit';
 
 // 21 Aralık 2026 Pazartesi'dir.
 const TODAY = '2026-12-21';
@@ -39,14 +40,16 @@ describe('günlük seri', () => {
 
 describe('haftalık seri', () => {
   const twoWeeks = doneOn('2026-12-07', '2026-12-09', '2026-12-14', '2026-12-20');
+  const weekly = (done: Record<string, number>, weeklyTarget: number) =>
+    getWeeklyStreak(makeHabit({ done, weeklyTarget }), TODAY);
 
   test('bu haftanın hedefi tutmadıysa geçen haftadan sayılır', () => {
-    expect(getWeeklyStreak(twoWeeks, TODAY, 2)).toBe(2);
-    expect(getWeeklyStreak(twoWeeks, TODAY, 3)).toBe(0);
+    expect(weekly(twoWeeks, 2)).toBe(2);
+    expect(weekly(twoWeeks, 3)).toBe(0);
   });
 
   test('bu hafta tutarsa o da sayılır', () => {
-    expect(getWeeklyStreak({ ...twoWeeks, [TODAY]: 0 }, TODAY, 1)).toBe(3);
+    expect(weekly({ ...twoWeeks, [TODAY]: 0 }, 1)).toBe(3);
   });
 
   test('hafta sayısı yalnızca Pazartesi-Pazar arasıdır', () => {

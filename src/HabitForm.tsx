@@ -22,6 +22,8 @@ import { Toggle } from './Toggle';
 type Props = {
   /** Boşsa yeni alışkanlık ekleniyor demektir. */
   habit: Habit | null;
+  /** Düzenlenen alışkanlığın bugünden önce takip edilen günü var mı? */
+  hasPastDays?: boolean;
   /** Yeni alışkanlıkta alanların ilk değerleri */
   initial?: Partial<HabitDraft>;
   /** Takibi süren diğer alışkanlıkların isimleri; aynısı verilemez. */
@@ -35,6 +37,7 @@ type Props = {
 
 export function HabitForm({
   habit,
+  hasPastDays = false,
   initial = habit ?? {},
   takenNames,
   theme,
@@ -94,6 +97,11 @@ export function HabitForm({
       dailyTarget: parsedDailyTarget ?? undefined,
     });
   };
+  const goalChanges =
+    habit !== null &&
+    weeklyTarget !== null &&
+    weeklyTarget !== habit.weeklyTarget &&
+    hasPastDays;
   const unitChangesHistory =
     habit !== null &&
     !skipAmount &&
@@ -297,6 +305,12 @@ export function HabitForm({
             );
           })}
         </View>
+
+        {goalChanges && (
+          <Text style={[styles.note, { color: theme.muted }]}>
+            Yeni hedef bugünden itibaren geçerli olur, önceki günlerin hesabı değişmez.
+          </Text>
+        )}
 
         {!skipAmount && (
           <>
