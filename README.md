@@ -17,6 +17,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Her güne kısa not; gün yapılmamış olsa da yazılabilir
 - Kartları basılı tutup sürükleyerek sıralama
 - Belirli günlere kurulan alışkanlıkların kartı yalnızca o günlerde çıkar; diğerleri sayfanın altında kapalı bir listededir
+- Günün kaç alışkanlığının tamamlandığı başlıkta, geçmiş günlerinki şeritteki halkalarda görünür
 - Ana ekranda son 7 gün; geriye kaydırıp eski bir günü seçerek işaretleme
 - Günlük ve haftalık seri, son 7 günün görünümü
 - Aylık özet: önceki ayla karşılaştırma, günlerin yoğunluk takvimi, içgörüler ve alışkanlık şeritleri

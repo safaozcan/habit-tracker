@@ -2,7 +2,7 @@ import { getAmountSeries } from '../charts';
 import { getCardColors, getHabitColors, contrast } from '../habitColors';
 import { getTheme, PALETTES } from '../palettes';
 import { addAmount, completeDay, getQuickStep } from '../quickAdd';
-import { getAmount, getDailyGoal, getProgress, rejudgeDay, setRecord } from '../records';
+import { getAmount, getDailyGoal, getProgress, getRemaining, rejudgeDay, setRecord } from '../records';
 import { planReminders } from '../reminders';
 import { getHabitStats, getStreak, getWeeklyStreak } from '../stats';
 import type { Habit } from '../storage';
@@ -154,8 +154,15 @@ test('dolan kartın üstündeki yazılar bütün paletlerde okunur', () => {
         expect(contrast(fill, theme.text)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(fill, theme.muted)).toBeGreaterThanOrEqual(4.5);
         // Dolu kısım boş kısımdan ayırt edilmeli.
-        expect(contrast(fill, theme.card)).toBeGreaterThanOrEqual(1.1);
+        expect(contrast(fill, theme.card)).toBeGreaterThanOrEqual(palette.habitColors ? 1.2 : 1.1);
       }
     }
   }
+});
+
+test('kalan miktar yalnızca yarım kalan günde yazılır', () => {
+  const habit = makeHabit({ dailyTarget: 2.5, partial: { [DAY]: 0.7 } });
+  expect(getRemaining(habit, DAY)).toBe('1,8 bardak kaldı');
+  expect(getRemaining(habit, '2026-12-20')).toBeNull();
+  expect(getRemaining(makeHabit({ dailyTarget: 8, done: { [DAY]: 8 } }), DAY)).toBeNull();
 });

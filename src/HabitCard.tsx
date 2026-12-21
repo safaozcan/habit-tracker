@@ -5,8 +5,8 @@ import { formatAmount } from './amount';
 import type { CardPart } from './cardParts';
 import { CardFill } from './CardFill';
 import { CheckButton } from './CheckButton';
+import { DayCircle } from './DayCircle';
 import {
-  dayNumber,
   dayShort,
   formatLong,
   formatShort,
@@ -15,7 +15,7 @@ import {
   lastSevenDays,
   weekStart,
 } from './dates';
-import { formatWeekdays, getWeekTarget, isExpected, isPaused } from './goals';
+import { formatWeekdays, getWeekTarget, isPaused } from './goals';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
 import { getQuickStep } from './quickAdd';
@@ -53,11 +53,8 @@ export function HabitCard({
   onHistory,
   onMove,
 }: Props) {
-  const { theme, mark, onMark: onMarkColor, tint, fill } = getCardColors(
-    habit.color,
-    palette,
-    appTheme,
-  );
+  const colors = getCardColors(habit.color, palette, appTheme);
+  const { theme, mark, onMark: onMarkColor, tint, fill } = colors;
   const check = getCheckColors(palette, appTheme.dark);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
   const done = isDone(habit.done, selectedDay);
@@ -183,9 +180,7 @@ export function HabitCard({
           style={({ pressed }) => [styles.week, pressed && styles.pressed]}
         >
           {lastSevenDays(today).map((day) => {
-            const done = isDone(habit.done, day);
             const isToday = day === today;
-            const filled = done || isExpected(habit, day);
             return (
               <View key={day} style={styles.day}>
                 <Text
@@ -198,22 +193,7 @@ export function HabitCard({
                 >
                   {dayShort(day)}
                 </Text>
-                <View
-                  style={[
-                    styles.dayCircle,
-                    filled
-                      ? { backgroundColor: done ? mark : theme.subtle }
-                      : { borderWidth: 1, borderColor: theme.subtle },
-                    isToday && { borderWidth: 2, borderColor: mark },
-                  ]}
-                >
-                  <Text
-                    maxFontSizeMultiplier={1.2}
-                    style={[styles.dayNumber, { color: done ? onMarkColor : theme.muted }]}
-                  >
-                    {dayNumber(day)}
-                  </Text>
-                </View>
+                <DayCircle habit={habit} day={day} size={32} colors={colors} outlined={isToday} />
                 {!habit.skipAmount && (
                   <Text
                     maxFontSizeMultiplier={1.2}
@@ -263,13 +243,5 @@ const styles = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', gap: 6 },
   dayName: { fontSize: 12 },
   bold: { fontWeight: '700' },
-  dayCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dayNumber: { fontSize: 13, fontWeight: '600' },
   dayAmount: { fontSize: 11 },
 });

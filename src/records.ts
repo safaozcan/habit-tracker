@@ -81,6 +81,14 @@ export function setNote(habit: Habit, day: string, text: string): Habit {
   return { ...habit, notes };
 }
 
+/** Günlük hedefe kalan miktar: "3 bardak kaldı". Yarım kalmış bir kayıt yoksa null. */
+export function getRemaining(habit: Habit, day: string): string | null {
+  const target = getTarget(habit, day);
+  const amount = habit.partial?.[day];
+  if (!target || amount === undefined || amount >= target) return null;
+  return `${formatAmount(Math.round((target - amount) * 100) / 100)} ${habit.unit} kaldı`;
+}
+
 /** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
 export function getDailyGoal(habit: Habit, day: string): string | null {
   const target = getTarget(habit, day);

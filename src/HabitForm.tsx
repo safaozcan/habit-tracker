@@ -1,6 +1,8 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import {
   Alert,
+  Keyboard,
   Linking,
   Pressable,
   ScrollView,
@@ -64,8 +66,12 @@ export function HabitForm({
   );
   const { mark, badge } = getCardColors(color, palette, theme);
 
+  const [choosingLook, setChoosingLook] = useState(false);
+
   const [unit, setUnit] = useState(initial.unit ?? '');
   const [customUnit, setCustomUnit] = useState(unit !== '' && !HABIT_UNITS.includes(unit));
+  // Birim seçiliyse tek satırda durur; seçilmediyse liste açık gelir.
+  const [choosingUnit, setChoosingUnit] = useState(unit === '');
   const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);
   const [template, setTemplate] = useState(initial.template ?? 'amount');
   const { fixedUnit } = getTemplate(template);
@@ -219,36 +225,122 @@ export function HabitForm({
         )}
 
         <Text style={labelStyle}>İsim</Text>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Örn. Su iç"
-          placeholderTextColor={theme.muted}
-          accessibilityLabel="Alışkanlık ismi"
-          autoFocus={!initial.name}
-          maxLength={50}
-          returnKeyType="done"
-          keyboardAppearance={theme.dark ? 'dark' : 'light'}
-          style={[styles.input, { backgroundColor: theme.card, color: theme.text }]}
-        />
+        <View style={styles.nameRow}>
+          <Pressable
+            onPress={() => {
+              Keyboard.dismiss();
+              setChoosingLook(!choosingLook);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: choosingLook }}
+            accessibilityLabel="Emoji ve renk seç"
+            style={({ pressed }) => [
+              styles.look,
+              { backgroundColor: badge, borderColor: mark },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={styles.emoji}>{emoji}</Text>
+            <View style={[styles.lookIcon, { backgroundColor: theme.text }]}>
+              <Ionicons
+                name={choosingLook ? 'chevron-up' : 'pencil'}
+                size={11}
+                color={theme.background}
+              />
+            </View>
+          </Pressable>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Örn. Su iç"
+            placeholderTextColor={theme.muted}
+            accessibilityLabel="Alışkanlık ismi"
+            autoFocus={!initial.name}
+            maxLength={50}
+            returnKeyType="done"
+            keyboardAppearance={theme.dark ? 'dark' : 'light'}
+            style={[styles.input, styles.nameInput, { backgroundColor: theme.card, color: theme.text }]}
+          />
+        </View>
         {nameTaken && (
           <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
             Bu isimde bir alışkanlığın zaten var.
           </Text>
         )}
 
+        {choosingLook && (
+          <>
+            <Text style={labelStyle}>Emoji</Text>
+            <View style={[styles.panel, { backgroundColor: theme.card }]}>
+              {emojis.map((item) => {
+                const selected = item === emoji;
+                return (
+                  <Pressable
+                    key={item}
+                    onPress={() => setEmoji(item)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={item}
+                    style={styles.emojiCell}
+                  >
+                    <View
+                      style={[
+                        styles.emojiBox,
+                        selected && { backgroundColor: badge, borderColor: mark },
+                      ]}
+                    >
+                      <Text style={styles.emoji}>{item}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={labelStyle}>Renk</Text>
+            <View style={[styles.panel, { backgroundColor: theme.card }]}>
+              {colors.map((item) => {
+                const selected = item.hex === color;
+                return (
+                  <Pressable
+                    key={item.hex}
+                    onPress={() => setColor(item.hex)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: selected }}
+                    accessibilityLabel={item.name}
+                    style={styles.colorCell}
+                  >
+                    <View
+                      style={[
+                        styles.swatch,
+                        { backgroundColor: item.hex, borderColor: theme.text + '26' },
+                      ]}
+                    >
+                      {selected && (
+                        <Text style={[styles.swatchCheck, { color: readableOn(item.hex, theme) }]}>
+                          ✓
+                        </Text>
+                      )}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+
         <View style={[styles.option, styles.optionCard, { backgroundColor: theme.card }]}>
           <View style={styles.optionTexts}>
-            <Text style={[styles.optionTitle, { color: theme.text }]}>Miktar sorma</Text>
+            <Text style={[styles.optionTitle, { color: theme.text }]}>Miktar gir</Text>
             <Text style={[styles.optionNote, { color: theme.muted }]}>
-              Miktar ve detay ekleme düğmesi gösterilmez.
+              {skipAmount
+                ? 'Kapalı: gün tek dokunuşla işaretlenir.'
+                : 'Açık: güne miktar ve detay yazılabilir.'}
             </Text>
           </View>
           <Toggle
-            value={skipAmount}
-            label="Miktar sorma"
+            value={!skipAmount}
+            label="Miktar gir"
             theme={theme}
-            onChange={setSkipAmount}
+            onChange={(on) => setSkipAmount(!on)}
           />
         </View>
 
@@ -277,32 +369,55 @@ export function HabitForm({
 
         {!skipAmount && !fixedUnit && (
           <>
-            <Text style={labelStyle}>Ölçü birimi</Text>
-            <View style={[styles.panel, styles.chips, { backgroundColor: theme.card }]}>
-              {HABIT_UNITS.map((item) => (
+            <Pressable
+              onPress={() => setChoosingUnit(!choosingUnit)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: choosingUnit }}
+              accessibilityLabel={`Ölçü birimi: ${trimmedUnit || 'seçilmedi'}`}
+              style={[styles.option, styles.optionCard, { backgroundColor: theme.card }]}
+            >
+              <Text style={[styles.optionTitle, styles.optionTexts, { color: theme.text }]}>
+                Ölçü birimi
+              </Text>
+              <Text style={[styles.amountUnit, { color: theme.muted }]}>
+                {trimmedUnit || 'Seç'}
+              </Text>
+              <Ionicons
+                name={choosingUnit ? 'chevron-up' : 'chevron-down'}
+                size={18}
+                color={theme.muted}
+              />
+            </Pressable>
+            {choosingUnit && (
+              <View
+                style={[styles.panel, styles.chips, styles.units, { backgroundColor: theme.card }]}
+              >
+                {HABIT_UNITS.map((item) => (
+                  <Chip
+                    key={item}
+                    label={item}
+                    selected={!customUnit && unit === item}
+                    theme={theme}
+                    onPress={() => {
+                      setCustomUnit(false);
+                      setUnit(item);
+                      setChoosingUnit(false);
+                    }}
+                  />
+                ))}
                 <Chip
-                  key={item}
-                  label={item}
-                  selected={!customUnit && unit === item}
+                  label="Diğer…"
+                  selected={customUnit}
                   theme={theme}
                   onPress={() => {
-                    setCustomUnit(false);
-                    setUnit(item);
+                    if (customUnit) return;
+                    setCustomUnit(true);
+                    setUnit('');
                   }}
                 />
-              ))}
-              <Chip
-                label="Diğer…"
-                selected={customUnit}
-                theme={theme}
-                onPress={() => {
-                  if (customUnit) return;
-                  setCustomUnit(true);
-                  setUnit('');
-                }}
-              />
-            </View>
-            {customUnit && (
+              </View>
+            )}
+            {customUnit && choosingUnit && (
               <TextInput
                 value={unit}
                 onChangeText={setUnit}
@@ -472,62 +587,6 @@ export function HabitForm({
           )}
         </View>
 
-        <Text style={labelStyle}>Renk</Text>
-        <View style={[styles.panel, { backgroundColor: theme.card }]}>
-          {colors.map((item) => {
-            const selected = item.hex === color;
-            return (
-              <Pressable
-                key={item.hex}
-                onPress={() => setColor(item.hex)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={item.name}
-                style={styles.colorCell}
-              >
-                <View
-                  style={[
-                    styles.swatch,
-                    { backgroundColor: item.hex, borderColor: theme.text + '26' },
-                  ]}
-                >
-                  {selected && (
-                    <Text style={[styles.swatchCheck, { color: readableOn(item.hex, theme) }]}>
-                      ✓
-                    </Text>
-                  )}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <Text style={labelStyle}>Emoji</Text>
-        <View style={[styles.panel, { backgroundColor: theme.card }]}>
-          {emojis.map((item) => {
-            const selected = item === emoji;
-            return (
-              <Pressable
-                key={item}
-                onPress={() => setEmoji(item)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={item}
-                style={styles.emojiCell}
-              >
-                <View
-                  style={[
-                    styles.emojiBox,
-                    selected && { backgroundColor: badge, borderColor: mark },
-                  ]}
-                >
-                  <Text style={styles.emoji}>{item}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-
         {habit && (
           <Pressable
             onPress={confirmDelete}
@@ -597,6 +656,28 @@ const styles = StyleSheet.create({
   optionNote: { fontSize: 14 },
   note: { fontSize: 14, marginTop: 8, marginLeft: 4 },
   chips: { gap: 8, padding: 12 },
+  units: { marginTop: 8 },
+  nameRow: { flexDirection: 'row', gap: 10 },
+  nameInput: { flex: 1 },
+  look: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lookIcon: {
+    position: 'absolute',
+    right: -5,
+    bottom: -5,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.6 },
   // Çerçeve: bazı pastel paletlerde accent ile subtle birbirine çok yakın.
   chip: {
     borderRadius: 20,

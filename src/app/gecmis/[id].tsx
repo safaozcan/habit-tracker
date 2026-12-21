@@ -6,13 +6,13 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import {
   addDays,
-  dayNumber,
   DAYS_FROM_MONDAY,
   formatLong,
   isDone,
   MONTHS,
   weekStart,
 } from '../../dates';
+import { DayCircle } from '../../DayCircle';
 import { DetailSheet } from '../../DetailSheet';
 import { isExpected, isPaused } from '../../goals';
 import { HabitCharts } from '../../HabitCharts';
@@ -20,7 +20,7 @@ import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { getCardColors } from '../../habitColors';
 import { NoteSheet } from '../../NoteSheet';
-import { confirmUnmark, getDailyGoal, getDaySummary } from '../../records';
+import { confirmUnmark, getDailyGoal, getDaySummary, getRemaining } from '../../records';
 import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
 import { describeItems, getTemplate } from '../../templates';
@@ -113,9 +113,12 @@ export default function HistoryScreen() {
 
   /** Yapılmamış günün durumu */
   const missedText = (day: string) => {
-    if (hasPartial(day)) return 'Günlük hedefe ulaşılmadı';
+    if (hasPartial(day)) {
+      return (day === today && getRemaining(habit, day)) || 'Günlük hedefe ulaşılmadı';
+    }
     if (isPaused(habit, day)) return 'Ara verildi';
-    return isExpected(habit, day) ? 'Yapılmadı' : 'Planda yok';
+    if (!isExpected(habit, day)) return 'Planda yok';
+    return day === today ? 'Henüz yapılmadı' : 'Yapılmadı';
   };
 
   const renderRecord = (day: string) => {
@@ -144,17 +147,30 @@ export default function HistoryScreen() {
     );
   };
 
-  const button = (label: string, onPress: () => void, color = theme.text) => (
+  const button = (
+    label: string,
+    onPress: () => void,
+    kind: 'primary' | 'normal' | 'danger' = 'normal',
+  ) => (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: theme.subtle },
+        kind === 'normal' && { backgroundColor: theme.subtle },
+        kind === 'primary' && [styles.wide, { backgroundColor: theme.accent }],
+        kind === 'danger' && styles.wide,
         pressed && styles.pressed,
       ]}
     >
-      <Text style={[styles.buttonText, { color }]}>{label}</Text>
+      <Text
+        style={[
+          styles.buttonText,
+          { color: { primary: theme.onAccent, normal: theme.text, danger: theme.danger }[kind] },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 
@@ -162,7 +178,7 @@ export default function HistoryScreen() {
     const done = isDone(habit.done, day);
     return (
       <View style={styles.buttons}>
-        {!done && button('Yapıldı işaretle', () => markDay(habit.id, day, true))}
+        {!done && button('Yapıldı işaretle', () => markDay(habit.id, day, true), 'primary')}
         {!habit.skipAmount &&
           button(getDaySummary(habit, day) ? `${noun}ı düzenle` : `${noun} ekle`, () =>
             setEditing({ visible: true, day }),
@@ -170,12 +186,6 @@ export default function HistoryScreen() {
         {button(habit.notes?.[day] ? 'Notu düzenle' : 'Not ekle', () =>
           setNoting({ visible: true, day }),
         )}
-        {(done || hasPartial(day)) &&
-          button(
-            done ? 'İşareti kaldır' : 'Kaydı sil',
-            () => confirmUnmark(habit, day, theme, () => markDay(habit.id, day, false)),
-            theme.danger,
-          )}
         {isPaused(habit, day)
           ? button(day === today ? 'Devam et' : 'Bu günden devam et', () =>
               setPaused(habit.id, day, false),
@@ -184,6 +194,12 @@ export default function HistoryScreen() {
             button(day === today ? 'Ara ver' : 'Bu günden ara ver', () =>
               setPaused(habit.id, day, true),
             )}
+        {(done || hasPartial(day)) &&
+          button(
+            done ? 'İşareti kaldır' : 'Kaydı sil',
+            () => confirmUnmark(habit, day, theme, () => markDay(habit.id, day, false)),
+            'danger',
+          )}
       </View>
     );
   };
@@ -302,22 +318,7 @@ export default function HistoryScreen() {
                         !enabled && styles.disabled,
                       ]}
                     >
-                      <View
-                        style={[
-                          styles.day,
-                          enabled &&
-                            (done || isExpected(habit, day)
-                              ? { backgroundColor: done ? card.mark : card.theme.subtle }
-                              : { borderWidth: 1, borderColor: card.theme.subtle }),
-                        ]}
-                      >
-                        <Text
-                          maxFontSizeMultiplier={1.2}
-                          style={[styles.dayText, { color: done ? card.onMark : card.theme.muted }]}
-                        >
-                          {dayNumber(day)}
-                        </Text>
-                      </View>
+                      <DayCircle habit={habit} day={day} size={34} colors={card} enabled={enabled} />
                     </View>
                   </Pressable>
                 );
@@ -420,12 +421,11 @@ const styles = StyleSheet.create({
   weekday: { fontSize: 12, textAlign: 'center' },
   // Seçim halkası günün dışında durur; dolu günde de seçildiği anlaşılır.
   ring: { padding: 2, borderWidth: 2, borderRadius: 21, borderColor: 'transparent' },
-  day: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  dayText: { fontSize: 14, fontWeight: '600' },
   recordDate: { fontSize: 16, fontWeight: '700' },
   text: { fontSize: 15, lineHeight: 21 },
   bold: { fontWeight: '700' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   button: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
+  wide: { width: '100%', alignItems: 'center' },
   buttonText: { fontSize: 15, fontWeight: '600' },
 });

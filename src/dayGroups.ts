@@ -1,3 +1,4 @@
+import { isDone } from './dates';
 import { isExpected, isScheduled } from './goals';
 import { firstDay } from './stats';
 import type { Habit } from './storage';
@@ -22,4 +23,10 @@ export function groupByDay(habits: Habit[], day: string): DayGroups {
     else groups.otherDays.push(habit);
   }
   return groups;
+}
+
+/** O günün kartlarından kaçı yapıldı? */
+export function getDayStatus(habits: Habit[], day: string): { done: number; total: number } {
+  const { planned } = groupByDay(habits, day);
+  return { done: planned.filter((habit) => isDone(habit.done, day)).length, total: planned.length };
 }
