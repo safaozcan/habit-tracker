@@ -1,4 +1,5 @@
-import { addDays, isDone, toKey } from './dates';
+import { addDays, countWeek, isDone, toKey, weekStart } from './dates';
+import { goalOn } from './goals';
 import type { Habit } from './storage';
 
 export type HabitStats = {
@@ -71,8 +72,34 @@ export function getHabitStats(
   return {
     count: amounts.length,
     total: Math.round(total * 100) / 100,
-    planned: Math.max(1, Math.round((habit.weeklyTarget * daysBetween(from, to)) / 7)),
+    planned: Math.max(1, Math.round(getPlannedDays(habit, from, to))),
   };
+}
+
+/** İki gün arasında hedeflenen gün sayısı; hedef arada değiştiyse her gün kendi hedefiyle sayılır. */
+function getPlannedDays(habit: Habit, from: string, to: string): number {
+  if (!habit.goalHistory) return (habit.weeklyTarget * daysBetween(from, to)) / 7;
+  let targets = 0;
+  for (let day = from; day <= to; day = addDays(day, 1)) targets += goalOn(habit, day).weeklyTarget;
+  return targets / 7;
+}
+
+/**
+ * Haftalık hedefe üst üste ulaşılan hafta sayısı. Bu haftanın hedefi henüz
+ * tutmadıysa seri bozulmuş sayılmaz; geçen haftadan geriye doğru sayılır.
+ */
+export function getWeeklyStreak(habit: Habit, today: string): number {
+  // Hafta içinde değişen hedefte, haftanın sonunda geçerli olana bakılır.
+  const isReached = (monday: string) =>
+    countWeek(habit.done, monday) >= goalOn(habit, addDays(monday, 6)).weeklyTarget;
+  let monday = weekStart(today);
+  if (!isReached(monday)) monday = addDays(monday, -7);
+  let streak = 0;
+  while (isReached(monday)) {
+    streak += 1;
+    monday = addDays(monday, -7);
+  }
+  return streak;
 }
 
 /** En fazla 100. Aşağı yuvarlanır: hedef gerçekten tutmadan %100 görünmez. */

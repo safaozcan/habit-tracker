@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 
 import type { CardPart } from './cardParts';
+import { changeGoal } from './goals';
 import { resolveHabitColor } from './habitColors';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
@@ -73,6 +74,11 @@ type HabitsValue = {
   /** Günün detaylarını kaydeder ve günü yapıldı sayar. */
   saveDetails: (id: string, day: string, details: Details) => void;
 };
+
+/** Formdaki ayarları uygular; eski günler eski hedefiyle kalır. */
+function applyDraft(habit: Habit, draft: HabitDraft, today: string): Habit {
+  return { ...changeGoal(habit, draft, today), ...draft };
+}
 
 const HabitsContext = createContext<HabitsValue | null>(null);
 
@@ -230,7 +236,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       setHabits((current) =>
         current.map((habit) =>
           habit.id === id
-            ? { ...habit, ...draft, deletedOn: undefined, hidden: undefined }
+            ? { ...applyDraft(habit, draft, today), deletedOn: undefined, hidden: undefined }
             : habit,
         ),
       ),
@@ -240,7 +246,10 @@ export function HabitsProvider({ children }: PropsWithChildren) {
           if (habit.id !== id) return habit;
           // Formda renge dokunulmadıysa paletteki karşılığı değil, asıl renk saklansın.
           const sameColor = draft.color === resolveHabitColor(habit.color, palette);
-          return { ...habit, ...draft, color: sameColor ? habit.color : draft.color };
+          return {
+            ...applyDraft(habit, draft, today),
+            color: sameColor ? habit.color : draft.color,
+          };
         }),
       ),
     reorderHabits: (ids) =>

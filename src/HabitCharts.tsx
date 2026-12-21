@@ -21,6 +21,7 @@ import {
   type Series,
 } from './charts';
 import { formatShort } from './dates';
+import { goalOn } from './goals';
 import { getCardColors } from './habitColors';
 import type { Palette } from './palettes';
 import { getHabitStats } from './stats';
@@ -63,6 +64,8 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const amountDays = Object.keys(amounts);
   const total = sum(amounts);
   const planned = getHabitStats(habit, start, end, today)?.planned;
+  // Eski ayda o ayın sonunda geçerli olan hedef gösterilir.
+  const { weeklyTarget } = goalOn(habit, end);
   const tempo = getRatio(habit, start, end);
   // Yeni dönemde çubuk seçimi sıfırlansın.
   const period = `${year}-${month}`;
@@ -224,8 +227,8 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
           color={color}
           theme={theme}
           target={{
-            value: habit.weeklyTarget,
-            label: `Haftalık hedef: ${habit.weeklyTarget} gün`,
+            value: weeklyTarget,
+            label: `Haftalık hedef: ${weeklyTarget} gün`,
           }}
         />
       ) : (

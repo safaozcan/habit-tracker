@@ -6,7 +6,13 @@ import { getPalette, type PaletteId } from './palettes';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
 
-export type Habit = {
+/** Haftalık hedef */
+export type Goal = {
+  /** Haftada hedeflenen gün sayısı (1-7) */
+  weeklyTarget: number;
+};
+
+export type Habit = Goal & {
   id: string;
   name: string;
   emoji: string;
@@ -17,8 +23,8 @@ export type Habit = {
   skipAmount: boolean;
   /** Gün için girilebilecek detayların türü */
   template: TemplateId;
-  /** Haftada hedeflenen gün sayısı (1-7) */
-  weeklyTarget: number;
+  /** Değiştirilmiş eski hedefler, eskiden yeniye. until: geçerli olduğu son gün */
+  goalHistory?: (Goal & { until: string })[];
   /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
   dailyTarget?: number;
   /** Eklendiği gün */
