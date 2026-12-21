@@ -1,0 +1,152 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { DAYS, DAYS_FROM_MONDAY } from './dates';
+import { formatWeekdays } from './goals';
+import { Segments } from './Segments';
+import type { DayTimes, ReminderTimes } from './storage';
+import type { Theme } from './theme';
+import { TimeField } from './TimeField';
+
+export const DEFAULT_REMINDER = '20:00';
+
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+type Props = {
+  value: ReminderTimes;
+  /** Hedefte belirli günler seçiliyse o günler */
+  goalDays: number[] | null;
+  theme: Theme;
+  onChange: (value: ReminderTimes) => void;
+};
+
+/** Hatırlatma saati: her gün aynı ya da günlere göre ayrı ayrı */
+export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
+  const byDay = typeof value !== 'string';
+  // İki seçim de saklanır; aralarında gidip gelince girilen kaybolmaz.
+  const [time, setTime] = useState(
+    byDay ? (Object.values(value)[0] ?? DEFAULT_REMINDER) : value,
+  );
+  const [dayTimes, setDayTimes] = useState<DayTimes | null>(byDay ? value : null);
+  // Yeni eklenen gün, en son seçilen saatle gelir.
+  const [lastTime, setLastTime] = useState(time);
+  const [open, setOpen] = useState<number | 'all' | null>(null);
+  const toggleOpen = (row: number | 'all') => setOpen(open === row ? null : row);
+
+  const changeDays = (next: DayTimes) => {
+    setDayTimes(next);
+    onChange(next);
+  };
+  const selectMode = (mode: 'same' | 'days') => {
+    setOpen(null);
+    if (mode === 'same') onChange(time);
+    else changeDays(dayTimes ?? Object.fromEntries((goalDays ?? ALL_DAYS).map((i) => [i, time])));
+  };
+  const toggleDay = (index: number) => {
+    const { [index]: removed, ...rest } = dayTimes ?? {};
+    if (open === index) setOpen(null);
+    changeDays(removed === undefined ? { ...rest, [index]: lastTime } : rest);
+  };
+
+  return (
+    <View style={styles.fields}>
+      <View style={styles.inset}>
+        <Segments
+          options={[
+            { id: 'same', label: 'Her gün aynı' },
+            { id: 'days', label: 'Günlere göre' },
+          ]}
+          selected={byDay ? 'days' : 'same'}
+          theme={theme}
+          onSelect={selectMode}
+        />
+      </View>
+      {byDay ? (
+        <>
+          <View style={[styles.inset, styles.days]}>
+            {ALL_DAYS.map((index) => {
+              const selected = value[index] !== undefined;
+              return (
+                <Pressable
+                  key={index}
+                  onPress={() => toggleDay(index)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
+                  accessibilityLabel={`${DAYS[(index + 1) % 7]} hatırlat`}
+                  style={[
+                    styles.day,
+                    { backgroundColor: selected ? theme.accent : theme.subtle },
+                    selected && { borderColor: theme.onAccent },
+                  ]}
+                >
+                  <Text
+                    maxFontSizeMultiplier={1.3}
+                    style={[styles.dayText, { color: selected ? theme.onAccent : theme.text }]}
+                  >
+                    {DAYS_FROM_MONDAY[index]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {ALL_DAYS.map((index) => {
+            const dayTime = value[index];
+            if (dayTime === undefined) return null;
+            return (
+              <TimeField
+                key={index}
+                label={DAYS[(index + 1) % 7]}
+                value={dayTime}
+                open={open === index}
+                theme={theme}
+                onToggle={() => toggleOpen(index)}
+                onChange={(next) => {
+                  setLastTime(next);
+                  changeDays({ ...value, [index]: next });
+                }}
+              />
+            );
+          })}
+        </>
+      ) : (
+        <>
+          <TimeField
+            label="Saat"
+            value={value}
+            open={open === 'all'}
+            theme={theme}
+            onToggle={() => toggleOpen('all')}
+            onChange={(next) => {
+              setTime(next);
+              setLastTime(next);
+              onChange(next);
+            }}
+          />
+          {goalDays && (
+            <Text style={[styles.inset, styles.note, { color: theme.muted }]}>
+              Hedefindeki günlerde gelir: {formatWeekdays(goalDays)}
+            </Text>
+          )}
+        </>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fields: { gap: 8, paddingBottom: 12 },
+  inset: { marginHorizontal: 12 },
+  days: { flexDirection: 'row', gap: 6, marginTop: 4 },
+  // Çerçeve: bazı pastel paletlerde accent ile subtle birbirine çok yakın.
+  day: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dayText: { fontSize: 13, fontWeight: '700' },
+  note: { fontSize: 14, marginLeft: 16 },
+});

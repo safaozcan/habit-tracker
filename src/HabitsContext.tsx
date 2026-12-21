@@ -21,6 +21,7 @@ import {
 import type { CardPart } from './cardParts';
 import { changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
+import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
 import { hasHistory } from './stats';
@@ -145,6 +146,8 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       Alert.alert('Kaydedilemedi', 'Son değişiklik telefona kaydedilemedi. Lütfen tekrar dene.'),
     );
   }, [habits, status]);
+
+  useReminders(status === 'ready' ? habits : null);
 
   if (status !== 'ready') {
     return (

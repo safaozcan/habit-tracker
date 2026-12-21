@@ -17,6 +17,12 @@ export type Goal = {
   weekdays?: number[];
 };
 
+/** Güne göre saat: { 0: "08:00" }; Pazartesi 0, Pazar 6 */
+export type DayTimes = Partial<Record<number, string>>;
+
+/** Tek saat ("20:00", planlı her gün) ya da seçilen günlerin saatleri */
+export type ReminderTimes = string | DayTimes;
+
 export type Habit = Goal & {
   id: string;
   name: string;
@@ -34,6 +40,8 @@ export type Habit = Goal & {
   pauses?: { from: string; to?: string }[];
   /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
   dailyTarget?: number;
+  /** Yapılmadıysa bildirim gelecek saat. Yoksa hatırlatılmaz. */
+  reminder?: ReminderTimes;
   /** Eklendiği gün */
   createdOn: string;
   /** Silindiği gün. Silinenler Bugün'de görünmez, geçmişleri özetlerde kalır. */
@@ -57,6 +65,7 @@ export type HabitDraft = Pick<
   | 'weeklyTarget'
   | 'weekdays'
   | 'dailyTarget'
+  | 'reminder'
 >;
 
 export type ThemeMode = 'system' | 'light' | 'dark';

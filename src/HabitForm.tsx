@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,8 +15,10 @@ import { formatAmount, parseAmount } from './amount';
 import { DAYS, DAYS_FROM_MONDAY } from './dates';
 import { isSameGoal, toGoal } from './goals';
 import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
+import { requestReminderPermission } from './notifications';
 import type { Palette } from './palettes';
 import { isSameName } from './presets';
+import { DEFAULT_REMINDER, ReminderFields } from './ReminderFields';
 import { Segments } from './Segments';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
@@ -74,6 +77,7 @@ export function HabitForm({
   const [dailyTarget, setDailyTarget] = useState(
     initial.dailyTarget ? formatAmount(initial.dailyTarget) : '',
   );
+  const [reminder, setReminder] = useState(initial.reminder);
   const parsedDailyTarget = parseAmount(dailyTarget);
   // Alan görünmüyorsa içindeki yazı kaydetmeyi engellemesin.
   const dailyTargetInvalid =
@@ -89,6 +93,7 @@ export function HabitForm({
     !trimmedName && 'isim',
     !skipAmount && !trimmedUnit && 'ölçü birimi',
     !goal && (goalMode === 'days' ? 'en az bir gün' : 'haftalık hedef'),
+    typeof reminder === 'object' && Object.keys(reminder).length === 0 && 'hatırlatma günü',
   ].filter(Boolean);
   const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid;
   const toggleWeekday = (index: number) =>
@@ -109,6 +114,7 @@ export function HabitForm({
       weekdays: undefined,
       ...goal,
       dailyTarget: parsedDailyTarget ?? undefined,
+      reminder,
     });
   };
   const goalChanges =
@@ -121,6 +127,26 @@ export function HabitForm({
     !skipAmount &&
     trimmedUnit !== habit.unit &&
     Object.keys(habit.done).length > 0;
+
+  const toggleReminder = async (on: boolean) => {
+    if (!on) {
+      setReminder(undefined);
+      return;
+    }
+    if (await requestReminderPermission().catch(() => false)) {
+      setReminder(DEFAULT_REMINDER);
+      return;
+    }
+    Alert.alert(
+      'Bildirimlere izin verilmedi',
+      'Hatırlatıcı için telefonun ayarlarından bildirimlere izin vermelisin.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Ayarları aç', onPress: () => Linking.openSettings() },
+      ],
+      { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
+    );
+  };
 
   const confirmDelete = () => {
     Alert.alert(
@@ -194,7 +220,7 @@ export function HabitForm({
           </Text>
         )}
 
-        <View style={[styles.option, { backgroundColor: theme.card }]}>
+        <View style={[styles.option, styles.optionCard, { backgroundColor: theme.card }]}>
           <View style={styles.optionTexts}>
             <Text style={[styles.optionTitle, { color: theme.text }]}>Miktar sorma</Text>
             <Text style={[styles.optionNote, { color: theme.muted }]}>
@@ -369,6 +395,32 @@ export function HabitForm({
           </>
         )}
 
+        <Text style={labelStyle}>Hatırlatıcı</Text>
+        <View style={[styles.panel, styles.reminder, { backgroundColor: theme.card }]}>
+          <View style={styles.option}>
+            <View style={styles.optionTexts}>
+              <Text style={[styles.optionTitle, { color: theme.text }]}>Bildirim gönder</Text>
+              <Text style={[styles.optionNote, { color: theme.muted }]}>
+                O gün işaretlediysen bildirim gelmez.
+              </Text>
+            </View>
+            <Toggle
+              value={reminder !== undefined}
+              label="Bildirim gönder"
+              theme={theme}
+              onChange={toggleReminder}
+            />
+          </View>
+          {reminder !== undefined && (
+            <ReminderFields
+              value={reminder}
+              goalDays={goal?.weekdays ?? null}
+              theme={theme}
+              onChange={setReminder}
+            />
+          )}
+        </View>
+
         <Text style={labelStyle}>Renk</Text>
         <View style={[styles.panel, { backgroundColor: theme.card }]}>
           {colors.map((item) => {
@@ -485,10 +537,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 16,
     padding: 16,
-    marginTop: 12,
   },
+  optionCard: { borderRadius: 16, marginTop: 12 },
+  reminder: { flexDirection: 'column', flexWrap: 'nowrap', padding: 0 },
   optionTexts: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 16, fontWeight: '600' },
   optionNote: { fontSize: 14 },
