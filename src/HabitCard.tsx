@@ -11,8 +11,9 @@ import {
   getWeekCount,
   isDone,
   lastSevenDays,
+  weekStart,
 } from './dates';
-import { formatWeekdays, isExpected } from './goals';
+import { formatWeekdays, getWeekTarget, isExpected, isPaused } from './goals';
 import { getCardColors } from './habitColors';
 import { getCheckColors, type Palette } from './palettes';
 import { getDailyGoal, getDaySummary } from './records';
@@ -57,6 +58,8 @@ export function HabitCard({
   const isPast = selectedDay !== today;
   const streak = getStreak(habit, today);
   const weekCount = getWeekCount(habit.done, today);
+  const weekTarget = getWeekTarget(habit, weekStart(today));
+  const paused = isPaused(habit, selectedDay);
   const weeklyStreak = getWeeklyStreak(habit, today);
   const streakText = [
     streak > 0 && `🔥 ${streak} gün`,
@@ -99,10 +102,15 @@ export function HabitCard({
             <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
               {habit.name}
             </Text>
-            {shows('week') && (
+            {paused && (
+              <Text style={[styles.detail, styles.streak, { color: theme.text }]}>
+                ⏸ Ara verildi
+              </Text>
+            )}
+            {shows('week') && !paused && (
               <Text style={[styles.detail, { color: theme.muted }]}>
-                Bu hafta {weekCount}/{habit.weeklyTarget} gün
-                {weekCount >= habit.weeklyTarget ? ' ✓' : ''}
+                Bu hafta {weekTarget > 0 ? `${weekCount}/${weekTarget}` : weekCount} gün
+                {weekTarget > 0 && weekCount >= weekTarget ? ' ✓' : ''}
                 {habit.weekdays ? ` · ${formatWeekdays(habit.weekdays)}` : ''}
               </Text>
             )}

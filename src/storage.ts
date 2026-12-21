@@ -30,6 +30,8 @@ export type Habit = Goal & {
   template: TemplateId;
   /** Değiştirilmiş eski hedefler, eskiden yeniye. until: geçerli olduğu son gün */
   goalHistory?: (Goal & { until: string })[];
+  /** Ara verilen aralıklar, eskiden yeniye; iki uç da dahildir. `to` yoksa ara sürüyor. */
+  pauses?: { from: string; to?: string }[];
   /** İsteğe bağlı günlük miktar hedefi, `unit` cinsinden. Gün, hedefe ulaşılmasa da yapıldı sayılır. */
   dailyTarget?: number;
   /** Eklendiği gün */

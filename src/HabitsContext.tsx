@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 
 import type { CardPart } from './cardParts';
-import { changeGoal } from './goals';
+import { changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
@@ -63,6 +63,8 @@ type HabitsValue = {
   updateHabit: (id: string, draft: HabitDraft) => void;
   /** Verilen alışkanlıkları bu sıraya dizer; listede olmayanların yeri değişmez. */
   reorderHabits: (ids: string[]) => void;
+  /** Verilen günden itibaren ara verir ya da araya o gün son verir. */
+  setPaused: (id: string, day: string, paused: boolean) => void;
   /** Takibi bitirir; geçmiş kayıtlar özetler için saklanır. */
   deleteHabit: (id: string) => void;
   /** Silinmiş bir alışkanlığı özetlerde gizler ya da yeniden gösterir. */
@@ -258,11 +260,19 @@ export function HabitsProvider({ children }: PropsWithChildren) {
         const moving = new Set(queue);
         return current.map((habit) => (moving.has(habit) ? queue.shift()! : habit));
       }),
+    setPaused: (id, day, paused) =>
+      setHabits((current) =>
+        current.map((habit) => {
+          if (habit.id !== id) return habit;
+          return paused ? pauseFrom(habit, day) : resumeFrom(habit, day);
+        }),
+      ),
     deleteHabit: (id) =>
       setHabits((current) =>
         current.flatMap((habit) => {
           if (habit.id !== id) return [habit];
-          const deleted = { ...habit, deletedOn: today };
+          // Geri getirilirse ara verilmiş olarak dönmesin.
+          const deleted = { ...resumeFrom(habit, today), deletedOn: today };
           // Aynı gün eklenip hiç yapılmadan silinenin saklanacak geçmişi yoktur.
           return hasHistory(deleted, today) ? [deleted] : [];
         }),
