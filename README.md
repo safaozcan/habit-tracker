@@ -16,6 +16,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Tatil ya da hastalıkta ara verme; o günler hedefi düşürmez, serileri bozmaz
 - Her güne kısa not; gün yapılmamış olsa da yazılabilir
 - Kartları basılı tutup sürükleyerek sıralama
+- Belirli günlere kurulan alışkanlıkların kartı yalnızca o günlerde çıkar; diğerleri sayfanın altında kapalı bir listededir
 - Ana ekranda son 7 gün; geriye kaydırıp eski bir günü seçerek işaretleme
 - Günlük ve haftalık seri, son 7 günün görünümü
 - Aylık özet: önceki ayla karşılaştırma, günlerin yoğunluk takvimi, içgörüler ve alışkanlık şeritleri
@@ -62,6 +63,7 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/DetailSheet.tsx`: detay girişi (alanları şablondan çizer)
 - `src/HabitsContext.tsx`: ortak veri ve kaydetme
 - `src/storage.ts`: veri biçimi ve eski kayıtların dönüştürülmesi
+- `src/dayGroups.ts`: ana ekranda hangi günde hangi kartların çıkacağı
 - `src/goals.ts`: haftalık hedef, belirli günler, hedef geçmişi ve ara verme
 - `src/reminders.ts`, `src/notifications.ts`: hangi günlere bildirim kurulacağı ve telefona kurulması
 - `src/stats.ts`, `src/dates.ts`: özet ve seri hesapları

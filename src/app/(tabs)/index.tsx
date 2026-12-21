@@ -6,14 +6,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Sortable from 'react-native-sortables';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
+import { groupByDay } from '../../dayGroups';
 import { DayStrip } from '../../DayStrip';
-import { isExpected } from '../../goals';
 import { HabitCard } from '../../HabitCard';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
+import { OtherHabits } from '../../OtherHabits';
 import { isSameName } from '../../presets';
 import { confirmUnmark } from '../../records';
-import { firstDay } from '../../stats';
 import type { Habit, HabitDraft } from '../../storage';
 
 export default function TodayScreen() {
@@ -35,10 +35,7 @@ export default function TodayScreen() {
   const [pastDay, setPastDay] = useState<string | null>(null);
   const day = pastDay ?? today;
   const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
-  // Seçili günde henüz başlamamış alışkanlıklar gösterilmez.
-  const dayHabits = habits.filter((habit) => firstDay(habit) <= day);
-  const planned = dayHabits.filter((habit) => isDone(habit.done, day) || isExpected(habit, day));
-  const unplanned = dayHabits.filter((habit) => !planned.includes(habit));
+  const { planned, paused, otherDays } = groupByDay(habits, day);
   const [adding, setAdding] = useState(false);
   // Bugün zaten açıkken alttaki "+" düğmesine dokunmak yeni alışkanlık ekler.
   const navigation = useNavigation();
@@ -129,6 +126,9 @@ export default function TodayScreen() {
     </View>
   );
 
+  const openHistory = (habit: Habit) =>
+    router.push({ pathname: '/gecmis/[id]', params: { id: habit.id, gun: day } });
+
   const renderCard = (habit: Habit, onMove?: (direction: -1 | 1) => void) => (
     <HabitCard
       habit={habit}
@@ -139,9 +139,7 @@ export default function TodayScreen() {
       hiddenParts={hiddenParts}
       onMark={unlessDragging(() => toggleDay(habit))}
       onAdd={unlessDragging((step: number) => addToDay(habit.id, day, step))}
-      onHistory={unlessDragging(() =>
-        router.push({ pathname: '/gecmis/[id]', params: { id: habit.id, gun: day } }),
-      )}
+      onHistory={unlessDragging(() => openHistory(habit))}
       onMove={onMove}
     />
   );
@@ -153,16 +151,18 @@ export default function TodayScreen() {
         contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
       >
         {header}
-        {dayHabits.length === 0 ? (
+        {planned.length + paused.length === 0 ? (
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>{habits.length > 0 ? '🗓️' : '🌱'}</Text>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>
-              {habits.length > 0 ? 'Bu günde alışkanlık yok' : 'Henüz alışkanlık yok'}
+              {habits.length > 0 ? `${dayName ?? 'Bu gün'} için alışkanlık yok` : 'Henüz alışkanlık yok'}
             </Text>
             <Text style={[styles.emptyText, { color: theme.muted }]}>
-              {habits.length > 0
-                ? 'Alışkanlıkların bu tarihten sonra başladı.'
-                : 'Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.'}
+              {otherDays.length > 0
+                ? 'Alışkanlıkların haftanın başka günlerinde.'
+                : habits.length > 0
+                  ? 'Alışkanlıkların bu tarihten sonra başladı.'
+                  : 'Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.'}
             </Text>
           </View>
         ) : (
@@ -189,15 +189,18 @@ export default function TodayScreen() {
             renderItem={({ item }) => renderCard(item, (direction) => moveHabit(item.id, direction))}
           />
         )}
-        {unplanned.length > 0 && (
-          <View style={styles.unplanned}>
+        {paused.length > 0 && (
+          <View style={styles.paused}>
             <Text style={[styles.section, { color: theme.muted }]} accessibilityRole="header">
-              {dayName ?? 'O gün'} planda yok
+              Ara verilenler
             </Text>
-            {unplanned.map((habit) => (
+            {paused.map((habit) => (
               <View key={habit.id}>{renderCard(habit)}</View>
             ))}
           </View>
+        )}
+        {otherDays.length > 0 && (
+          <OtherHabits habits={otherDays} day={day} theme={theme} onOpen={openHistory} />
         )}
       </Animated.ScrollView>
 
@@ -227,7 +230,7 @@ const styles = StyleSheet.create({
   header: { gap: 16, marginBottom: 4 },
   title: { fontSize: 34, fontWeight: '800' },
   date: { fontSize: 16, marginTop: 2 },
-  unplanned: { gap: 12, marginTop: 12 },
+  paused: { gap: 12, marginTop: 12 },
   section: { fontSize: 14, fontWeight: '600', marginLeft: 4 },
   empty: { alignItems: 'center', paddingTop: 64, gap: 8 },
   emptyEmoji: { fontSize: 56 },

@@ -72,7 +72,11 @@ export function getDayShare(habit: Habit, day: string): number {
 
 /** O gün yapılması bekleniyor mu? Ara verilen ve planda olmayan günlerde beklenmez. */
 export function isExpected(habit: Habit, day: string): boolean {
-  if (isPaused(habit, day)) return false;
+  return !isPaused(habit, day) && isScheduled(habit, day);
+}
+
+/** Hedef o günü kapsıyor mu? Ara verilmiş olmasına bakmaz. */
+export function isScheduled(habit: Habit, day: string): boolean {
   const { weekdays } = goalOn(habit, day);
   return !weekdays || weekdays.includes(weekdayIndex(day));
 }
