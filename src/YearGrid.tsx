@@ -4,6 +4,7 @@ import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } fr
 import { addDays, monthName, monthNames, weekStart } from './dates';
 import { getHeatColors } from './habitColors';
 import { HeatLegend } from './HeatLegend';
+import { useT } from './i18n';
 import { describeMonth, getLevel, type DayRate, type MonthSummary } from './periodSummary';
 import type { Theme } from './theme';
 
@@ -39,6 +40,7 @@ function groupWeeks(rates: DayRate[]): Week[][] {
 
 /** Yılın her gününü tek blokta gösteren ızgara: sütunlar hafta, satırlar gün */
 export function YearGrid({ rates, months, today, theme, margin, onSelectMonth }: Props) {
+  const { t } = useT();
   const { width } = useWindowDimensions();
   const groups = groupWeeks(rates);
 
@@ -78,7 +80,7 @@ export function YearGrid({ rates, months, today, theme, margin, onSelectMonth }:
         })}
       </View>
       <View style={styles.footer}>
-        <Text style={[styles.hint, { color: theme.muted }]}>Açmak için bir aya dokun</Text>
+        <Text style={[styles.hint, { color: theme.muted }]}>{t('yearGrid.hint')}</Text>
         <HeatLegend theme={theme} />
       </View>
     </View>

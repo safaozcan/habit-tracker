@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatAmount } from './amount';
+import { weekdayLabels } from './dates';
 import { getHeatColors } from './habitColors';
+import { useT } from './i18n';
 import type { Insights, YearInsights } from './periodSummary';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
 
-const WEEK = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
 const BAR_AREA = 48;
 
 type Props = {
@@ -19,11 +20,12 @@ type Props = {
 
 /** Dönemin öne çıkanları; yalnızca anlamlı olan kartlar çizilir. */
 export function InsightCards({ insights, period, theme }: Props) {
+  const { t, tp } = useT();
   const { fontScale } = useWindowDimensions();
   const { best, hardest, streak, totals, weekday, steadiest, changes } = insights;
   const changeText = [
-    changes?.added ? `${changes.added}\u00a0eklendi` : '',
-    changes?.dropped ? `${changes.dropped}\u00a0bırakıldı` : '',
+    changes?.added ? t('insight.changesAdded', { count: changes.added }) : '',
+    changes?.dropped ? t('insight.changesDropped', { count: changes.dropped }) : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -49,34 +51,41 @@ export function InsightCards({ insights, period, theme }: Props) {
   );
 
   const heat = getHeatColors(theme);
+  const initials = weekdayLabels('narrow');
   return (
     <View style={styles.grid}>
-      {best && card('En iyi alışkanlık', best.name, `%${best.percent}`)}
+      {best && card(t('insight.best'), best.name, t('common.percent', { value: best.percent }))}
       {hardest &&
-        card('Zorlandığın alışkanlık', hardest.name, `${hardest.count}/${hardest.planned} gün`)}
+        card(
+          t('insight.hardest'),
+          hardest.name,
+          tp('insight.hardestNote', hardest.planned, { done: hardest.count }),
+        )}
       {streak &&
         card(
-          period === 'month' ? 'Bu ayın en uzun serisi' : 'Yılın en uzun serisi',
-          `${streak.days} gün`,
+          t(period === 'month' ? 'insight.streakMonth' : 'insight.streakYear'),
+          tp('common.days', streak.days),
           streak.name,
         )}
       {totals.length > 0 &&
         card(
-          'Toplamlar',
+          t('insight.totals'),
           // Sayı ile birimi ayrı satırlara düşmesin.
           totals.map(({ unit, total }) => `${formatAmount(total)}\u00a0${unitLabel(unit, total)}`).join(' · '),
         )}
       {steadiest &&
         card(
-          'En istikrarlı alışkanlık',
+          t('insight.steadiest'),
           steadiest.name,
-          steadiest.lowest === 100 ? 'her ay %100' : `her ay en az %${steadiest.lowest}`,
+          steadiest.lowest === 100
+            ? t('insight.steadyAll')
+            : t('insight.steadyMin', { percent: steadiest.lowest }),
         )}
-      {changeText !== '' && card('Yıl içinde alışkanlıkların', changeText)}
+      {changeText !== '' && card(t('insight.changesTitle'), changeText)}
       {weekday &&
         card(
-          'Haftanın günleri',
-          `En verimli günün: ${weekday.name}`,
+          t('insight.weekdayTitle'),
+          t('insight.weekdayBest', { day: weekday.name }),
           undefined,
           <View style={styles.bars}>
             {weekday.rates.map((rate, i) => (
@@ -100,7 +109,7 @@ export function InsightCards({ insights, period, theme }: Props) {
                     i === weekday.index && { color: theme.text, fontWeight: '800' },
                   ]}
                 >
-                  {WEEK[i]}
+                  {initials[i]}
                 </Text>
               </View>
             ))}

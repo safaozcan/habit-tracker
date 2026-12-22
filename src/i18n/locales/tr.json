@@ -361,8 +361,8 @@
   "dayStrip.dayStatus": "{day}, {total} alışkanlıktan {done} yapıldı",
   "detail.unsavedTitle": "Değişiklikler kaydedilmedi",
   "detail.unsavedMessage": "Kaydetmeden çıkarsan girdiklerin kaybolur.",
-  "detail.pickItem": "{item} seç",
-  "detail.addItem": "+ {item} ekle",
+  "detail.pickItem": "{Item} seç",
+  "detail.addItem": "+ {Item} ekle",
   "detail.invalidNumber": "Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5).",
   "detail.total": "Toplam {amount}",
   "item.decrease": "{name}, {row} azalt",
@@ -386,5 +386,131 @@
   },
   "strip.deletedOn": "{date} tarihinde silindi",
   "strip.hideLabel": "{name} alışkanlığını özetlerde gizle",
-  "strip.hide": "Gizle"
+  "strip.hide": "Gizle",
+  "summary.title": "Özet",
+  "summary.previousPeriod": "Önceki dönem",
+  "summary.nextPeriod": "Sonraki dönem",
+  "summary.month": "Aylık",
+  "summary.year": "Yıllık",
+  "summary.hitCurrentMonth": "Bu ay hedeflerinin %{percent|accusative} tuttun",
+  "summary.hitMonth": "{month|inMonth} hedeflerinin %{percent|accusative} tuttun",
+  "summary.hitYear": "{year|inYear} hedeflerinin %{percent|accusative} tuttun",
+  "summary.activeDays": {
+    "one": "Yılın {count} gününde en az bir alışkanlık yaptın",
+    "other": "Yılın {count} gününde en az bir alışkanlık yaptın"
+  },
+  "summary.hiddenTitle": "Gizlenen alışkanlıklar ({count})",
+  "summary.show": "Göster",
+  "summary.deleteForever": "Tamamen sil",
+  "summary.showLabel": "{name} alışkanlığını özetlerde göster",
+  "summary.deleteLabel": "{name} alışkanlığını tamamen sil",
+  "summary.deleteTitle": "Tamamen silinsin mi?",
+  "summary.deleteMessage": "“{name}” telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+  "summary.deleteMessageRecords": {
+    "one": "“{name}” ve {count} günlük kaydı telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+    "other": "“{name}” ve {count} günlük kaydı telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz."
+  },
+  "summary.emptyNoHabits": "Özet için önce Bugün sekmesinden bir alışkanlık ekle.",
+  "summary.emptyNoTracked": "Bu dönemde takip edilen alışkanlık yok.",
+  "summary.dayNotYet": "{date}: henüz gelmedi",
+  "summary.dayNoTracking": "{date}: takip yok",
+  "summary.dayOneDone": "{date}: 1 alışkanlık yapıldı",
+  "summary.dayOneMissed": "{date}: 1 alışkanlık yapılmadı",
+  "summary.dayNoneDone": "{date}: {tracked} alışkanlıktan hiçbiri yapılmadı",
+  "summary.dayAllDone": "{date}: {tracked} alışkanlığın hepsi yapıldı",
+  "summary.daySomeDone": "{date}: {tracked} alışkanlıktan {done|possessive} yapıldı",
+  "summary.monthNotYet": "{month}: henüz gelmedi",
+  "summary.monthNoTracking": "{month}: takip yok",
+  "summary.monthNoneDone": {
+    "one": "{month}: {count} günün hiçbirinde alışkanlık yapılmadı",
+    "other": "{month}: {count} günün hiçbirinde alışkanlık yapılmadı"
+  },
+  "summary.monthSomeDone": {
+    "one": "{month}: {count} günün {active|locative} en az bir alışkanlık, hedeflerin %{percent|possessive}",
+    "other": "{month}: {count} günün {active|locative} en az bir alışkanlık, hedeflerin %{percent|possessive}"
+  },
+  "summary.betterThanMonth": {
+    "one": "{month|fromMonth} {count} puan iyi",
+    "other": "{month|fromMonth} {count} puan iyi"
+  },
+  "summary.worseThanMonth": {
+    "one": "{month|fromMonth} {count} puan geride",
+    "other": "{month|fromMonth} {count} puan geride"
+  },
+  "summary.sameAsMonth": "{month|withMonth} aynı",
+  "summary.betterThanYear": {
+    "one": "{year|fromYear} {count} puan iyi",
+    "other": "{year|fromYear} {count} puan iyi"
+  },
+  "summary.worseThanYear": {
+    "one": "{year|fromYear} {count} puan geride",
+    "other": "{year|fromYear} {count} puan geride"
+  },
+  "summary.sameAsYear": "{year|withYear} aynı",
+  "summary.monthPartialNote": {
+    "one": "ayın ilk günü karşılaştırıldı",
+    "other": "ayın ilk {count} günü karşılaştırıldı"
+  },
+  "summary.yearNoteFirstDay": "1 Ocak karşılaştırıldı",
+  "summary.yearNoteRange": "1 Ocak–{date} karşılaştırıldı",
+  "heat.legendLabel": "Renkler: açıktan belirgine, az yapılandan hepsi yapılana",
+  "heat.low": "az",
+  "heat.full": "tam",
+  "calendar.perfectDays": {
+    "one": "{count} gün hepsini yaptın",
+    "other": "{count} gün hepsini yaptın"
+  },
+  "calendar.noPerfectDay": "Hepsini yaptığın gün yok",
+  "yearGrid.hint": "Açmak için bir aya dokun",
+  "trend.title": "Aylara göre hedef yüzdesi",
+  "trend.barLabel": "{month}, yüzde {percent}. Ayı aç",
+  "trend.extremes": "En iyi ayın {best} (%{bestPercent}), en zor ayın {hardest} (%{hardestPercent})",
+  "insight.best": "En iyi alışkanlık",
+  "insight.hardest": "Zorlandığın alışkanlık",
+  "insight.hardestNote": {
+    "one": "{done}/{count} gün",
+    "other": "{done}/{count} gün"
+  },
+  "insight.streakMonth": "Bu ayın en uzun serisi",
+  "insight.streakYear": "Yılın en uzun serisi",
+  "insight.totals": "Toplamlar",
+  "insight.steadiest": "En istikrarlı alışkanlık",
+  "insight.steadyAll": "her ay %100",
+  "insight.steadyMin": "her ay en az %{percent}",
+  "insight.changesTitle": "Yıl içinde alışkanlıkların",
+  "insight.changesAdded": "{count} eklendi",
+  "insight.changesDropped": "{count} bırakıldı",
+  "insight.weekdayTitle": "Haftanın günleri",
+  "insight.weekdayBest": "En verimli günün: {day}",
+  "chart.dailyTarget": "Günlük hedef: {target} {unit}",
+  "chart.weeklyTarget": {
+    "one": "Haftalık hedef: {target} gün",
+    "other": "Haftalık hedef: {target} gün"
+  },
+  "chart.others": "Diğerleri",
+  "chart.unnamed": "Adı girilmemiş",
+  "chart.thousand": "{value} bin",
+  "chart.barValue": "{name}: {value}",
+  "chart.total": "Toplam {amount}",
+  "chart.empty": "Bu dönemde kayıt yok. Kayıt ekledikçe grafikler burada görünür.",
+  "chart.tileDays": "Yapılan gün",
+  "chart.tilePlanned": "hedef {planned}",
+  "chart.tileStreak": "En uzun seri",
+  "chart.tileAverage": "Günlük ortalama",
+  "chart.tileAverageNote": "miktar girilen günlerde",
+  "chart.tileHighest": "En yüksek",
+  "chart.progressRange": "{label}: ilk {first}, son {last}",
+  "chart.progressSingle": "{label}: {value}",
+  "chart.weeksTitle": "Hafta hafta yapılan gün",
+  "chart.weeksHint": "Ayrıntı için bir çubuğa dokun",
+  "chart.monthsTitle": "Ay ay yapılan gün",
+  "chart.weekdaysTitle": "Haftanın hangi günleri",
+  "chart.weekdaysHint": "Her gün kaç kez yaptığın",
+  "record.remaining": "{amount} {unit} kaldı",
+  "record.unmarkTitle": "İşaret kaldırılsın mı?",
+  "record.deleteTitle": "Kayıt silinsin mi?",
+  "record.unmarkMessage": "{date} için girdiğin bilgiler de silinecek: {summary}",
+  "record.remove": "Kaldır",
+  "goal.weekdays": "Hafta içi",
+  "goal.weekend": "Hafta sonu"
 }

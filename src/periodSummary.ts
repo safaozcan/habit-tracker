@@ -1,7 +1,8 @@
 /** Aylık ve yıllık özetin ekrandan bağımsız hesapları. month: 0-11 */
 
 import { getLongestStreak, round } from './charts';
-import { addDays, dayName, dayNumber, formatShort, isDone, monthName, monthNames, weekdayIndex } from './dates';
+import { addDays, dayNumber, formatShort, isDone, monthName, monthNames, weekdayIndex, weekdayLabels } from './dates';
+import { t, tp } from './i18n';
 import { isExpected } from './goals';
 import {
   daysBetween,
@@ -15,16 +16,7 @@ import {
   type HabitStats,
 } from './stats';
 import type { Habit } from './storage';
-import {
-  fromYear,
-  inMonthName,
-  inYear,
-  withAccusative,
-  withLocative,
-  withMonthName,
-  withPossessive,
-  withYear,
-} from './i18n/grammar/tr';
+import { inMonthName, inYear, withAccusative, withPossessive } from './i18n/grammar/tr';
 import { normalizeUnit } from './units';
 import { habitName } from './habitName';
 
@@ -108,11 +100,11 @@ export function getLevel({ done, tracked }: DayRate): number | null {
 /** "12 Aralık: 3 alışkanlıktan 2'si yapıldı" */
 export function describeDay({ day, done, tracked }: DayRate, today: string): string {
   const date = formatShort(day);
-  if (tracked === 0) return `${date}: ${day > today ? 'henüz gelmedi' : 'takip yok'}`;
-  if (tracked === 1) return `${date}: 1 alışkanlık ${done ? 'yapıldı' : 'yapılmadı'}`;
-  if (done === 0) return `${date}: ${tracked} alışkanlıktan hiçbiri yapılmadı`;
-  if (done === tracked) return `${date}: ${tracked} alışkanlığın hepsi yapıldı`;
-  return `${date}: ${tracked} alışkanlıktan ${withPossessive(done)} yapıldı`;
+  if (tracked === 0) return t(day > today ? 'summary.dayNotYet' : 'summary.dayNoTracking', { date });
+  if (tracked === 1) return t(done ? 'summary.dayOneDone' : 'summary.dayOneMissed', { date });
+  if (done === 0) return t('summary.dayNoneDone', { date, tracked });
+  if (done === tracked) return t('summary.dayAllDone', { date, tracked });
+  return t('summary.daySomeDone', { date, tracked, done });
 }
 
 // --- Önceki dönemle karşılaştırma ---
@@ -130,13 +122,13 @@ function compare(
   end: string,
   today: string,
   percent: number,
-  names: { from: string; same: string },
+  describe: { better: (points: number) => string; worse: (points: number) => string; same: string },
 ): string | null {
   const stats = habits.flatMap((habit) => getHabitStats(habit, start, end, today) ?? []);
   if (stats.length === 0) return null;
   const diff = percent - getOverallPercent(stats);
-  if (diff === 0) return `${names.same} aynı`;
-  return `${names.from} ${Math.abs(diff)} puan ${diff > 0 ? 'iyi' : 'geride'}`;
+  if (diff === 0) return describe.same;
+  return diff > 0 ? describe.better(diff) : describe.worse(-diff);
 }
 
 /**
@@ -156,15 +148,17 @@ export function getMonthComparison(
   const sameDay = addDays(start, dayNumber(today) - 1);
   const partial = isCurrent && sameDay < end;
 
+  const previousName = monthName(previous);
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
-    from: `${inMonth(previous)}n`,
-    same: withMonthName(monthName(previous)),
+    better: (points) => tp('summary.betterThanMonth', points, { month: previousName }),
+    worse: (points) => tp('summary.worseThanMonth', points, { month: previousName }),
+    same: t('summary.sameAsMonth', { month: previousName }),
   });
   if (!text) return null;
   const days = dayNumber(sameDay);
   return {
     text,
-    note: partial ? `ayın ilk ${days === 1 ? '' : `${days} `}günü karşılaştırıldı` : null,
+    note: partial ? tp('summary.monthPartialNote', days) : null,
   };
 }
 
@@ -183,13 +177,18 @@ export function getYearComparison(
   const date = today.slice(5) === '02-29' ? '02-28' : today.slice(5);
   const sameDay = `${year - 1}-${date}`;
   const partial = today <= yearRange(year)[1] && sameDay < end;
+  const previousYear = year - 1;
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
-    from: fromYear(year - 1),
-    same: withYear(year - 1),
+    better: (points) => tp('summary.betterThanYear', points, { year: previousYear }),
+    worse: (points) => tp('summary.worseThanYear', points, { year: previousYear }),
+    same: t('summary.sameAsYear', { year: previousYear }),
   });
   if (!text) return null;
-  const range = sameDay === start ? '1 Ocak' : `1 Ocak–${formatShort(sameDay)}`;
-  return { text, note: partial ? `${range} karşılaştırıldı` : null };
+  const note =
+    sameDay === start
+      ? t('summary.yearNoteFirstDay')
+      : t('summary.yearNoteRange', { date: formatShort(sameDay) });
+  return { text, note: partial ? note : null };
 }
 
 // --- Yılın ayları ---
@@ -229,10 +228,9 @@ export function getMonthSummaries(
 /** "Mart: 31 günün 22'sinde en az bir alışkanlık, hedeflerin %74'ü" */
 export function describeMonth({ month, percent, tracked, active, isFuture }: MonthSummary): string {
   const name = monthName(month);
-  if (percent === null) return `${name}: ${isFuture ? 'henüz gelmedi' : 'takip yok'}`;
-  if (active === 0) return `${name}: ${tracked} günün hiçbirinde alışkanlık yapılmadı`;
-  const days = `${tracked} günün ${withLocative(active)} en az bir alışkanlık`;
-  return `${name}: ${days}, hedeflerin %${withPossessive(percent)}`;
+  if (percent === null) return t(isFuture ? 'summary.monthNotYet' : 'summary.monthNoTracking', { month: name });
+  if (active === 0) return tp('summary.monthNoneDone', tracked, { month: name });
+  return tp('summary.monthSomeDone', tracked, { month: name, active, percent });
 }
 
 type RatedMonth = { month: number; percent: number };
@@ -330,7 +328,7 @@ export function getInsights(
     hardest: hardest && hardest.percent < best.percent ? hardest : null,
     streak,
     totals: getUnitTotals(items),
-    weekday: hasWeekday ? { name: dayName((index + 1) % 7, 'long'), index, rates: averages } : null,
+    weekday: hasWeekday ? { name: weekdayLabels('long')[index], index, rates: averages } : null,
   };
 }
 

@@ -1,4 +1,5 @@
-import { addDays, dayName, weekdayIndex } from './dates';
+import { addDays, weekdayLabels, weekdayIndex } from './dates';
+import { t } from './i18n';
 import type { DailyTarget, Goal, Habit } from './storage';
 
 /** Hedef eksikse null. weekdays: belirli günler seçiliyorsa o günler; hepsi seçiliyse her gündür. */
@@ -84,9 +85,10 @@ export function isScheduled(habit: Habit, day: string): boolean {
 /** "Pzt, Çar, Cum" */
 export function formatWeekdays(weekdays: number[]): string {
   const key = weekdays.join('');
-  if (key === '01234') return 'Hafta içi';
-  if (key === '56') return 'Hafta sonu';
-  return weekdays.map((index) => dayName((index + 1) % 7, 'short')).join(', ');
+  if (key === '01234') return t('goal.weekdays');
+  if (key === '56') return t('goal.weekend');
+  const labels = weekdayLabels('short');
+  return weekdays.map((index) => labels[index]).join(', ');
 }
 
 /** Değişen hedefin geçmişi: eskisi düne kadar geçerli sayılır. */

@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
+import { t } from './i18n';
 import { dailyTargetOn } from './goals';
 import type { Habit } from './storage';
 import { summarize, type Details } from './templates';
@@ -88,7 +89,7 @@ export function getRemaining(habit: Habit, day: string): string | null {
   const amount = habit.partial?.[day];
   if (!target || amount === undefined || amount >= target) return null;
   const left = Math.round((target - amount) * 100) / 100;
-  return `${formatAmount(left)} ${unitLabel(habit.unit, left)} kaldı`;
+  return t('record.remaining', { amount: formatAmount(left), unit: unitLabel(habit.unit, left) });
 }
 
 /** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
@@ -108,11 +109,11 @@ export function confirmUnmark(habit: Habit, day: string, theme: Theme, onConfirm
     return;
   }
   Alert.alert(
-    day in habit.done ? 'İşaret kaldırılsın mı?' : 'Kayıt silinsin mi?',
-    `${formatLong(day)} için girdiğin bilgiler de silinecek: ${summary}`,
+    t(day in habit.done ? 'record.unmarkTitle' : 'record.deleteTitle'),
+    t('record.unmarkMessage', { date: formatLong(day), summary }),
     [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Kaldır', style: 'destructive', onPress: onConfirm },
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('record.remove'), style: 'destructive', onPress: onConfirm },
     ],
     { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
   );

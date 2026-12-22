@@ -343,8 +343,8 @@
   "card.moveDown": "Move down",
   "card.paused": "⏸ Paused",
   "card.weekProgress": {
-    "one": "This week {value} day",
-    "other": "This week {value} days"
+    "one": "This week: {value} day",
+    "other": "This week: {value} days"
   },
   "card.dayLine": "{day}: {text}",
   "card.dailyGoal": "Daily goal: {goal}",
@@ -370,7 +370,7 @@
   "item.change": "{name}, change",
   "item.delete": "{name}, delete",
   "item.countRange": "Enter a number from 1 to {max}.",
-  "item.rowLabel": "{row} {n}",
+  "item.rowLabel": "{Row} {n}",
   "item.rowFieldLabel": "{name}, {row} {n}, {field}",
   "item.invalidNumber": "Enter a valid number (e.g. 10 or 62.5).",
   "item.applyToAll": "Apply {row} {n} values to all",
@@ -386,5 +386,131 @@
   },
   "strip.deletedOn": "Deleted on {date}",
   "strip.hideLabel": "Hide {name} from summaries",
-  "strip.hide": "Hide"
+  "strip.hide": "Hide",
+  "summary.title": "Summary",
+  "summary.previousPeriod": "Previous period",
+  "summary.nextPeriod": "Next period",
+  "summary.month": "Monthly",
+  "summary.year": "Yearly",
+  "summary.hitCurrentMonth": "You hit {percent}% of your goals this month",
+  "summary.hitMonth": "You hit {percent}% of your goals in {month}",
+  "summary.hitYear": "You hit {percent}% of your goals in {year}",
+  "summary.activeDays": {
+    "one": "You did at least one habit on {count} day this year",
+    "other": "You did at least one habit on {count} days this year"
+  },
+  "summary.hiddenTitle": "Hidden habits ({count})",
+  "summary.show": "Show",
+  "summary.deleteForever": "Delete permanently",
+  "summary.showLabel": "Show {name} in summaries",
+  "summary.deleteLabel": "Delete {name} permanently",
+  "summary.deleteTitle": "Delete permanently?",
+  "summary.deleteMessage": "“{name}” will be permanently deleted from this phone. This can’t be undone.",
+  "summary.deleteMessageRecords": {
+    "one": "“{name}” and its {count} day of records will be permanently deleted from this phone. This can’t be undone.",
+    "other": "“{name}” and its {count} days of records will be permanently deleted from this phone. This can’t be undone."
+  },
+  "summary.emptyNoHabits": "To see a summary, first add a habit from the Today tab.",
+  "summary.emptyNoTracked": "No habits were tracked in this period.",
+  "summary.dayNotYet": "{date}: not yet",
+  "summary.dayNoTracking": "{date}: not tracked",
+  "summary.dayOneDone": "{date}: 1 habit done",
+  "summary.dayOneMissed": "{date}: 1 habit not done",
+  "summary.dayNoneDone": "{date}: none of {tracked} habits done",
+  "summary.dayAllDone": "{date}: all {tracked} habits done",
+  "summary.daySomeDone": "{date}: {done} of {tracked} habits done",
+  "summary.monthNotYet": "{month}: not yet",
+  "summary.monthNoTracking": "{month}: not tracked",
+  "summary.monthNoneDone": {
+    "one": "{month}: no habits done on {count} tracked day",
+    "other": "{month}: no habits done on {count} tracked days"
+  },
+  "summary.monthSomeDone": {
+    "one": "{month}: at least one habit on {active} of {count} day, {percent}% of goals",
+    "other": "{month}: at least one habit on {active} of {count} days, {percent}% of goals"
+  },
+  "summary.betterThanMonth": {
+    "one": "{count} point better than {month}",
+    "other": "{count} points better than {month}"
+  },
+  "summary.worseThanMonth": {
+    "one": "{count} point behind {month}",
+    "other": "{count} points behind {month}"
+  },
+  "summary.sameAsMonth": "Same as {month}",
+  "summary.betterThanYear": {
+    "one": "{count} point better than {year}",
+    "other": "{count} points better than {year}"
+  },
+  "summary.worseThanYear": {
+    "one": "{count} point behind {year}",
+    "other": "{count} points behind {year}"
+  },
+  "summary.sameAsYear": "Same as {year}",
+  "summary.monthPartialNote": {
+    "one": "Compared over the first day of each month",
+    "other": "Compared over the first {count} days of each month"
+  },
+  "summary.yearNoteFirstDay": "Compared on January 1",
+  "summary.yearNoteRange": "Compared from January 1 to {date}",
+  "heat.legendLabel": "Colors: from light to bold, from a few done to all done",
+  "heat.low": "few",
+  "heat.full": "all",
+  "calendar.perfectDays": {
+    "one": "You did everything on {count} day",
+    "other": "You did everything on {count} days"
+  },
+  "calendar.noPerfectDay": "No day with everything done",
+  "yearGrid.hint": "Tap a month to open it",
+  "trend.title": "Goal percentage by month",
+  "trend.barLabel": "{month}, {percent} percent. Open month",
+  "trend.extremes": "Best month: {best} ({bestPercent}%), hardest month: {hardest} ({hardestPercent}%)",
+  "insight.best": "Best habit",
+  "insight.hardest": "Hardest habit",
+  "insight.hardestNote": {
+    "one": "{done}/{count} day",
+    "other": "{done}/{count} days"
+  },
+  "insight.streakMonth": "Longest streak this month",
+  "insight.streakYear": "Longest streak this year",
+  "insight.totals": "Totals",
+  "insight.steadiest": "Most consistent habit",
+  "insight.steadyAll": "100% every month",
+  "insight.steadyMin": "at least {percent}% every month",
+  "insight.changesTitle": "Your habits this year",
+  "insight.changesAdded": "{count} added",
+  "insight.changesDropped": "{count} dropped",
+  "insight.weekdayTitle": "Days of the week",
+  "insight.weekdayBest": "Your most productive day: {day}",
+  "chart.dailyTarget": "Daily goal: {target} {unit}",
+  "chart.weeklyTarget": {
+    "one": "Weekly goal: {target} day",
+    "other": "Weekly goal: {target} days"
+  },
+  "chart.others": "Others",
+  "chart.unnamed": "No name entered",
+  "chart.thousand": "{value}k",
+  "chart.barValue": "{name}: {value}",
+  "chart.total": "Total {amount}",
+  "chart.empty": "No records in this period. Charts will appear here as you add records.",
+  "chart.tileDays": "Days done",
+  "chart.tilePlanned": "goal {planned}",
+  "chart.tileStreak": "Longest streak",
+  "chart.tileAverage": "Daily average",
+  "chart.tileAverageNote": "on days with an amount",
+  "chart.tileHighest": "Highest",
+  "chart.progressRange": "{label}: first {first}, last {last}",
+  "chart.progressSingle": "{label}: {value}",
+  "chart.weeksTitle": "Days done by week",
+  "chart.weeksHint": "Tap a bar for details",
+  "chart.monthsTitle": "Days done by month",
+  "chart.weekdaysTitle": "Which days of the week",
+  "chart.weekdaysHint": "How many times you did it on each day",
+  "record.remaining": "{amount} {unit} left",
+  "record.unmarkTitle": "Remove the mark?",
+  "record.deleteTitle": "Delete the record?",
+  "record.unmarkMessage": "The details you entered for {date} will be deleted too: {summary}",
+  "record.remove": "Remove",
+  "goal.weekdays": "Weekdays",
+  "goal.weekend": "Weekends"
 }

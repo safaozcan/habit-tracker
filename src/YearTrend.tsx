@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { monthName } from './dates';
 import { getHeatColors } from './habitColors';
+import { useT } from './i18n';
 import { getBestAndHardestMonth, type MonthSummary } from './periodSummary';
 import type { Theme } from './theme';
 
@@ -15,13 +16,14 @@ type Props = {
 
 /** Ayların genel yüzdesi. Ölçek hep 0-100'dür; bir çubuğa dokununca o ay açılır. */
 export function YearTrend({ months, theme, onSelectMonth }: Props) {
+  const { t } = useT();
   const heat = getHeatColors(theme);
   const extremes = getBestAndHardestMonth(months);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
       <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-        Aylara göre hedef yüzdesi
+        {t('trend.title')}
       </Text>
       <View style={styles.columns}>
         {months.map(({ month, percent, isFuture }) => {
@@ -34,7 +36,7 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
               accessible={percent !== null}
               accessibilityRole="button"
               accessibilityLabel={
-                percent === null ? undefined : `${monthName(month)}, yüzde ${percent}. Ayı aç`
+                percent === null ? undefined : t('trend.barLabel', { month: monthName(month), percent })
               }
               style={({ pressed }) => [styles.column, pressed && styles.pressed]}
             >
@@ -79,8 +81,12 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
       </View>
       {extremes && (
         <Text style={[styles.sentence, { color: theme.text }]}>
-          En iyi ayın {monthName(extremes.best.month)} (%{extremes.best.percent}), en zor ayın{' '}
-          {monthName(extremes.hardest.month)} (%{extremes.hardest.percent})
+          {t('trend.extremes', {
+            best: monthName(extremes.best.month),
+            bestPercent: extremes.best.percent,
+            hardest: monthName(extremes.hardest.month),
+            hardestPercent: extremes.hardest.percent,
+          })}
         </Text>
       )}
     </View>

@@ -67,12 +67,22 @@ function lookup(key: string): Message {
   return MESSAGES[current][key] ?? MESSAGES[SOURCE_LANGUAGE][key];
 }
 
+/** Büyük harfle başlayan yer tutucu ({Item}), küçük harfli parametrenin ilk harfi büyütülmüş hâlidir. */
+function capitalized(value: string | number): string {
+  const text = String(value);
+  return text.charAt(0).toLocaleUpperCase(getLanguageTag()) + text.slice(1);
+}
+
 function fill(text: string, params?: Params): string {
   return text.replace(/\{(\w+)(?:\|(\w+))?\}/g, (match, name: string, format?: string) => {
-    const value = params?.[name];
+    let value = params?.[name];
+    if (value === undefined && /^[A-Z]/.test(name)) {
+      const base = params?.[name.charAt(0).toLowerCase() + name.slice(1)];
+      if (base !== undefined) value = capitalized(base);
+    }
     if (value === undefined) return match;
     const formatter = format ? FORMATTERS[current]?.[format] : undefined;
-    return formatter ? formatter(Number(value)) : String(value);
+    return formatter ? formatter(value) : String(value);
   });
 }
 

@@ -24,6 +24,11 @@ export function inMonthName(name: string): string {
   return `${name}'${HARD_MONTHS.includes(name) ? 't' : 'd'}${FRONT_MONTHS.includes(name) ? 'e' : 'a'}`;
 }
 
+/** "Kasım'dan" */
+export function fromMonthName(name: string): string {
+  return `${inMonthName(name)}n`;
+}
+
 /** "Kasım'la" */
 export function withMonthName(name: string): string {
   return `${name}'l${FRONT_MONTHS.includes(name) ? 'e' : 'a'}`;

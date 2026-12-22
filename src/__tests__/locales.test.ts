@@ -7,12 +7,12 @@ const files: Record<string, Record<string, Value>> = { tr, en };
 
 const kind = (value: Value) => (typeof value === 'string' ? 'string' : Array.isArray(value) ? 'list' : 'plural');
 
-/** "{name}" ve "{n|possessive}" içindeki ad kümesi */
+/** "{name}" ve "{n|possessive}" içindeki ad kümesi; "{Name}" büyük harfli biçim "name" sayılır. */
 function placeholders(value: Value): string[] {
   const texts = typeof value === 'string' ? [value] : Array.isArray(value) ? value : Object.values(value);
   const names = new Set<string>();
   for (const text of texts) {
-    for (const match of text.matchAll(/\{(\w+)(?:\|\w+)?\}/g)) names.add(match[1]);
+    for (const match of text.matchAll(/\{(\w+)(?:\|\w+)?\}/g)) names.add(match[1].charAt(0).toLowerCase() + match[1].slice(1));
   }
   return [...names].sort();
 }

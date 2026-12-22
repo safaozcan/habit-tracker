@@ -1,14 +1,16 @@
 import { formatAmount } from './amount';
 import {
   addDays,
-  dayName,
   dayNumber,
   formatLong,
+  formatMonthYear,
   formatShort,
   isDone,
   monthNames,
+  weekdayLabels,
   weekStart,
 } from './dates';
+import { t, tp } from './i18n';
 import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
 import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
@@ -37,7 +39,7 @@ export function getBuckets(year: number, month: number | null): Bucket[] {
   if (month === null) {
     return monthNames().map((name, i) => {
       const [start, end] = monthRange(year, i);
-      return { start, end, axis: name.slice(0, 3), name: `${name} ${year}` };
+      return { start, end, axis: name.slice(0, 3), name: formatMonthYear(i, year) };
     });
   }
   const [start, end] = monthRange(year, month);
@@ -113,7 +115,7 @@ export function getDailyTargets(habit: Habit, days: Bucket[]): Target | undefine
   if (!label) return undefined;
   return {
     values: targets.map((value) => value ?? null),
-    label: `Günlük hedef: ${label} ${unitLabel(habit.unit)}`,
+    label: t('chart.dailyTarget', { target: label, unit: unitLabel(habit.unit) }),
   };
 }
 
@@ -130,7 +132,9 @@ export function getWeekTargets(
   for (let day = start; day <= end; day = addDays(day, 1)) {
     goals.push(goalOn(habit, day).weeklyTarget);
   }
-  return { values, label: `Haftalık hedef: ${describeTargets(goals)} gün` };
+  // Çoğul biçim, yazıdaki son hedefe göre seçilir: "3 → 5 gün".
+  const label = tp('chart.weeklyTarget', goals[goals.length - 1] ?? 0, { target: describeTargets(goals) });
+  return { values, label };
 }
 
 /** Alışkanlığın şu anki türüyle girilmiş detaylar */
@@ -215,18 +219,18 @@ export function getGroups(
   const other = sorted.slice(MAX_GROUPS).reduce((sum, { value }) => sum + value, 0);
   return [
     ...sorted.slice(0, MAX_GROUPS),
-    ...(other > 0 ? [{ name: 'Diğerleri', value: round(other) }] : []),
-    ...(unnamed > 0 ? [{ name: 'Adı girilmemiş', value: unnamed }] : []),
+    ...(other > 0 ? [{ name: t('chart.others'), value: round(other) }] : []),
+    ...(unnamed > 0 ? [{ name: t('chart.unnamed'), value: unnamed }] : []),
   ];
 }
 
 /** Pazartesiden pazara, o gün kaç kez yapıldığı */
 export function getWeekdayBars(done: Series): Bar[] {
   const days = Object.keys(done);
+  const [names, axes] = [weekdayLabels('long'), weekdayLabels('short')];
   return Array.from({ length: 7 }, (_, i) => {
-    const name = dayName((i + 1) % 7, 'long');
     const value = days.filter((day) => addDays(weekStart(day), i) === day).length;
-    return { axis: dayName((i + 1) % 7, 'short'), name, value };
+    return { axis: axes[i], name: names[i], value };
   });
 }
 
@@ -273,5 +277,5 @@ export function getTicks(max: number): number[] {
 
 /** Eksende yer kaplamasın diye: 12000 → "12 bin" */
 export function formatTick(value: number): string {
-  return value >= 10_000 ? `${formatAmount(round(value / 1000))} bin` : formatAmount(value);
+  return value >= 10_000 ? t('chart.thousand', { value: formatAmount(round(value / 1000)) }) : formatAmount(value);
 }

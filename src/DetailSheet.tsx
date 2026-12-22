@@ -16,7 +16,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
-import { getLanguageTag, useT } from './i18n';
+import { useT } from './i18n';
 import { ItemCard } from './ItemCard';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
@@ -90,8 +90,6 @@ type ContentProps = Omit<Props, 'visible' | 'habit'> & {
   requestCloseRef: { current: () => void };
 };
 
-const capitalize = (text: string) => text[0].toLocaleUpperCase(getLanguageTag()) + text.slice(1);
-
 function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: ContentProps) {
   const { t } = useT();
   const insets = useSafeAreaInsets();
@@ -142,7 +140,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     const used = getUsedItems(habit.details, template, field, day);
     return (
       <OptionPicker
-        title={t('detail.pickItem', { item: capitalize(field.itemLabel) })}
+        title={t('detail.pickItem', { item: field.itemLabel })}
         used={[...used.keys()]}
         options={field.options}
         theme={theme}
@@ -289,7 +287,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           ]}
         >
           <Text style={[styles.addText, { color: theme.onAccent }]}>
-            {t('detail.addItem', { item: capitalize(field.itemLabel) })}
+            {t('detail.addItem', { item: field.itemLabel })}
           </Text>
         </Pressable>
 
