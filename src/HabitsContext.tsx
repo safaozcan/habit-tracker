@@ -34,7 +34,8 @@ import { hasHistory } from './stats';
 import {
   loadHabits,
   loadHiddenParts,
-  loadLanguageChoice,
+  initialLanguageChoice,
+  loadStoredLanguageChoice,
   loadPaletteId,
   loadThemeMode,
   removeFromBackups,
@@ -142,7 +143,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       Promise.all([
         loadHabits(),
         loadThemeMode(),
-        loadLanguageChoice(),
+        loadStoredLanguageChoice(),
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
@@ -151,7 +152,10 @@ export function HabitsProvider({ children }: PropsWithChildren) {
           persisted.current = storedHabits;
           setHabits(storedHabits);
           setThemeMode(storedMode);
-          setLanguageChoice(storedLanguage);
+          const choice = initialLanguageChoice(storedLanguage, storedHabits.length > 0);
+          // Dil özelliğinden önce kurulmuş kurulum Türkçe kalır; seçim bir kez yazılır.
+          if (storedLanguage === null && choice !== 'system') saveLanguageChoice(choice).catch(() => {});
+          setLanguageChoice(choice);
           setPaletteId(storedPalette);
           setHiddenParts(storedParts);
           setStatus('ready');

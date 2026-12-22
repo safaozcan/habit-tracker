@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   loadHabits,
+  initialLanguageChoice,
   loadLanguageChoice,
+  loadStoredLanguageChoice,
   removeFromBackups,
   saveHabits,
   saveLanguageChoice,
@@ -104,6 +106,16 @@ test('dil seçimi kayıtsız ya da geçersizse sistemdir', async () => {
   expect(await loadLanguageChoice()).toBe('system');
   await AsyncStorage.setItem('language.v1', 'xx');
   expect(await loadLanguageChoice()).toBe('system');
+});
+
+test('ilk açılışta dil seçimi: alışkanlığı olan ama seçimi olmayan Türkçe kalır', async () => {
+  expect(await loadStoredLanguageChoice()).toBeNull();
+  expect(initialLanguageChoice(null, true)).toBe('tr');
+  expect(initialLanguageChoice(null, false)).toBe('system');
+  expect(initialLanguageChoice('en', true)).toBe('en');
+  expect(initialLanguageChoice('system', true)).toBe('system');
+  await saveLanguageChoice('en');
+  expect(await loadStoredLanguageChoice()).toBe('en');
 });
 
 test('eski hazır alışkanlığın detay türü dil İngilizce iken de bulunur', async () => {
