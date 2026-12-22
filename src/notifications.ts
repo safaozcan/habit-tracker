@@ -43,7 +43,8 @@ export async function requestReminderPermission(): Promise<boolean> {
 
 /** Telefonda bekleyen bildirimleri alışkanlıkların son hâline göre düzenler. */
 async function syncReminders(habits: Habit[]): Promise<void> {
-  await updateChannel();
+  // Kanal güncellenemese de hatırlatıcılar kurulmaya devam eder.
+  await updateChannel().catch(() => {});
   const planned = new Map(
     planReminders(habits, new Date(), LIMIT).map((reminder) => [reminder.id, reminder]),
   );
