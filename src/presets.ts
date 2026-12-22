@@ -1,4 +1,4 @@
-import { t, type MessageKey } from './i18n';
+import { allMessages, t, type MessageKey } from './i18n';
 import { REMOVED_SKIP_AMOUNT_NAMES } from './i18n/legacy';
 import tr from './i18n/locales/tr.json';
 import type { HabitDraft } from './storage';
@@ -160,6 +160,11 @@ export function presetUnit(item: HabitPreset): string {
 /** Hazır alışkanlığın etkin dildeki adı; kimlik bilinmiyorsa null */
 export function presetName(id: string): string | null {
   return HABIT_PRESETS.some((item) => item.id === id) ? t(nameKey(id)) : null;
+}
+
+/** Hazır alışkanlığın bütün dillerdeki adları; bilinmeyen kimlikte boş. */
+export function presetNames(id: string): string[] {
+  return HABIT_PRESETS.some((item) => item.id === id) ? allMessages(nameKey(id)) : [];
 }
 
 /** Eski kayıtlar hep Türkçedir; adlarıyla eşleştirme tr.json'dan yapılır. */

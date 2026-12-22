@@ -87,7 +87,7 @@ export default function HistoryScreen() {
   const days: string[] = [];
   for (let day = weekStart(start); day <= end; day = addDays(day, 1)) days.push(day);
 
-  const { noun } = getTemplate(habit.template);
+  const template = getTemplate(habit.template);
   const closeNoting = () => setNoting((current) => ({ ...current, visible: false }));
   const closeEditing = () => setEditing((current) => ({ ...current, visible: false }));
 
@@ -194,9 +194,7 @@ export default function HistoryScreen() {
         {!done && button(t('history.markDone'), () => markDay(habit.id, day, true), 'primary')}
         {!habit.skipAmount &&
           button(
-            t(getDaySummary(habit, day) ? 'history.editNoun' : 'history.addNoun', {
-              noun: noun.toLocaleLowerCase(getLanguageTag()),
-            }),
+            getDaySummary(habit, day) ? template.editLabel : template.addLabel,
             () => setEditing({ visible: true, day }),
           )}
         {button(t(habit.notes?.[day] ? 'history.editNote' : 'history.addNote'), () =>

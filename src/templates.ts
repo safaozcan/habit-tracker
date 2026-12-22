@@ -66,8 +66,9 @@ export type Template = {
   id: TemplateId;
   /** Formdaki "Detay türü" seçeneği */
   label: string;
-  /** Karttaki düğme: "Detay ekle" / "Miktar ekle" */
-  noun: string;
+  /** Geçmiş sayfasındaki düğmeler: "Detay ekle" / "Detayı düzenle" */
+  addLabel: string;
+  editLabel: string;
   /** Seçilince önerilen birim */
   unit?: string;
   /** Toplam hesaplandığı için birim değiştirilemez. */
@@ -86,7 +87,7 @@ const getRows = (field: ListField, item: Item) => item[field.rows.key] as Row[];
 
 /** Anahtar kelimeler her dilde boşlukla ayrılmış tek metindir; bütün diller birleştirilir. */
 const keywordsOf = (id: TemplateId) =>
-  allMessages(`template.${id}.keywords` as MessageKey).flatMap((text) => text.split(/\s+/));
+  allMessages(`template.${id}.keywords` as MessageKey).flatMap((text) => text.split(/\s+/)).filter(Boolean);
 
 /**
  * Metinler getter ile okunur; böylece şablon nesnesi bir kez kurulsa da dil değişince güncel kalır.
@@ -98,8 +99,11 @@ export const TEMPLATES: Template[] = [
     get label() {
       return t('template.amount.label');
     },
-    get noun() {
-      return t('template.amount.noun');
+    get addLabel() {
+      return t('template.amount.add');
+    },
+    get editLabel() {
+      return t('template.amount.edit');
     },
     keywords: [],
     fields: [
@@ -118,10 +122,13 @@ export const TEMPLATES: Template[] = [
     get label() {
       return t('template.strength.label');
     },
-    get noun() {
-      return t('template.strength.noun');
+    get addLabel() {
+      return t('template.strength.add');
     },
-    unit: 'kilo',
+    get editLabel() {
+      return t('template.strength.edit');
+    },
+    unit: 'kg',
     fixedUnit: true,
     get keywords() {
       return keywordsOf('strength');
@@ -220,8 +227,11 @@ export const TEMPLATES: Template[] = [
     get label() {
       return t('template.run.label');
     },
-    get noun() {
-      return t('template.run.noun');
+    get addLabel() {
+      return t('template.run.add');
+    },
+    get editLabel() {
+      return t('template.run.edit');
     },
     unit: 'km',
     get keywords() {
@@ -266,10 +276,13 @@ export const TEMPLATES: Template[] = [
     get label() {
       return t('template.reading.label');
     },
-    get noun() {
-      return t('template.reading.noun');
+    get addLabel() {
+      return t('template.reading.add');
     },
-    unit: 'sayfa',
+    get editLabel() {
+      return t('template.reading.edit');
+    },
+    unit: 'page',
     get keywords() {
       return keywordsOf('reading');
     },
@@ -302,10 +315,13 @@ export const TEMPLATES: Template[] = [
     get label() {
       return t('template.water.label');
     },
-    get noun() {
-      return t('template.water.noun');
+    get addLabel() {
+      return t('template.water.add');
     },
-    unit: 'bardak',
+    get editLabel() {
+      return t('template.water.edit');
+    },
+    unit: 'glass',
     get keywords() {
       return keywordsOf('water');
     },

@@ -16,14 +16,11 @@ import {
   type HabitStats,
 } from './stats';
 import type { Habit } from './storage';
-import { inMonthName, inYear, withAccusative, withPossessive } from './i18n/grammar/tr';
+import { inYear, withAccusative, withPossessive } from './i18n/grammar/tr';
 import { normalizeUnit } from './units';
 import { habitName } from './habitName';
 
 export { inYear, withAccusative, withPossessive };
-
-/** "Kasım'da" */
-export const inMonth = (month: number): string => inMonthName(monthName(month));
 
 export type DayRate = {
   day: string;

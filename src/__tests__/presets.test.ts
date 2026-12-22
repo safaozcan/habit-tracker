@@ -85,6 +85,13 @@ describe('resolvePresetId', () => {
     expect(resolvePresetId('read-book', 'KİTAP OKU')).toBe('read-book');
   });
 
+  it('başka dilde yazılmış hazır ad da kimliği korur', () => {
+    setLanguage('en');
+    expect(resolvePresetId('read-book', 'Kitap oku')).toBe('read-book');
+    expect(resolvePresetId('read-book', 'Read a book')).toBe('read-book');
+    expect(resolvePresetId('read-book', 'Roman oku')).toBeUndefined();
+  });
+
   it('ad değişirse kimlik düşer', () => {
     expect(resolvePresetId('read-book', 'Roman oku')).toBeUndefined();
   });
@@ -97,7 +104,6 @@ describe('resolvePresetId', () => {
   it('etkin dildeki adı karşılaştırır', () => {
     setLanguage('en');
     expect(resolvePresetId('read-book', 'read a BOOK')).toBe('read-book');
-    expect(resolvePresetId('read-book', 'Kitap oku')).toBeUndefined();
   });
 });
 

@@ -4,6 +4,7 @@ import {
   getRelevantTemplates,
   getTemplate,
   summarize,
+  TEMPLATES,
   type Details,
   type Field,
   type ListField,
@@ -81,5 +82,33 @@ describe('özet metinleri', () => {
     expect(describeItems(details)).toEqual(['Squat: 10×60 kg, 8 reps']);
     expect(summarize({ template: 'run', values: { distance: 5, duration: 30 } }, 'km')).toBe('5 km · 30 min');
     expect(getTemplate('run').ratio?.format(5.5)).toBe('5:30 min/km');
+  });
+});
+
+describe('şablon birimleri ve düğme metinleri', () => {
+  it('önerilen birimler birim kimliğidir', () => {
+    expect(getTemplate('strength').unit).toBe('kg');
+    expect(getTemplate('reading').unit).toBe('page');
+    expect(getTemplate('water').unit).toBe('glass');
+  });
+
+  it('geçmiş düğmeleri şablona göre: Türkçe', () => {
+    expect(TEMPLATES.map((item) => [item.addLabel, item.editLabel])).toEqual([
+      ['Miktar ekle', 'Miktarı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
+      ['Miktar ekle', 'Miktarı düzenle'],
+    ]);
+  });
+
+  it('geçmiş düğmeleri şablona göre: İngilizce', () => {
+    setLanguage('en');
+    expect(getTemplate('amount').addLabel).toBe('Add amount');
+    expect(getTemplate('strength').editLabel).toBe('Edit details');
+  });
+
+  it('anahtar kelime listesinde boş öğe yok', () => {
+    for (const item of TEMPLATES) expect(item.keywords.filter((word) => word === '')).toEqual([]);
   });
 });
