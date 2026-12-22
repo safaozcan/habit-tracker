@@ -12,8 +12,8 @@ const fs = jest.requireActual('fs') as {
 const ROOT = `${__dirname}/..`;
 const fileOf = (file: string) => `${ROOT}/${file}`;
 
-/** Taranmayan dosyalar: çeviri modülü, testler, test yardımcısı; bildirim dosyalarını Görev 10 kapsar. */
-const EXCLUDED = new Set(['testHabit.ts', 'notifications.ts', 'reminders.ts']);
+/** Taranmayan dosyalar: çeviri modülü, testler, test yardımcısı. */
+const EXCLUDED = new Set(['testHabit.ts']);
 
 function listFiles(dir: string): string[] {
   const out: string[] = [];

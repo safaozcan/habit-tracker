@@ -613,6 +613,8 @@
   "reminder.dayLabel": "Remind on {day}",
   "reminder.time": "Time",
   "reminder.onGoalDays": "Sent on your goal days: {days}",
+  "reminder.channel": "Reminders",
+  "reminder.body": "You haven't completed this today.",
   "reminder.timeLabel": "{label}, reminder time {time}",
   "picker.search": "Search or type your own",
   "picker.add": "Add “{name}”",

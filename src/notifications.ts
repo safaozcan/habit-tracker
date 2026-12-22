@@ -3,6 +3,7 @@ import { AndroidImportance, IosAuthorizationStatus } from 'expo-notifications';
 import { useEffect } from 'react';
 import { AppState, Platform } from 'react-native';
 
+import { t, type Language } from './i18n';
 import { planReminders } from './reminders';
 import type { Habit } from './storage';
 
@@ -22,22 +23,27 @@ Notifications.setNotificationHandler({
 const isAllowed = ({ granted, ios }: Notifications.NotificationPermissionsStatus) =>
   granted || ios?.status === IosAuthorizationStatus.PROVISIONAL;
 
+/** Kanal yoksa oluşturur; varsa adı etkin dile göre günceller (sonradan yalnızca ad ve açıklama değişir). */
+async function updateChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL, {
+    name: t('reminder.channel'),
+    importance: AndroidImportance.DEFAULT,
+  });
+}
+
 /** Gerekirse bildirim izni ister. */
 export async function requestReminderPermission(): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   // Android 13'te izin penceresi ancak bir kanal oluşturulunca açılır.
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL, {
-      name: 'Hatırlatıcılar',
-      importance: AndroidImportance.DEFAULT,
-    });
-  }
+  await updateChannel();
   if (isAllowed(await Notifications.getPermissionsAsync())) return true;
   return isAllowed(await Notifications.requestPermissionsAsync());
 }
 
 /** Telefonda bekleyen bildirimleri alışkanlıkların son hâline göre düzenler. */
 async function syncReminders(habits: Habit[]): Promise<void> {
+  await updateChannel();
   const planned = new Map(
     planReminders(habits, new Date(), LIMIT).map((reminder) => [reminder.id, reminder]),
   );
@@ -50,10 +56,10 @@ async function syncReminders(habits: Habit[]): Promise<void> {
   }
   const missing = [...planned.values()].filter(({ id }) => !scheduled.includes(id));
   if (missing.length === 0 || !isAllowed(await Notifications.getPermissionsAsync())) return;
-  for (const { id, date, title } of missing) {
+  for (const { id, date, title, body } of missing) {
     await Notifications.scheduleNotificationAsync({
       identifier: id,
-      content: { title, body: 'Bugün henüz tamamlamadın.', sound: true },
+      content: { title, body, sound: true },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date,
@@ -81,7 +87,7 @@ async function requestSync(habits: Habit[]): Promise<void> {
 }
 
 /** Hatırlatıcıları kayıtlar değiştikçe ve uygulama öne geldikçe günceller. habits: hazır değilse null */
-export function useReminders(habits: Habit[] | null) {
+export function useReminders(habits: Habit[] | null, language: Language) {
   useEffect(() => {
     if (!habits || Platform.OS === 'web') return;
     requestSync(habits);
@@ -89,5 +95,5 @@ export function useReminders(habits: Habit[] | null) {
       if (state === 'active') requestSync(habits);
     });
     return () => subscription.remove();
-  }, [habits]);
+  }, [habits, language]);
 }

@@ -176,7 +176,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   // Yerleşim efekti, ekranlar boyanmadan dili uygular; ilk ekran doğru dilde açılır.
   useLayoutEffect(() => setLanguage(language), [language]);
 
-  useReminders(status === 'ready' ? habits : null);
+  useReminders(status === 'ready' ? habits : null, language);
 
   if (status !== 'ready') {
     return (

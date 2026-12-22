@@ -613,6 +613,8 @@
   "reminder.dayLabel": "{day} hatırlat",
   "reminder.time": "Saat",
   "reminder.onGoalDays": "Hedefindeki günlerde gelir: {days}",
+  "reminder.channel": "Hatırlatıcılar",
+  "reminder.body": "Bugün henüz tamamlamadın.",
   "reminder.timeLabel": "{label}, hatırlatma saati {time}",
   "picker.search": "Ara ya da kendin yaz",
   "picker.add": "“{name}” ekle",

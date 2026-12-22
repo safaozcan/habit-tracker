@@ -2,14 +2,16 @@ import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './da
 import { getWeekTarget, isExpected, isPaused } from './goals';
 import type { Habit } from './storage';
 import { habitName } from './habitName';
+import { t } from './i18n';
 
 export type Reminder = {
-  /** Gün, saat ve yazıyı içerir; biri değişince bildirim yeniden kurulur. */
+  /** Gün, saat ve yazıları içerir; biri (dil dahil) değişince bildirim yeniden kurulur. */
   id: string;
   habitId: string;
   day: string;
   date: Date;
   title: string;
+  body: string;
 };
 
 const MAX_DAYS = 60;
@@ -39,6 +41,7 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
     const isWeekMet =
       !habit.weekdays && habit.weeklyTarget < 7 && countWeek(habit.done, thisWeek) >= weekTarget;
     const title = `${habit.emoji} ${habitName(habit)}`;
+    const body = t('reminder.body');
 
     for (let i = 0; i < MAX_DAYS; i += 1) {
       const day = addDays(today, i);
@@ -49,8 +52,8 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
       const [hour, minute] = time.split(':').map(Number);
       const at = new Date(year, month - 1, date, hour, minute);
       if (at <= now) continue;
-      const id = `reminder|${habit.id}|${day}|${time}|${title}`;
-      reminders.push({ id, habitId: habit.id, day, date: at, title });
+      const id = `reminder|${habit.id}|${day}|${time}|${title}|${body}`;
+      reminders.push({ id, habitId: habit.id, day, date: at, title, body });
     }
   }
   return reminders.sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, limit);
