@@ -29,7 +29,7 @@ import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_EMOJIS, type Theme } from './theme';
 import { Toggle } from './Toggle';
 import { useT } from './i18n';
-import { UNIT_IDS, normalizeUnit, unitId, unitLabel } from './units';
+import { UNIT_IDS, isPickerUnit, normalizeUnit, unitId, unitLabel } from './units';
 
 type Props = {
   /** Boşsa yeni alışkanlık ekleniyor demektir. */
@@ -74,8 +74,10 @@ export function HabitForm({
 
   const [choosingLook, setChoosingLook] = useState(false);
 
-  const [unit, setUnit] = useState(initial.unit ?? '');
-  const [customUnit, setCustomUnit] = useState(unit !== '' && unitId(unit) === null);
+  const initialUnit = initial.unit ?? '';
+  const [customUnit, setCustomUnit] = useState(initialUnit !== '' && !isPickerUnit(initialUnit));
+  // Seçicide düğmesi olmayan bilinen birim, metin alanında etkin dildeki adıyla görünür.
+  const [unit, setUnit] = useState(customUnit ? unitLabel(initialUnit, 1) : initialUnit);
   // Birim seçiliyse tek satırda durur; seçilmediyse liste açık gelir.
   const [choosingUnit, setChoosingUnit] = useState(unit === '');
   const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);

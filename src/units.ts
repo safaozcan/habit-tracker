@@ -71,3 +71,9 @@ export function normalizeUnit(text: string): string {
 export function isTimesUnit(unit: string): boolean {
   return unitId(unit) === 'times';
 }
+
+/** Birim seçicide bir düğmesi var mı? Yalnızca hazırların kullandığı birimler ("kalori") yoktur. */
+export function isPickerUnit(unit: string): boolean {
+  const id = unitId(unit);
+  return id !== null && (UNIT_IDS as readonly string[]).includes(id);
+}

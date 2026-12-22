@@ -1,5 +1,5 @@
 import { allForms, setLanguage } from '../i18n';
-import { fold, isTimesUnit, normalizeUnit, unitId, unitLabel, UNIT_IDS } from '../units';
+import { fold, isPickerUnit, isTimesUnit, normalizeUnit, unitId, unitLabel, UNIT_IDS } from '../units';
 
 afterEach(() => setLanguage('tr'));
 
@@ -70,5 +70,19 @@ describe('isTimesUnit', () => {
     expect(isTimesUnit('kez')).toBe(true);
     expect(isTimesUnit('times')).toBe(true);
     expect(isTimesUnit('sayfa')).toBe(false);
+  });
+});
+
+describe('isPickerUnit', () => {
+  it('seçicide düğmesi olan birimleri tanır', () => {
+    expect(isPickerUnit('minute')).toBe(true);
+    expect(isPickerUnit('dakika')).toBe(true);
+  });
+
+  it('hazırlara özgü ve bilinmeyen birimler için false döner', () => {
+    expect(isPickerUnit('calorie')).toBe(false);
+    expect(isPickerUnit('kalori')).toBe(false);
+    expect(isPickerUnit('tekrar')).toBe(false);
+    expect(isPickerUnit('')).toBe(false);
   });
 });
