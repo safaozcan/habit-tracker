@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatWeekdays, goalOn } from './goals';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { habitName } from './habitName';
 
 type Props = {
   /** Seçili günde planda olmayanlar */
@@ -38,7 +39,7 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
               key={habit.id}
               onPress={() => onOpen(habit)}
               accessibilityRole="button"
-              accessibilityLabel={`${habit.name}, ${days}`}
+              accessibilityLabel={`${habitName(habit)}, ${days}`}
               accessibilityHint="Kayıtları açar"
               style={({ pressed }) => [
                 styles.row,
@@ -47,7 +48,7 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
               ]}
             >
               <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
-                {habit.emoji} {habit.name}
+                {habit.emoji} {habitName(habit)}
               </Text>
               <Text style={[styles.days, { color: theme.muted }]}>{days}</Text>
               <Ionicons name="chevron-forward" size={16} color={theme.muted} />

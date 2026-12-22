@@ -38,6 +38,7 @@ import {
 } from './templates';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
+import { habitName } from './habitName';
 
 type Props = {
   visible: boolean;
@@ -314,7 +315,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             accessibilityRole="header"
             numberOfLines={1}
           >
-            {habit.emoji} {habit.name}
+            {habit.emoji} {habitName(habit)}
           </Text>
           <Text style={[styles.note, { color: theme.muted }]}>{formatLong(day)}</Text>
         </View>

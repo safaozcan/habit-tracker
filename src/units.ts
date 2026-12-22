@@ -16,7 +16,10 @@ export const UNIT_IDS = [
   'page',
 ] as const;
 
-export type UnitId = (typeof UNIT_IDS)[number];
+/** Birim seçicide görünmeyen, yalnızca hazır alışkanlıkların kullandığı birimler */
+const PRESET_ONLY_UNIT_IDS = ['calorie', 'money'] as const;
+
+export type UnitId = (typeof UNIT_IDS)[number] | (typeof PRESET_ONLY_UNIT_IDS)[number];
 
 const FOLD: Record<string, string> = {
   İ: 'i',
@@ -43,7 +46,7 @@ const clean = (text: string) => fold(text.trim());
 
 /** Kimlik ve bütün dillerdeki adlar; kayıtlı eski veri Türkçe sözcük içerir ("kez", "sayfa"). */
 const lookupTable = new Map<string, UnitId>();
-for (const id of UNIT_IDS) {
+for (const id of [...UNIT_IDS, ...PRESET_ONLY_UNIT_IDS]) {
   lookupTable.set(clean(id), id);
   for (const form of allForms(`unit.${id}`)) lookupTable.set(clean(form), id);
 }

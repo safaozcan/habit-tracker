@@ -24,6 +24,7 @@ import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
+import { habitName } from './habitName';
 
 type Props = {
   habit: Habit;
@@ -113,7 +114,7 @@ export function HabitCard({
           </View>
           <View style={styles.texts}>
             <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
-              {habit.name}
+              {habitName(habit)}
             </Text>
             {paused && (
               <Text style={[styles.detail, styles.streak, { color: theme.text }]}>
@@ -152,7 +153,7 @@ export function HabitCard({
             onPress={() => onAdd(quickStep)}
             hitSlop={{ top: 8, bottom: 8 }}
             accessibilityRole="button"
-            accessibilityLabel={`${habit.name}: ${formatAmount(quickStep)} ${unitLabel(habit.unit, quickStep)} ekle`}
+            accessibilityLabel={`${habitName(habit)}: ${formatAmount(quickStep)} ${unitLabel(habit.unit, quickStep)} ekle`}
             accessibilityValue={{ text: goal ?? summary ?? undefined }}
             style={({ pressed }) => [
               styles.add,
@@ -166,7 +167,7 @@ export function HabitCard({
         <CheckButton
           done={done}
           day={selectedDay}
-          label={`${habit.name}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
+          label={`${habitName(habit)}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
           colors={check}
           color={mark}
           onPress={onMark}
@@ -177,7 +178,7 @@ export function HabitCard({
         <Pressable
           onPress={onHistory}
           accessibilityRole="button"
-          accessibilityLabel={`${habit.name}: bu hafta ${weekCount} gün yapıldı. Geçmişi aç`}
+          accessibilityLabel={`${habitName(habit)}: bu hafta ${weekCount} gün yapıldı. Geçmişi aç`}
           style={({ pressed }) => [styles.week, pressed && styles.pressed]}
         >
           {lastSevenDays(today).map((day) => {

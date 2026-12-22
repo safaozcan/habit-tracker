@@ -105,3 +105,15 @@ test('dil seçimi kayıtsız ya da geçersizse sistemdir', async () => {
   await AsyncStorage.setItem('language.v1', 'xx');
   expect(await loadLanguageChoice()).toBe('system');
 });
+
+test('eski hazır alışkanlığın detay türü dil İngilizce iken de bulunur', async () => {
+  setLanguage('en');
+  try {
+    await store([{ ...FIRST_VERSION, unit: 'sayfa' }]);
+    const [habit] = await loadHabits();
+    expect(habit.template).toBe('reading');
+    expect(habit).not.toHaveProperty('presetId');
+  } finally {
+    setLanguage('tr');
+  }
+});

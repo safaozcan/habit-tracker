@@ -1,6 +1,7 @@
 import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './dates';
 import { getWeekTarget, isExpected, isPaused } from './goals';
 import type { Habit } from './storage';
+import { habitName } from './habitName';
 
 export type Reminder = {
   /** Gün, saat ve yazıyı içerir; biri değişince bildirim yeniden kurulur. */
@@ -37,7 +38,7 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
     const weekTarget = getWeekTarget(habit, thisWeek);
     const isWeekMet =
       !habit.weekdays && habit.weeklyTarget < 7 && countWeek(habit.done, thisWeek) >= weekTarget;
-    const title = `${habit.emoji} ${habit.name}`;
+    const title = `${habit.emoji} ${habitName(habit)}`;
 
     for (let i = 0; i < MAX_DAYS; i += 1) {
       const day = addDays(today, i);

@@ -19,6 +19,7 @@ import { isSameGoal, toGoal } from './goals';
 import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import { requestReminderPermission } from './notifications';
 import type { Palette } from './palettes';
+import { habitName, resolvePresetId } from './habitName';
 import { isSameName } from './presets';
 import { getAmountKey, getDefaultStep } from './quickAdd';
 import { DEFAULT_REMINDER, ReminderFields } from './ReminderFields';
@@ -58,7 +59,10 @@ export function HabitForm({
   onCancel,
 }: Props) {
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState(initial.name ?? '');
+  const [name, setName] = useState(
+    // Hazır alışkanlığın adı, etkin dildeki karşılığıyla dolar.
+    habitName({ name: initial.name ?? '', presetId: initial.presetId }),
+  );
   const [emoji, setEmoji] = useState(initial.emoji ?? HABIT_EMOJIS[0]);
   // Hazır alışkanlığın emojisi listede yoksa başa eklenir; seçim değişse de listede kalır.
   const [emojis] = useState(HABIT_EMOJIS.includes(emoji) ? HABIT_EMOJIS : [emoji, ...HABIT_EMOJIS]);
@@ -110,7 +114,7 @@ export function HabitForm({
   // İsmi değişmeyen alışkanlık, eskiden oluşmuş bir tekrar olsa da düzenlenebilir.
   const nameTaken =
     takenNames.some((taken) => isSameName(taken, trimmedName)) &&
-    !(habit && isSameName(habit.name, trimmedName));
+    !(habit && isSameName(habitName(habit), trimmedName));
   const missing = [
     !trimmedName && 'isim',
     !skipAmount && !trimmedUnit && 'ölçü birimi',
@@ -128,6 +132,7 @@ export function HabitForm({
     if (!canSave || !goal) return;
     onSave({
       name: trimmedName,
+      presetId: resolvePresetId(initial.presetId, trimmedName),
       emoji,
       color,
       unit: normalizeUnit(trimmedUnit) || 'times',
@@ -179,7 +184,7 @@ export function HabitForm({
   const confirmDelete = () => {
     Alert.alert(
       'Alışkanlık silinsin mi?',
-      `“${habit?.name}” Bugün sayfasından kalkacak. Geçmişi Özet sayfasında kalır, istersen oradan gizleyebilirsin.`,
+      `“${habit && habitName(habit)}” Bugün sayfasından kalkacak. Geçmişi Özet sayfasında kalır, istersen oradan gizleyebilirsin.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Sil', style: 'destructive', onPress: onDelete },

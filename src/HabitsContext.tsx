@@ -26,6 +26,7 @@ import { resolveHabitColor } from './habitColors';
 import { resolveLanguage, setLanguage, type Language, type LanguageChoice } from './i18n';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
+import { habitName } from './habitName';
 import { isSameName } from './presets';
 import { addAmount, completeDay } from './quickAdd';
 import { getAmount, rejudgeDay, setNote, setRecord, type DayRecord } from './records';
@@ -246,7 +247,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     addHabit: (draft) =>
       setHabits((current) =>
         // Kaydet'e hızlıca iki kez dokunulsa da tek kayıt oluşsun.
-        current.some((habit) => !habit.deletedOn && isSameName(habit.name, draft.name))
+        current.some((habit) => !habit.deletedOn && isSameName(habitName(habit), draft.name))
           ? current
           : [
               ...current,

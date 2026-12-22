@@ -34,6 +34,7 @@ import { Segments } from '../../Segments';
 import type { Habit } from '../../storage';
 import { YearGrid } from '../../YearGrid';
 import { YearTrend } from '../../YearTrend';
+import { habitName } from '../../habitName';
 
 type Mode = 'month' | 'year';
 
@@ -208,7 +209,7 @@ export default function SummaryScreen() {
     const records = count > 0 ? ` ve ${count} günlük kaydı` : '';
     Alert.alert(
       'Tamamen silinsin mi?',
-      `“${habit.name}”${records} telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      `“${habitName(habit)}”${records} telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
       [
         { text: 'Vazgeç', style: 'cancel' },
         { text: 'Tamamen sil', style: 'destructive', onPress: () => removeHabit(habit.id) },
@@ -234,14 +235,14 @@ export default function SummaryScreen() {
         hiddenHabits.map((habit) => (
           <View key={habit.id} style={[styles.hiddenRow, { backgroundColor: theme.card }]}>
             <Text style={[styles.hiddenName, { color: theme.text }]} numberOfLines={1}>
-              {habit.emoji} {habit.name}
+              {habit.emoji} {habitName(habit)}
             </Text>
             <View style={styles.hiddenActions}>
               <Pressable
                 onPress={() => setHidden(habit.id, false)}
                 hitSlop={HIDDEN_SLOP}
                 accessibilityRole="button"
-                accessibilityLabel={`${habit.name} alışkanlığını özetlerde göster`}
+                accessibilityLabel={`${habitName(habit)} alışkanlığını özetlerde göster`}
               >
                 <Text style={[styles.show, { color: theme.text }]}>Göster</Text>
               </Pressable>
@@ -249,7 +250,7 @@ export default function SummaryScreen() {
                 onPress={() => confirmRemove(habit)}
                 hitSlop={HIDDEN_SLOP}
                 accessibilityRole="button"
-                accessibilityLabel={`${habit.name} alışkanlığını tamamen sil`}
+                accessibilityLabel={`${habitName(habit)} alışkanlığını tamamen sil`}
               >
                 <Text style={[styles.show, { color: theme.danger }]}>Tamamen sil</Text>
               </Pressable>

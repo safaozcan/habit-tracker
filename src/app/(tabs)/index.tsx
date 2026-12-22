@@ -12,6 +12,7 @@ import { HabitCard } from '../../HabitCard';
 import { useHabits } from '../../HabitsContext';
 import { NewHabit } from '../../NewHabit';
 import { OtherHabits } from '../../OtherHabits';
+import { habitName } from '../../habitName';
 import { isSameName } from '../../presets';
 import { confirmUnmark } from '../../records';
 import type { Habit, HabitDraft } from '../../storage';
@@ -58,7 +59,7 @@ export default function TodayScreen() {
     };
     // Aynı isimde silinmişler varsa en son silineni
     const deleted = allHabits
-      .filter((habit) => habit.deletedOn && isSameName(habit.name, draft.name))
+      .filter((habit) => habit.deletedOn && isSameName(habitName(habit), draft.name))
       .sort((a, b) => (a.deletedOn! < b.deletedOn! ? 1 : -1))[0];
     if (!deleted) {
       finish(() => addHabit(draft))();
@@ -67,7 +68,7 @@ export default function TodayScreen() {
     const unitChanges = !draft.skipAmount && normalizeUnit(draft.unit) !== normalizeUnit(deleted.unit);
     Alert.alert(
       'Eski kayıtlarla devam edilsin mi?',
-      `“${deleted.name}” alışkanlığını daha önce silmiştin, kayıtları duruyor. Devam edersen silik kaldığı günler yapılmamış sayılır.${
+      `“${habitName(deleted)}” alışkanlığını daha önce silmiştin, kayıtları duruyor. Devam edersen silik kaldığı günler yapılmamış sayılır.${
         unitChanges ? ` Eski sayılar “${unitLabel(draft.unit)}” birimiyle gösterilir.` : ''
       }`,
       [
@@ -225,7 +226,7 @@ export default function TodayScreen() {
       >
         <SafeAreaProvider>
           <NewHabit
-            takenNames={habits.map((habit) => habit.name)}
+            takenNames={habits.map(habitName)}
             theme={theme}
             palette={palette}
             onSave={saveNew}

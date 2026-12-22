@@ -25,6 +25,7 @@ import { confirmUnmark, getDailyGoal, getDaySummary, getRemaining } from '../../
 import { Segments } from '../../Segments';
 import { firstDay, lastDay, monthRange } from '../../stats';
 import { describeItems, getTemplate } from '../../templates';
+import { habitName } from '../../habitName';
 
 const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
 
@@ -229,14 +230,14 @@ export default function HistoryScreen() {
             accessibilityRole="header"
             numberOfLines={2}
           >
-            {habit.emoji} {habit.name}
+            {habit.emoji} {habitName(habit)}
           </Text>
           {!readOnly && (
             <Pressable
               onPress={() => setFormVisible(true)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`${habit.name} alışkanlığını düzenle`}
+              accessibilityLabel={`${habitName(habit)} alışkanlığını düzenle`}
               style={({ pressed }) => [
                 styles.round,
                 { backgroundColor: theme.card },
@@ -348,7 +349,7 @@ export default function HistoryScreen() {
 
       <NoteSheet
         visible={noting.visible}
-        title={`${habit.emoji} ${habit.name}`}
+        title={`${habit.emoji} ${habitName(habit)}`}
         day={noting.day}
         note={habit.notes?.[noting.day] ?? ''}
         theme={theme}

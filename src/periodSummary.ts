@@ -26,6 +26,7 @@ import {
   withYear,
 } from './i18n/grammar/tr';
 import { normalizeUnit } from './units';
+import { habitName } from './habitName';
 
 export { inYear, withAccusative, withPossessive };
 
@@ -300,14 +301,14 @@ export function getInsights(
   today: string,
 ): Insights {
   const ranked = items
-    .map(({ habit: { name }, stats }) => ({ name, percent: getPercent(stats), ...stats }))
+    .map(({ habit, stats }) => ({ name: habitName(habit), percent: getPercent(stats), ...stats }))
     .sort((a, b) => b.percent - a.percent || b.count - a.count);
   const best = ranked[0];
   const hardest = ranked[ranked.length - 1];
 
   const streak = items
     .map(({ habit }) => ({
-      name: habit.name,
+      name: habitName(habit),
       days: getLongestStreak(habit, start, end, today),
     }))
     .reduce<{ name: string; days: number } | null>(
@@ -363,7 +364,7 @@ export function getSteadiest(
     const mean = percents.reduce((sum, value) => sum + value, 0) / percents.length;
     const variance =
       percents.reduce((sum, value) => sum + (value - mean) ** 2, 0) / percents.length;
-    return [{ name: habit.name, lowest, mean, deviation: Math.sqrt(variance) }];
+    return [{ name: habitName(habit), lowest, mean, deviation: Math.sqrt(variance) }];
   });
   candidates.sort((a, b) => a.deviation - b.deviation || b.mean - a.mean);
   return candidates[0] ?? null;

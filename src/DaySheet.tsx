@@ -8,6 +8,7 @@ import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { habitName } from './habitName';
 
 type Props = {
   visible: boolean;
@@ -51,14 +52,14 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
             <View
               key={habit.id}
               accessible
-              accessibilityLabel={[habit.name, title.toLocaleLowerCase(getLanguageTag()), summary, note]
+              accessibilityLabel={[habitName(habit), title.toLocaleLowerCase(getLanguageTag()), summary, note]
                 .filter(Boolean)
                 .join(', ')}
               style={[styles.row, { backgroundColor: theme.card }]}
             >
               <Text style={styles.emoji}>{habit.emoji}</Text>
               <View style={styles.texts}>
-                <Text style={[styles.name, { color: theme.text }]}>{habit.name}</Text>
+                <Text style={[styles.name, { color: theme.text }]}>{habitName(habit)}</Text>
                 {summary && <Text style={[styles.note, { color: theme.muted }]}>{summary}</Text>}
                 {note && <Text style={[styles.note, { color: theme.muted }]}>📝 {note}</Text>}
               </View>

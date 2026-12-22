@@ -7,6 +7,7 @@ import type { Palette } from './palettes';
 import { getPercent, type HabitStats } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { habitName } from './habitName';
 
 type Props = {
   habit: Habit;
@@ -37,13 +38,13 @@ export function HabitStripRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${habit.name}, ${stats.count} gün yapıldı, yüzde ${percent}. Grafikleri aç`}
+        accessibilityLabel={`${habitName(habit)}, ${stats.count} gün yapıldı, yüzde ${percent}. Grafikleri aç`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <Text style={styles.emoji}>{habit.emoji}</Text>
         <View style={styles.middle}>
           <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
-            {habit.name}
+            {habitName(habit)}
           </Text>
           {children}
         </View>
@@ -58,7 +59,7 @@ export function HabitStripRow({
           <Pressable
             onPress={onHide}
             accessibilityRole="button"
-            accessibilityLabel={`${habit.name} alışkanlığını özetlerde gizle`}
+            accessibilityLabel={`${habitName(habit)} alışkanlığını özetlerde gizle`}
             style={({ pressed }) => [styles.hide, pressed && styles.pressed]}
           >
             <Text style={[styles.hideText, { color: theme.text }]}>Gizle</Text>

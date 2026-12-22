@@ -30,7 +30,10 @@ export type ReminderTimes = string | DayTimes;
 
 export type Habit = Goal & {
   id: string;
+  /** Kaydedildiği andaki ad. `presetId` varsa gösterimde etkin dildeki hazır ad kullanılır. */
   name: string;
+  /** Adı hazır alışkanlığı izliyorsa onun kalıcı kimliği; kullanıcı adı değiştirirse kalkar. */
+  presetId?: string;
   emoji: string;
   color: string;
   /** Ölçü birimi: "dakika", "kilo"... */
@@ -70,6 +73,7 @@ export type Habit = Goal & {
 export type HabitDraft = Pick<
   Habit,
   | 'name'
+  | 'presetId'
   | 'emoji'
   | 'color'
   | 'unit'

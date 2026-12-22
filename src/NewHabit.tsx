@@ -5,7 +5,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCardColors, resolveHabitColor } from './habitColors';
 import { HabitForm } from './HabitForm';
 import type { Palette } from './palettes';
-import { isSameName, PRESET_CATEGORIES, searchPresets, type PresetCategory } from './presets';
+import { useT } from './i18n';
+import {
+  categoryLabel,
+  isSameName,
+  PRESET_CATEGORIES,
+  presetName,
+  searchPresets,
+  type PresetCategory,
+} from './presets';
 import type { HabitDraft } from './storage';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
@@ -22,6 +30,8 @@ type Props = {
 /** Önce hazır alışkanlık seçtirir, sonra seçimi doldurulmuş formda açar. */
 export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props) {
   const insets = useSafeAreaInsets();
+  // Dil açıkken değişirse hazır adlar yeniden çizilir.
+  useT();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PresetCategory | null>(null);
   const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
@@ -47,12 +57,16 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
   const sections = customName
     ? [{ title: `${results.length} sonuç`, data: results }]
     : PRESET_CATEGORIES.filter(({ id }) => category === null || id === category).map(
-        ({ id, label, emoji }) => ({
-          title: `${emoji} ${label}`,
+        ({ id, emoji }) => ({
+          title: `${emoji} ${categoryLabel(id)}`,
           data: results.filter((item) => item.category === id),
         }),
       );
   const customTaken = isTaken(customName);
+  const chips = [
+    { id: null, label: 'Tümü' },
+    ...PRESET_CATEGORIES.map(({ id }) => ({ id, label: categoryLabel(id) })),
+  ];
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
@@ -88,7 +102,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
           style={styles.chipScroll}
           contentContainerStyle={styles.chips}
         >
-          {[{ id: null, label: 'Tümü' }, ...PRESET_CATEGORIES].map(({ id, label }) => {
+          {chips.map(({ id, label }) => {
             const selected = id === category;
             return (
               <Pressable
@@ -116,7 +130,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
         key={customName ? 'search' : category}
         sections={sections}
         stickySectionHeadersEnabled={false}
-        keyExtractor={(item) => item.name}
+        keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
@@ -153,45 +167,48 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
               : 'Hazır alışkanlık bulunamadı. Yukarıdan kendin oluşturabilirsin.'}
           </Text>
         )}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => {
-              const { keywords, category: _, ...draft } = item;
-              setInitial(draft);
-            }}
-            disabled={isTaken(item.name)}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: isTaken(item.name) }}
-            accessibilityLabel={isTaken(item.name) ? `${item.name}, eklendi` : item.name}
-            style={({ pressed }) => [
-              styles.row,
-              { backgroundColor: theme.card },
-              pressed && styles.pressed,
-              isTaken(item.name) && styles.disabled,
-            ]}
-          >
-            <View
-              style={[
-                styles.emojiBox,
-                {
-                  backgroundColor: getCardColors(
-                    resolveHabitColor(item.color, palette),
-                    palette,
-                    theme,
-                  ).badge,
-                },
+        renderItem={({ item }) => {
+          const name = presetName(item.id) ?? '';
+          return (
+            <Pressable
+              onPress={() => {
+                const { id, category: _, ...draft } = item;
+                setInitial({ ...draft, name: presetName(id) ?? '', presetId: id });
+              }}
+              disabled={isTaken(name)}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isTaken(name) }}
+              accessibilityLabel={isTaken(name) ? `${name}, eklendi` : name}
+              style={({ pressed }) => [
+                styles.row,
+                { backgroundColor: theme.card },
+                pressed && styles.pressed,
+                isTaken(name) && styles.disabled,
               ]}
             >
-              <Text style={styles.emoji}>{item.emoji}</Text>
-            </View>
-            <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
-              {item.name}
-            </Text>
-            <Text style={[styles.unit, { color: theme.muted }]}>
-              {isTaken(item.name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : unitLabel(item.unit)}
-            </Text>
-          </Pressable>
-        )}
+              <View
+                style={[
+                  styles.emojiBox,
+                  {
+                    backgroundColor: getCardColors(
+                      resolveHabitColor(item.color, palette),
+                      palette,
+                      theme,
+                    ).badge,
+                  },
+                ]}
+              >
+                <Text style={styles.emoji}>{item.emoji}</Text>
+              </View>
+              <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+                {name}
+              </Text>
+              <Text style={[styles.unit, { color: theme.muted }]}>
+                {isTaken(name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : unitLabel(item.unit)}
+              </Text>
+            </Pressable>
+          );
+        }}
       />
     </View>
   );
