@@ -1,0 +1,7 @@
+{
+  "language.title": "Language",
+  "language.system": "System",
+  "summary.doneOfTracked": "{done} of {tracked} habits done",
+  "common.days": { "one": "{count} day", "other": "{count} days" },
+  "dates.weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+}

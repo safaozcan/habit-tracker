@@ -1,0 +1,106 @@
+import { useSyncExternalStore } from 'react';
+import {
+  FALLBACK_LANGUAGE,
+  FORMATTERS,
+  LANGUAGES,
+  type Language,
+  type LanguageChoice,
+} from './languages';
+import en from './locales/en.json';
+import tr from './locales/tr.json';
+
+export { LANGUAGES, type Language, type LanguageChoice };
+
+type PluralMessage = { one?: string; other: string; [category: string]: string | undefined };
+type Message = string | string[] | PluralMessage;
+type Params = Record<string, string | number>;
+
+// Anahtar türleri kaynak dil olan tr.json'dan türetilir.
+type Source = typeof tr;
+export type MessageKey = { [K in keyof Source]: Source[K] extends string ? K : never }[keyof Source];
+export type PluralKey = {
+  [K in keyof Source]: Source[K] extends string | readonly string[] ? never : K;
+}[keyof Source];
+export type ListKey = { [K in keyof Source]: Source[K] extends readonly string[] ? K : never }[keyof Source];
+
+const MESSAGES: Record<Language, Record<string, Message>> = { tr, en };
+const SOURCE_LANGUAGE: Language = 'tr';
+
+let current: Language = SOURCE_LANGUAGE;
+const listeners = new Set<() => void>();
+
+export function getLanguage(): Language {
+  return current;
+}
+
+export function setLanguage(lang: Language): void {
+  if (lang === current) return;
+  current = lang;
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeLanguage(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Telefon dillerinden ("en-GB", "tr") desteklenen ilkini seçer; hiçbiri yoksa İngilizce. */
+export function resolveLanguage(choice: LanguageChoice, deviceCodes: (string | null)[]): Language {
+  if (choice !== 'system') return choice;
+  for (const code of deviceCodes) {
+    const base = code?.split(/[-_]/)[0]?.toLowerCase();
+    const match = LANGUAGES.find((lang) => lang.id === base);
+    if (match) return match.id;
+  }
+  return FALLBACK_LANGUAGE;
+}
+
+/** Etkin dilde değeri bulur; eksikse kaynak dile düşer, anahtar adı asla dönmez. */
+function lookup(key: string): Message {
+  return MESSAGES[current][key] ?? MESSAGES[SOURCE_LANGUAGE][key];
+}
+
+function fill(text: string, params?: Params): string {
+  return text.replace(/\{(\w+)(?:\|(\w+))?\}/g, (match, name: string, format?: string) => {
+    const value = params?.[name];
+    if (value === undefined) return match;
+    const formatter = format ? FORMATTERS[current]?.[format] : undefined;
+    return formatter ? formatter(Number(value)) : String(value);
+  });
+}
+
+export function t(key: MessageKey, params?: Params): string {
+  return fill(lookup(key) as string, params);
+}
+
+function pluralCategory(count: number): string {
+  try {
+    return new Intl.PluralRules(current).select(count);
+  } catch {
+    return count === 1 ? 'one' : 'other';
+  }
+}
+
+/** Çoğul seçimli metin; `count` otomatik olarak `{count}` yer tutucusuna girer. */
+export function tp(key: PluralKey, count: number, params?: Params): string {
+  const message = lookup(key) as PluralMessage;
+  const text = message[pluralCategory(count)] ?? message.other;
+  return fill(text, { count, ...params });
+}
+
+export function tl(key: ListKey): string[] {
+  return lookup(key) as string[];
+}
+
+/** Bütün dillerde arama gerektiren yerler için (eski kayıt eşleşmesi, tür tahmini) */
+export function allLanguages<T>(pick: (lang: Language) => T): T[] {
+  return LANGUAGES.map((lang) => pick(lang.id));
+}
+
+/** Ekranlar dile abone olur; dil değişince yeniden çizilir. */
+export function useT() {
+  const language = useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);
+  return { t, tp, tl, language };
+}

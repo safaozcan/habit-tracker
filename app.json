@@ -37,7 +37,8 @@
         {
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "scheme": "aliskanlik-takibi",
     "experiments": {
