@@ -257,7 +257,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             <View style={styles.copyTexts}>
               <Text style={[styles.copyTitle, { color: theme.text }]}>{field.copyLabel}</Text>
               <Text style={[styles.note, { color: theme.muted }]}>
-                {formatLong(last.day)} · {copyable.length} {field.itemLabel}
+                {formatLong(last.day)} · {field.itemCount(copyable.length)}
               </Text>
             </View>
           </Pressable>

@@ -112,6 +112,11 @@ export function allForms(key: PluralKey): string[] {
   });
 }
 
+/** Düz metnin bütün dillerdeki karşılıkları (tür tahmini anahtar kelimeleri için) */
+export function allMessages(key: MessageKey): string[] {
+  return LANGUAGES.map((lang) => (MESSAGES[lang.id][key] ?? MESSAGES[SOURCE_LANGUAGE][key]) as string);
+}
+
 /** Ekranlar dile abone olur; dil değişince yeniden çizilir. */
 export function useT() {
   const language = useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);
