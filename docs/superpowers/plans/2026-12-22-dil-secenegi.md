@@ -35,20 +35,20 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 ## Gözden geçirme odağı
 
 1. **Dil ekran açıkken değişir:** `useMemo` ya da `React.memo` içinde üretilen metinler eski dilde
-   kalmamalı. Metin üreten her `useMemo` bağımlılığına `language` eklenir. Görev 7-9'daki tarama
+   kalmamalı. Metin üreten her `useMemo` bağımlılığına `language` eklenir. Task 7-9'daki tarama
    testi `useMemo` içindeki `t(` çağrılarının bağımlılıklarında `language` arar.
 2. **Telefon dili `en-GB`, `tr-TR` ya da desteklenmeyen `de`:** Bölge kodu atılır; desteklenen ilk
-   dil seçilir, hiçbiri yoksa `en`. Test: Görev 1, `resolveLanguage`.
+   dil seçilir, hiçbiri yoksa `en`. Test: Task 1, `resolveLanguage`.
 3. **Hazır alışkanlığın adı yalnızca büyük harf ya da boşluk farkıyla yeniden yazılır:**
-   ("kitap oku ") Alışkanlık hazır kimliğini korur. Test: Görev 5.
+   ("kitap oku ") Alışkanlık hazır kimliğini korur. Test: Task 5.
 4. **İngilizcede `2,5`, `1,250.5`, `8,000` girilir:** Sırasıyla 2.5, 1250.5 ve 8000 okunur;
-   Türkçedeki davranış aynı kalır. Test: Görev 3.
+   Türkçedeki davranış aynı kalır. Test: Task 3.
 5. **Eski kayıttaki `kez` birimi İngilizcede:** "times" görünür; "yapıldı/yapılmadı" davranışı
-   (`skipAmount`) bozulmaz. Test: Görev 4.
+   (`skipAmount`) bozulmaz. Test: Task 4.
 
 ---
 
-### Görev 1: Çeviri çekirdeği
+### Task 1: Çeviri çekirdeği
 
 **Dosyalar:**
 - Oluştur: `src/i18n/index.ts`, `src/i18n/languages.ts`, `src/i18n/grammar/tr.ts`,
@@ -104,7 +104,7 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - [ ] **Adım 6: Çalıştır:** `npm test` → hepsi PASS.
 - [ ] **Adım 7: Commit:** "Çeviri altyapısı"
 
-### Görev 2: Dil seçimi ayarı
+### Task 2: Dil seçimi ayarı
 
 **Dosyalar:**
 - Değiştir: `src/storage.ts`, `src/HabitsContext.tsx`, `src/app/(tabs)/ayarlar.tsx`,
@@ -112,7 +112,7 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - Test: `src/__tests__/storage.test.ts`
 
 **Arayüzler:**
-- Tüketir: Görev 1'deki `LanguageChoice`, `resolveLanguage`, `setLanguage`, `LANGUAGES`
+- Tüketir: Task 1'deki `LanguageChoice`, `resolveLanguage`, `setLanguage`, `LANGUAGES`
 - Üretir: `loadLanguageChoice(): Promise<LanguageChoice>` (anahtar `language.v1`, geçersiz ya da boş
   kayıtta `'system'`), `saveLanguageChoice(choice: LanguageChoice): Promise<void>`.
   Bağlamdaki `useHabits()` şunları da verir: `languageChoice`, `selectLanguage(choice)`, `language`.
@@ -130,7 +130,7 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - [ ] **Adım 4: Çalıştır:** `npm test`, `npx tsc --noEmit` → PASS.
 - [ ] **Adım 5: Commit:** "Ayarlara dil seçimi"
 
-### Görev 3: Tarih, saat ve sayılar
+### Task 3: Tarih, saat ve sayılar
 
 **Dosyalar:**
 - Değiştir: `src/dates.ts`, `src/amount.ts`, `src/TimeField.tsx`, `src/DaySheet.tsx`,
@@ -162,7 +162,7 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - [ ] **Adım 4: Çalıştır:** `npm test` → PASS.
 - [ ] **Adım 5: Commit:** "Tarih ve sayıları dile göre biçimle"
 
-### Görev 4: Birimler
+### Task 4: Birimler
 
 **Dosyalar:**
 - Oluştur: `src/units.ts`
@@ -195,7 +195,7 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - [ ] **Adım 4: Çalıştır:** `npm test` → PASS.
 - [ ] **Adım 5: Commit:** "Birimleri dile göre göster"
 
-### Görev 5: Hazır alışkanlıklar
+### Task 5: Hazır alışkanlıklar
 
 **Dosyalar:**
 - Değiştir: `src/presets.ts`, `src/storage.ts` (`Habit`, `HabitDraft`), `src/NewHabit.tsx`,
@@ -235,7 +235,7 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - [ ] **Adım 4: Çalıştır:** `npm test` → PASS.
 - [ ] **Adım 5: Commit:** "Hazır alışkanlıkları çevir"
 
-### Görev 6: Detay türleri (şablonlar)
+### Task 6: Detay türleri (şablonlar)
 
 **Dosyalar:**
 - Değiştir: `src/templates.ts`, `src/i18n/locales/*.json`
@@ -257,27 +257,18 @@ Kaynak taraması için zaten kurulu olan `typescript` derleyici API'si kullanıl
 - [ ] **Adım 4: Çalıştır:** `npm test` → PASS.
 - [ ] **Adım 5: Commit:** "Detay türlerini çevir"
 
-### Görev 7-9: Ekran metinleri
+### Task 7: Ekran metinleri — Bugün ve kartlar
 
-Her biri ayrı bir görevdir ve aynı adımları izler. Dosya grupları:
-
-- **Görev 7, Bugün ve kartlar:** `src/app/(tabs)/index.tsx`, `src/app/(tabs)/_layout.tsx`,
+**Bu görevin dosya grubu:** `src/app/(tabs)/index.tsx`, `src/app/(tabs)/_layout.tsx`,
   `HabitCard`, `CardFill`, `cardParts`, `CheckButton`, `DayCircle`, `dayGroups`, `DaySheet`,
   `DayStrip`, `DetailSheet`, `ItemCard`, `NoteSheet`, `OtherHabits`, `HabitStripRow`, `HabitStrips`,
   `quickAdd`, `Toggle`, `Segments`, `ProgressRing`
-- **Görev 8, Özet ve grafikler:** `src/app/(tabs)/ozet.tsx`, `periodSummary`, `stats`, `charts`,
-  `BarChart`, `HabitCharts`, `HeatLegend`, `InsightCards`, `MonthCalendar`, `YearGrid`, `YearTrend`,
-  `records`, `goals`
-- **Görev 9, Form, geçmiş ve ayarlar:** `HabitForm`, `NewHabit`, `OptionPicker`, `ReminderFields`,
-  `TimeField`, `src/app/gecmis/[id].tsx`, `src/app/(tabs)/ayarlar.tsx`, `src/app/paletler.tsx`,
-  `src/app/_layout.tsx`, `PalettePicker`, `palettes` (`palette.<id>`), `theme`/`habitColors`
-  (her renge bir `id` eklenir ve adı `color.<id>` anahtarından gelir), `storage`
 
 **Dosyalar:** yukarıdaki grup ve `src/i18n/locales/*.json`. Test: `src/__tests__/hardcodedText.test.ts`
-(Görev 7'de oluşturulur, sonraki görevler kapsamını genişletir).
+(Task 7'de oluşturulur; Task 8 ve 9 kapsamına kendi dosyalarını ekler).
 
-**Arayüzler:** Görev 1'deki `useT`, Görev 3'teki tarih fonksiyonları, Görev 4'teki `unitLabel`,
-Görev 5'teki `habitName`. Mevcut dışa açık fonksiyonların imzaları değişmez; ekranda kullanıcıya
+**Arayüzler:** Task 1'deki `useT`, Task 3'teki tarih fonksiyonları, Task 4'teki `unitLabel`,
+Task 5'teki `habitName`. Mevcut dışa açık fonksiyonların imzaları değişmez; ekranda kullanıcıya
 gösterilen her `habit.name`, `habitName(habit)` olur.
 
 - [ ] **Adım 1: Başarısız tarama testi.** `typescript` derleyici API'siyle (`ts.createSourceFile`)
@@ -296,9 +287,72 @@ gösterilen her `habit.name`, `habitName(habit)` olur.
   Mevcut Türkçe testler değiştirilmeden geçmelidir; çıktı değiştiyse bu bir hatadır.
 - [ ] **Adım 5: Commit:** "Ekran metinlerini çevir: <grup>"
 
-Görev 9 sonunda tarama testinin kapsamı `src/**/*.{ts,tsx}` olur.
+Task 9 sonunda tarama testinin kapsamı `src/**/*.{ts,tsx}` olur (`notifications.ts` ve `reminders.ts` Task 10'a kadar hariç).
 
-### Görev 10: Hatırlatıcılar
+### Task 8: Ekran metinleri — Özet ve grafikler
+
+**Bu görevin dosya grubu:** `src/app/(tabs)/ozet.tsx`, `periodSummary`, `stats`, `charts`,
+  `BarChart`, `HabitCharts`, `HeatLegend`, `InsightCards`, `MonthCalendar`, `YearGrid`, `YearTrend`,
+  `records`, `goals`
+
+**Dosyalar:** yukarıdaki grup ve `src/i18n/locales/*.json`. Test: `src/__tests__/hardcodedText.test.ts`
+(Task 7'de oluşturulur; Task 8 ve 9 kapsamına kendi dosyalarını ekler).
+
+**Arayüzler:** Task 1'deki `useT`, Task 3'teki tarih fonksiyonları, Task 4'teki `unitLabel`,
+Task 5'teki `habitName`. Mevcut dışa açık fonksiyonların imzaları değişmez; ekranda kullanıcıya
+gösterilen her `habit.name`, `habitName(habit)` olur.
+
+- [ ] **Adım 1: Başarısız tarama testi.** `typescript` derleyici API'siyle (`ts.createSourceFile`)
+  gruptaki dosyalar taranır. Şu düğümlerde Türkçe harf (`[çğıöşüÇĞİÖŞÜ]`) bulunursa test başarısız
+  olur: `StringLiteral`, `NoSubstitutionTemplateLiteral`, şablon parçaları ve `JsxText`. Yorumlar
+  düğüm olmadığı için kendiliğinden atlanır. `src/i18n/**` ve `src/__tests__/**` kapsam dışıdır.
+  Tek izinli istisna, `presets.ts`'deki `fold` fonksiyonunun harf eşlemesidir. Testin ikinci kısmı
+  şudur: gövdesinde `t(`/`tp(`/`tl(` çağrısı ya da gösterim fonksiyonu (`formatLong` vb.) bulunan
+  `useMemo`'nun bağımlılık dizisinde `language` olmalıdır.
+- [ ] **Adım 2: Çalıştır** → FAIL ve bulunan metinlerin listesi.
+- [ ] **Adım 3: Metinleri anahtarlara taşı.** Erişilebilirlik etiketleri dahildir. Türkçe metin
+  `tr.json`'a aynen geçer, İngilizcesi `en.json`'a yazılır. Ek gerektiren yerler `{x|<formatter>}`
+  kullanır. Metni birleştirerek cümle kurulmaz; cümlenin tamamı tek bir anahtar olur. Sayı içeren
+  ifadeler `tp` ile yazılır.
+- [ ] **Adım 4: Çalıştır:** `npm test`, `npx tsc --noEmit`, `npx expo lint` → PASS.
+  Mevcut Türkçe testler değiştirilmeden geçmelidir; çıktı değiştiyse bu bir hatadır.
+- [ ] **Adım 5: Commit:** "Ekran metinlerini çevir: <grup>"
+
+Task 9 sonunda tarama testinin kapsamı `src/**/*.{ts,tsx}` olur (`notifications.ts` ve `reminders.ts` Task 10'a kadar hariç).
+
+### Task 9: Ekran metinleri — Form, geçmiş ve ayarlar
+
+**Bu görevin dosya grubu:** `HabitForm`, `NewHabit`, `OptionPicker`, `ReminderFields`,
+  `TimeField`, `src/app/gecmis/[id].tsx`, `src/app/(tabs)/ayarlar.tsx`, `src/app/paletler.tsx`,
+  `src/app/_layout.tsx`, `PalettePicker`, `palettes` (`palette.<id>`), `theme`/`habitColors`
+  (her renge bir `id` eklenir ve adı `color.<id>` anahtarından gelir), `storage`
+
+**Dosyalar:** yukarıdaki grup ve `src/i18n/locales/*.json`. Test: `src/__tests__/hardcodedText.test.ts`
+(Task 7'de oluşturulur; Task 8 ve 9 kapsamına kendi dosyalarını ekler).
+
+**Arayüzler:** Task 1'deki `useT`, Task 3'teki tarih fonksiyonları, Task 4'teki `unitLabel`,
+Task 5'teki `habitName`. Mevcut dışa açık fonksiyonların imzaları değişmez; ekranda kullanıcıya
+gösterilen her `habit.name`, `habitName(habit)` olur.
+
+- [ ] **Adım 1: Başarısız tarama testi.** `typescript` derleyici API'siyle (`ts.createSourceFile`)
+  gruptaki dosyalar taranır. Şu düğümlerde Türkçe harf (`[çğıöşüÇĞİÖŞÜ]`) bulunursa test başarısız
+  olur: `StringLiteral`, `NoSubstitutionTemplateLiteral`, şablon parçaları ve `JsxText`. Yorumlar
+  düğüm olmadığı için kendiliğinden atlanır. `src/i18n/**` ve `src/__tests__/**` kapsam dışıdır.
+  Tek izinli istisna, `presets.ts`'deki `fold` fonksiyonunun harf eşlemesidir. Testin ikinci kısmı
+  şudur: gövdesinde `t(`/`tp(`/`tl(` çağrısı ya da gösterim fonksiyonu (`formatLong` vb.) bulunan
+  `useMemo`'nun bağımlılık dizisinde `language` olmalıdır.
+- [ ] **Adım 2: Çalıştır** → FAIL ve bulunan metinlerin listesi.
+- [ ] **Adım 3: Metinleri anahtarlara taşı.** Erişilebilirlik etiketleri dahildir. Türkçe metin
+  `tr.json`'a aynen geçer, İngilizcesi `en.json`'a yazılır. Ek gerektiren yerler `{x|<formatter>}`
+  kullanır. Metni birleştirerek cümle kurulmaz; cümlenin tamamı tek bir anahtar olur. Sayı içeren
+  ifadeler `tp` ile yazılır.
+- [ ] **Adım 4: Çalıştır:** `npm test`, `npx tsc --noEmit`, `npx expo lint` → PASS.
+  Mevcut Türkçe testler değiştirilmeden geçmelidir; çıktı değiştiyse bu bir hatadır.
+- [ ] **Adım 5: Commit:** "Ekran metinlerini çevir: <grup>"
+
+Task 9 sonunda tarama testinin kapsamı `src/**/*.{ts,tsx}` olur (`notifications.ts` ve `reminders.ts` Task 10'a kadar hariç).
+
+### Task 10: Hatırlatıcılar
 
 **Dosyalar:**
 - Değiştir: `src/reminders.ts`, `src/notifications.ts`, `src/HabitsContext.tsx`
@@ -320,7 +374,7 @@ Görev 9 sonunda tarama testinin kapsamı `src/**/*.{ts,tsx}` olur.
 - [ ] **Adım 4: Çalıştır:** `npm test` → PASS.
 - [ ] **Adım 5: Commit:** "Hatırlatıcıları dile göre kur"
 
-### Görev 11: Telefon ayarları, uygulama adı ve belge
+### Task 11: Telefon ayarları, uygulama adı ve belge
 
 **Dosyalar:**
 - Değiştir: `app.json`, `README.md`
@@ -340,7 +394,7 @@ Görev 9 sonunda tarama testinin kapsamı `src/**/*.{ts,tsx}` olur.
 - [ ] **Adım 3: Çalıştır:** `npx expo-doctor`, `npx tsc --noEmit`, `npx expo lint`, `npm test` → PASS.
 - [ ] **Adım 4: Commit:** "Uygulama adı ve telefon dil ayarı"
 
-### Görev 12: Son kontrol ve PR
+### Task 12: Son kontrol ve PR
 
 - [ ] `npx expo start` ile uygulamayı aç. Dili Ayarlar'dan değiştir. Bugün, Özet, Geçmiş ve Form
   ekranlarının çevrildiğini, dil değişince açık ekranın yenilendiğini kontrol et. Tarih ve gün
