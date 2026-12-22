@@ -18,12 +18,33 @@ export const UNIT_IDS = [
 
 export type UnitId = (typeof UNIT_IDS)[number];
 
-const clean = (text: string) => text.trim().toLocaleLowerCase('tr');
+const FOLD: Record<string, string> = {
+  İ: 'i',
+  I: 'i',
+  ı: 'i',
+  Ş: 's',
+  ş: 's',
+  Ğ: 'g',
+  ğ: 'g',
+  Ü: 'u',
+  ü: 'u',
+  Ö: 'o',
+  ö: 'o',
+  Ç: 'c',
+  ç: 'c',
+};
+
+/** Büyük/küçük harf ve Türkçe karakter farkını yok sayar: "ŞINAV" → "sinav" */
+export function fold(text: string): string {
+  return text.replace(/[İIıŞşĞğÜüÖöÇç]/g, (letter) => FOLD[letter]).toLowerCase();
+}
+
+const clean = (text: string) => fold(text.trim());
 
 /** Kimlik ve bütün dillerdeki adlar; kayıtlı eski veri Türkçe sözcük içerir ("kez", "sayfa"). */
 const lookupTable = new Map<string, UnitId>();
 for (const id of UNIT_IDS) {
-  lookupTable.set(id, id);
+  lookupTable.set(clean(id), id);
   for (const form of allForms(`unit.${id}`)) lookupTable.set(clean(form), id);
 }
 

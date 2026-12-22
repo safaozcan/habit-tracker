@@ -1,5 +1,5 @@
-import { setLanguage } from '../i18n';
-import { isTimesUnit, normalizeUnit, unitId, unitLabel, UNIT_IDS } from '../units';
+import { allForms, setLanguage } from '../i18n';
+import { fold, isTimesUnit, normalizeUnit, unitId, unitLabel, UNIT_IDS } from '../units';
 
 afterEach(() => setLanguage('tr'));
 
@@ -10,6 +10,25 @@ describe('unitId', () => {
     expect(unitId(' Times ')).toBe('times');
     expect(unitId('sayfa')).toBe('page');
     expect(unitId('pages')).toBe('page');
+  });
+
+  it('büyük harfli yazımı (I/İ dahil) tanır', () => {
+    expect(unitId('MINUTE')).toBe('minute');
+    expect(unitId('TIMES')).toBe('times');
+    expect(unitId('SAYFA')).toBe('page');
+    expect(unitId('ADIM')).toBe('step');
+    expect(unitId('DAKİKA')).toBe('minute');
+  });
+
+  it('katlanmış hiçbir biçim iki birime çıkmaz', () => {
+    const seen = new Map<string, string>();
+    for (const id of UNIT_IDS) {
+      for (const form of [id, ...allForms(`unit.${id}`)]) {
+        const key = fold(form);
+        expect(seen.get(key) ?? id).toBe(id);
+        seen.set(key, id);
+      }
+    }
   });
 
   it('bilinmeyen birimde null döner', () => {

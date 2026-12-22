@@ -1,7 +1,7 @@
 import type { HabitDraft } from './storage';
 import type { TemplateId } from './templates';
 import { HABIT_COLORS } from './theme';
-import { isTimesUnit } from './units';
+import { fold, isTimesUnit } from './units';
 
 /** Alışkanlık seçme ekranındaki gruplar, gösterim sırasıyla */
 export const PRESET_CATEGORIES = [
@@ -155,26 +155,7 @@ export function getPresetTemplate(name: string, unit: string): TemplateId {
   return match?.template ?? 'amount';
 }
 
-const FOLD: Record<string, string> = {
-  İ: 'i',
-  I: 'i',
-  ı: 'i',
-  Ş: 's',
-  ş: 's',
-  Ğ: 'g',
-  ğ: 'g',
-  Ü: 'u',
-  ü: 'u',
-  Ö: 'o',
-  ö: 'o',
-  Ç: 'c',
-  ç: 'c',
-};
-
-/** Büyük/küçük harf ve Türkçe karakter farkını yok sayar: "ŞINAV" → "sinav" */
-export function fold(text: string): string {
-  return text.replace(/[İIıŞşĞğÜüÖöÇç]/g, (letter) => FOLD[letter]).toLowerCase();
-}
+export { fold };
 
 /** İsmin karşılaştırma için yalın hâli: " Günlük  YAZ. " → "gunlukyaz" */
 function simplifyName(name: string): string {
