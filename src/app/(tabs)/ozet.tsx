@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MONTHS } from '../../dates';
+import { formatMonthYear } from '../../dates';
 import { DaySheet } from '../../DaySheet';
 import { useHabits } from '../../HabitsContext';
 import { HabitStripRow } from '../../HabitStripRow';
@@ -149,7 +149,7 @@ export default function SummaryScreen() {
       <View style={styles.period}>
         {arrow(-1, canGoBack)}
         <Text style={[styles.periodText, { color: theme.text }]}>
-          {mode === 'month' ? `${MONTHS[month]} ${year}` : year}
+          {mode === 'month' ? formatMonthYear(month, year) : year}
         </Text>
         {arrow(1, canGoForward)}
       </View>

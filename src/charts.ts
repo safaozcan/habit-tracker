@@ -1,13 +1,12 @@
 import { formatAmount } from './amount';
 import {
   addDays,
-  DAYS,
-  DAYS_FROM_MONDAY,
+  dayName,
   dayNumber,
   formatLong,
   formatShort,
   isDone,
-  MONTHS,
+  monthNames,
   weekStart,
 } from './dates';
 import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
@@ -35,7 +34,7 @@ export const round = (value: number) => Math.round(value * 100) / 100;
 /** Ayda her gün, yılda her ay bir çubuktur. month: 0-11, yıl için null */
 export function getBuckets(year: number, month: number | null): Bucket[] {
   if (month === null) {
-    return MONTHS.map((name, i) => {
+    return monthNames().map((name, i) => {
       const [start, end] = monthRange(year, i);
       return { start, end, axis: name.slice(0, 3), name: `${name} ${year}` };
     });
@@ -224,9 +223,9 @@ export function getGroups(
 export function getWeekdayBars(done: Series): Bar[] {
   const days = Object.keys(done);
   return Array.from({ length: 7 }, (_, i) => {
-    const name = DAYS[(i + 1) % 7];
+    const name = dayName((i + 1) % 7, 'long');
     const value = days.filter((day) => addDays(weekStart(day), i) === day).length;
-    return { axis: DAYS_FROM_MONDAY[i], name, value };
+    return { axis: dayName((i + 1) % 7, 'short'), name, value };
   });
 }
 

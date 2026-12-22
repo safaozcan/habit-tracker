@@ -33,6 +33,11 @@ export function getLanguage(): Language {
   return current;
 }
 
+/** Etkin dilin Intl/yerel ayar etiketi ("tr-TR", "en-US") */
+export function getLanguageTag(): string {
+  return (LANGUAGES.find((lang) => lang.id === current) ?? LANGUAGES[0]).tag;
+}
+
 export function setLanguage(lang: Language): void {
   if (lang === current) return;
   current = lang;

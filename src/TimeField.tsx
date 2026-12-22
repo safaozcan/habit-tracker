@@ -1,6 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { getLanguageTag } from './i18n';
 import type { Theme } from './theme';
 
 type Props = {
@@ -53,7 +54,7 @@ export function TimeField({ label, value, open, theme, onToggle, onChange }: Pro
           value={date}
           mode="time"
           display="spinner"
-          locale="tr-TR"
+          locale={getLanguageTag()}
           themeVariant={theme.dark ? 'dark' : 'light'}
           textColor={theme.text}
           onValueChange={change}

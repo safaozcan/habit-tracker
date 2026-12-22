@@ -5,7 +5,6 @@ import {
   setLanguage,
   subscribeLanguage,
   t,
-  tl,
   tp,
 } from '../i18n';
 
@@ -64,14 +63,7 @@ describe('tp', () => {
   });
 });
 
-describe('tl ve allLanguages', () => {
-  it('liste döndürür', () => {
-    expect(tl('dates.weekdaysShort')).toHaveLength(7);
-    expect(tl('dates.weekdaysShort')[0]).toBe('Pzt');
-    setLanguage('en');
-    expect(tl('dates.weekdaysShort')[0]).toBe('Mon');
-  });
-
+describe('allLanguages', () => {
   it('bütün dillerde arama yapar', () => {
     expect(allLanguages((lang) => lang)).toEqual(['tr', 'en']);
   });

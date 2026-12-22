@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { MONTHS } from './dates';
+import { monthName } from './dates';
 import { getHeatColors } from './habitColors';
 import { getBestAndHardestMonth, type MonthSummary } from './periodSummary';
 import type { Theme } from './theme';
@@ -34,7 +34,7 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
               accessible={percent !== null}
               accessibilityRole="button"
               accessibilityLabel={
-                percent === null ? undefined : `${MONTHS[month]}, yüzde ${percent}. Ayı aç`
+                percent === null ? undefined : `${monthName(month)}, yüzde ${percent}. Ayı aç`
               }
               style={({ pressed }) => [styles.column, pressed && styles.pressed]}
             >
@@ -71,7 +71,7 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
                   isFuture && styles.future,
                 ]}
               >
-                {MONTHS[month].slice(0, 3)}
+                {monthName(month).slice(0, 3)}
               </Text>
             </Pressable>
           );
@@ -79,8 +79,8 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
       </View>
       {extremes && (
         <Text style={[styles.sentence, { color: theme.text }]}>
-          En iyi ayın {MONTHS[extremes.best.month]} (%{extremes.best.percent}), en zor ayın{' '}
-          {MONTHS[extremes.hardest.month]} (%{extremes.hardest.percent})
+          En iyi ayın {monthName(extremes.best.month)} (%{extremes.best.percent}), en zor ayın{' '}
+          {monthName(extremes.hardest.month)} (%{extremes.hardest.percent})
         </Text>
       )}
     </View>

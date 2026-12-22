@@ -6,15 +6,16 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import {
   addDays,
-  DAYS_FROM_MONDAY,
   formatLong,
+  formatMonthYear,
   isDone,
-  MONTHS,
+  weekdayLabels,
   weekStart,
 } from '../../dates';
 import { DayCircle } from '../../DayCircle';
 import { DetailSheet } from '../../DetailSheet';
 import { isExpected, isPaused } from '../../goals';
+import { getLanguageTag } from '../../i18n';
 import { HabitCharts } from '../../HabitCharts';
 import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
@@ -271,7 +272,7 @@ export default function HistoryScreen() {
         <View style={styles.row}>
           {arrow(-1, canGoBack)}
           <Text style={[styles.month, { color: theme.text }]}>
-            {yearly ? year : `${MONTHS[index % 12]} ${year}`}
+            {yearly ? year : formatMonthYear(index % 12, year)}
           </Text>
           {arrow(1, canGoForward)}
         </View>
@@ -288,7 +289,7 @@ export default function HistoryScreen() {
         ) : (
           <>
             <View style={[styles.card, styles.grid, { backgroundColor: card.theme.card }]}>
-              {DAYS_FROM_MONDAY.map((name) => (
+              {weekdayLabels('short').map((name) => (
                 <Text
                   key={name}
                   maxFontSizeMultiplier={1.2}
@@ -308,7 +309,7 @@ export default function HistoryScreen() {
                     disabled={!enabled}
                     accessibilityRole="button"
                     accessibilityState={{ selected: day === selected, disabled: !enabled }}
-                    accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : missedText(day).toLocaleLowerCase('tr')}`}
+                    accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : missedText(day).toLocaleLowerCase(getLanguageTag())}`}
                     style={styles.cell}
                   >
                     <View

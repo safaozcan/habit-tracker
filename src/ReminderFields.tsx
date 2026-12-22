@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { DAYS, DAYS_FROM_MONDAY } from './dates';
+import { dayName } from './dates';
 import { formatWeekdays } from './goals';
 import { Segments } from './Segments';
 import type { DayTimes, ReminderTimes } from './storage';
@@ -72,7 +72,7 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
                   onPress={() => toggleDay(index)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: selected }}
-                  accessibilityLabel={`${DAYS[(index + 1) % 7]} hatırlat`}
+                  accessibilityLabel={`${dayName((index + 1) % 7, 'long')} hatırlat`}
                   style={[
                     styles.day,
                     { backgroundColor: selected ? theme.accent : theme.subtle },
@@ -83,7 +83,7 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
                     maxFontSizeMultiplier={1.3}
                     style={[styles.dayText, { color: selected ? theme.onAccent : theme.text }]}
                   >
-                    {DAYS_FROM_MONDAY[index]}
+                    {dayName((index + 1) % 7, 'short')}
                   </Text>
                 </Pressable>
               );
@@ -95,7 +95,7 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
             return (
               <TimeField
                 key={index}
-                label={DAYS[(index + 1) % 7]}
+                label={dayName((index + 1) % 7, 'long')}
                 value={dayTime}
                 open={open === index}
                 theme={theme}

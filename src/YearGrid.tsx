@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { PixelRatio, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { addDays, MONTHS, weekStart } from './dates';
+import { addDays, monthName, monthNames, weekStart } from './dates';
 import { getHeatColors } from './habitColors';
 import { HeatLegend } from './HeatLegend';
 import { describeMonth, getLevel, type DayRate, type MonthSummary } from './periodSummary';
@@ -27,7 +27,7 @@ function groupWeeks(rates: DayRate[]): Week[][] {
   const byDay = new Map(rates.map((rate) => [rate.day, rate]));
   const first = rates[0].day;
   const last = rates[rates.length - 1].day;
-  const groups: Week[][] = MONTHS.map(() => []);
+  const groups: Week[][] = monthNames().map((): Week[] => []);
   for (let monday = weekStart(first); monday <= last; monday = addDays(monday, 7)) {
     const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
     // Yılın başındaki ve sonundaki yarım haftalar Ocak'ta ve Aralık'ta kalır.
@@ -70,7 +70,7 @@ export function YearGrid({ rates, months, today, theme, margin, onSelectMonth }:
                 numberOfLines={1}
                 style={[styles.label, { color: theme.muted, width: weeks.length * pitch }]}
               >
-                {MONTHS[month].slice(0, labelLength)}
+                {monthName(month).slice(0, labelLength)}
               </Text>
               <Cells weeks={weeks} pitch={pitch} today={today} theme={theme} />
             </Pressable>

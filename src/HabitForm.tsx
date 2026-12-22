@@ -14,7 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatAmount, parseAmount } from './amount';
-import { DAYS, DAYS_FROM_MONDAY } from './dates';
+import { dayName } from './dates';
 import { isSameGoal, toGoal } from './goals';
 import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import { requestReminderPermission } from './notifications';
@@ -473,7 +473,7 @@ export function HabitForm({
                 onPress={() => (byDay ? toggleWeekday(count - 1) : setWeeklyTarget(count))}
                 accessibilityRole={byDay ? 'checkbox' : 'radio'}
                 accessibilityState={{ checked: selected }}
-                accessibilityLabel={byDay ? DAYS[count % 7] : `Haftada ${count} gün`}
+                accessibilityLabel={byDay ? dayName(count % 7, 'long') : `Haftada ${count} gün`}
                 style={[
                   styles.dayButton,
                   { backgroundColor: selected ? theme.accent : theme.subtle },
@@ -488,7 +488,7 @@ export function HabitForm({
                     { color: selected ? theme.onAccent : theme.text },
                   ]}
                 >
-                  {byDay ? DAYS_FROM_MONDAY[count - 1] : count}
+                  {byDay ? dayName(count % 7, 'short') : count}
                 </Text>
               </Pressable>
             );

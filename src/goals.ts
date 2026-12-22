@@ -1,4 +1,4 @@
-import { addDays, DAYS_FROM_MONDAY, weekdayIndex } from './dates';
+import { addDays, dayName, weekdayIndex } from './dates';
 import type { DailyTarget, Goal, Habit } from './storage';
 
 /** Hedef eksikse null. weekdays: belirli günler seçiliyorsa o günler; hepsi seçiliyse her gündür. */
@@ -86,7 +86,7 @@ export function formatWeekdays(weekdays: number[]): string {
   const key = weekdays.join('');
   if (key === '01234') return 'Hafta içi';
   if (key === '56') return 'Hafta sonu';
-  return weekdays.map((index) => DAYS_FROM_MONDAY[index]).join(', ');
+  return weekdays.map((index) => dayName((index + 1) % 7, 'short')).join(', ');
 }
 
 /** Değişen hedefin geçmişi: eskisi düne kadar geçerli sayılır. */

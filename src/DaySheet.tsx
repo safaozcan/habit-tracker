@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
+import { getLanguageTag } from './i18n';
 import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
@@ -50,7 +51,7 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
             <View
               key={habit.id}
               accessible
-              accessibilityLabel={[habit.name, title.toLocaleLowerCase('tr'), summary, note]
+              accessibilityLabel={[habit.name, title.toLocaleLowerCase(getLanguageTag()), summary, note]
                 .filter(Boolean)
                 .join(', ')}
               style={[styles.row, { backgroundColor: theme.card }]}

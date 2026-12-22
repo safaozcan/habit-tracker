@@ -2,6 +2,12 @@
   "language.title": "Dil",
   "language.system": "Sistem",
   "summary.doneOfTracked": "{tracked} alışkanlıktan {done|possessive} yapıldı",
-  "common.days": { "one": "{count} gün", "other": "{count} gün" },
-  "dates.weekdaysShort": ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"]
+  "common.days": {
+    "one": "{count} gün",
+    "other": "{count} gün"
+  },
+  "dates.long": "{day} {month} {weekday}",
+  "dates.short": "{day} {month}",
+  "dates.full": "{day} {month} {year}",
+  "dates.monthYear": "{month} {year}"
 }

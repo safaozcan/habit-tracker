@@ -1,7 +1,7 @@
 /** Aylık ve yıllık özetin ekrandan bağımsız hesapları. month: 0-11 */
 
 import { getLongestStreak, round } from './charts';
-import { addDays, dayNumber, DAYS, formatShort, isDone, MONTHS, weekdayIndex } from './dates';
+import { addDays, dayName, dayNumber, formatShort, isDone, monthName, monthNames, weekdayIndex } from './dates';
 import { isExpected } from './goals';
 import {
   daysBetween,
@@ -29,7 +29,7 @@ import {
 export { inYear, withAccusative, withPossessive };
 
 /** "Kasım'da" */
-export const inMonth = (month: number): string => inMonthName(MONTHS[month]);
+export const inMonth = (month: number): string => inMonthName(monthName(month));
 
 export type DayRate = {
   day: string;
@@ -156,7 +156,7 @@ export function getMonthComparison(
 
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
     from: `${inMonth(previous)}n`,
-    same: withMonthName(MONTHS[previous]),
+    same: withMonthName(monthName(previous)),
   });
   if (!text) return null;
   const days = dayNumber(sameDay);
@@ -210,7 +210,7 @@ export function getMonthSummaries(
   year: number,
   today: string,
 ): MonthSummary[] {
-  return MONTHS.map((_, month) => {
+  return monthNames().map((_, month) => {
     const [start, end] = monthRange(year, month);
     const stats = habits.flatMap((habit) => getHabitStats(habit, start, end, today) ?? []);
     const days = rates.filter(({ day }) => day >= start && day <= end);
@@ -226,7 +226,7 @@ export function getMonthSummaries(
 
 /** "Mart: 31 günün 22'sinde en az bir alışkanlık, hedeflerin %74'ü" */
 export function describeMonth({ month, percent, tracked, active, isFuture }: MonthSummary): string {
-  const name = MONTHS[month];
+  const name = monthName(month);
   if (percent === null) return `${name}: ${isFuture ? 'henüz gelmedi' : 'takip yok'}`;
   if (active === 0) return `${name}: ${tracked} günün hiçbirinde alışkanlık yapılmadı`;
   const days = `${tracked} günün ${withLocative(active)} en az bir alışkanlık`;
@@ -327,7 +327,7 @@ export function getInsights(
     hardest: hardest && hardest.percent < best.percent ? hardest : null,
     streak,
     totals: getUnitTotals(items),
-    weekday: hasWeekday ? { name: DAYS[(index + 1) % 7], index, rates: averages } : null,
+    weekday: hasWeekday ? { name: dayName((index + 1) % 7, 'long'), index, rates: averages } : null,
   };
 }
 
@@ -348,7 +348,7 @@ export function getSteadiest(
   const candidates = habits.flatMap((habit) => {
     const first = firstDay(habit);
     const last = lastDay(habit, today);
-    const percents = MONTHS.flatMap((_, month) => {
+    const percents = monthNames().flatMap((_, month) => {
       const [start, end] = monthRange(year, month);
       const from = first > start ? first : start;
       const to = last < end ? last : end;
