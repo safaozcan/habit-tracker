@@ -167,6 +167,11 @@ export function presetNames(id: string): string[] {
   return HABIT_PRESETS.some((item) => item.id === id) ? allMessages(nameKey(id)) : [];
 }
 
+/** Adı (yazım farkı gözetmeden, herhangi bir dilde) bir hazır alışkanlığınkiyle aynıysa onun kimliği. */
+export function findPresetId(name: string): string | undefined {
+  return HABIT_PRESETS.find((item) => presetNames(item.id).some((other) => isSameName(other, name)))?.id;
+}
+
 /** Eski kayıtlar hep Türkçedir; adlarıyla eşleştirme tr.json'dan yapılır. */
 const legacyName = (item: HabitPreset) => (tr as Record<string, unknown>)[nameKey(item.id)] as string;
 

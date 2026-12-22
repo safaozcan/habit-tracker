@@ -4,7 +4,7 @@ import { CARD_PARTS, type CardPart } from './cardParts';
 import { toKey } from './dates';
 import { LANGUAGES, type LanguageChoice } from './i18n/languages';
 import { getPalette, type PaletteId } from './palettes';
-import { getPresetTemplate, isSkipAmountPreset } from './presets';
+import { findPresetId, getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
 import { isTimesUnit } from './units';
 
@@ -124,6 +124,8 @@ function upgrade({ quit, hiddenParts, ...habit }: StoredHabit): Habit {
   const createdAt = Number(habit.id.split('-')[0]) || Date.now();
   return {
     ...habit,
+    // Dil özelliğinden önce hazır listeden eklenenler de etkin dilde görünsün.
+    presetId: habit.presetId ?? findPresetId(habit.name),
     unit,
     skipAmount: habit.skipAmount ?? (quit || (isTimesUnit(unit) && isSkipAmountPreset(habit.name))),
     template: habit.template ?? getPresetTemplate(habit.name, unit),

@@ -131,8 +131,32 @@ test('eski hazır alışkanlığın detay türü dil İngilizce iken de bulunur'
     await store([{ ...FIRST_VERSION, unit: 'sayfa' }]);
     const [habit] = await loadHabits();
     expect(habit.template).toBe('reading');
-    expect(habit).not.toHaveProperty('presetId');
+    expect(habit.presetId).toBe('read-book');
   } finally {
     setLanguage('tr');
   }
+});
+
+describe('hazır kimliği olmayan eski kayıtlar', () => {
+  test('adı hazır alışkanlığınkiyle aynıysa kimliği eklenir, kayıtlı ad korunur', async () => {
+    await store([{ ...FIRST_VERSION, name: '  kitap OKU ' }]);
+    const [habit] = await loadHabits();
+    expect(habit.presetId).toBe('read-book');
+    expect(habit.name).toBe('  kitap OKU ');
+  });
+
+  test('başka dildeki hazır adla da eşleşir', async () => {
+    await store([{ ...FIRST_VERSION, name: 'Read a book' }]);
+    expect((await loadHabits())[0].presetId).toBe('read-book');
+  });
+
+  test('kendi yazılan ad kimlik almaz', async () => {
+    await store([{ ...FIRST_VERSION, name: 'Bahçeyi sula' }]);
+    expect((await loadHabits())[0].presetId).toBeUndefined();
+  });
+
+  test('var olan kimlik değişmez', async () => {
+    await store([{ ...FIRST_VERSION, name: 'Kitap oku', presetId: 'drink-more-water' }]);
+    expect((await loadHabits())[0].presetId).toBe('drink-more-water');
+  });
 });
