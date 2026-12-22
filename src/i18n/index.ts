@@ -1,12 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import {
   FALLBACK_LANGUAGE,
-  FORMATTERS,
   LANGUAGES,
   type Language,
   type LanguageChoice,
 } from './languages';
-import en from './locales/en.json';
 import tr from './locales/tr.json';
 
 export { LANGUAGES, type Language, type LanguageChoice };
@@ -23,7 +21,10 @@ export type PluralKey = {
 }[keyof Source];
 export type ListKey = { [K in keyof Source]: Source[K] extends readonly string[] ? K : never }[keyof Source];
 
-const MESSAGES: Record<Language, Record<string, Message>> = { tr, en };
+const MESSAGES = Object.fromEntries(LANGUAGES.map((lang) => [lang.id, lang.messages])) as Record<
+  Language,
+  Record<string, Message>
+>;
 const SOURCE_LANGUAGE: Language = 'tr';
 
 let current: Language = SOURCE_LANGUAGE;
@@ -33,9 +34,13 @@ export function getLanguage(): Language {
   return current;
 }
 
-/** Etkin dilin Intl/yerel ayar etiketi ("tr-TR", "en-US") */
+function languageEntry() {
+  return LANGUAGES.find((lang) => lang.id === current) ?? LANGUAGES[0];
+}
+
+/** Etkin dilin yerel ayar/yerel ayar etiketi ("tr-TR", "en-US") */
 export function getLanguageTag(): string {
-  return (LANGUAGES.find((lang) => lang.id === current) ?? LANGUAGES[0]).tag;
+  return languageEntry().tag;
 }
 
 export function setLanguage(lang: Language): void {
@@ -81,7 +86,7 @@ function fill(text: string, params?: Params): string {
       if (base !== undefined) value = capitalized(base);
     }
     if (value === undefined) return match;
-    const formatter = format ? FORMATTERS[current]?.[format] : undefined;
+    const formatter = format ? languageEntry().formatters?.[format] : undefined;
     return formatter ? formatter(value) : String(value);
   });
 }
@@ -90,18 +95,10 @@ export function t(key: MessageKey, params?: Params): string {
   return fill(lookup(key) as string, params);
 }
 
-function pluralCategory(count: number): string {
-  try {
-    return new Intl.PluralRules(current).select(count);
-  } catch {
-    return count === 1 ? 'one' : 'other';
-  }
-}
-
 /** Çoğul seçimli metin; `count` otomatik olarak `{count}` yer tutucusuna girer. */
 export function tp(key: PluralKey, count: number, params?: Params): string {
   const message = lookup(key) as PluralMessage;
-  const text = message[pluralCategory(count)] ?? message.other;
+  const text = message[languageEntry().plural(count)] ?? message.other;
   return fill(text, { count, ...params });
 }
 

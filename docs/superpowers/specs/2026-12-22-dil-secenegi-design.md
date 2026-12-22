@@ -30,8 +30,9 @@ gerekiyor. İlk aşamada Türkçe ve İngilizce yapılacak. Kurgu, yeni bir dil 
 ## Yaklaşımlar
 1. **Kendi küçük sistemimiz, JSON çeviri dosyalarıyla (seçilen).** `tr.json` kaynak dildir.
    Bir test, her dilin Türkçedeki tüm anahtarlara sahip olduğunu ve `{ad}` gibi yer tutucuların
-   aynı olduğunu denetler. Tekil-çoğul ayrımı `Intl.PluralRules` ile, tarihler `Intl.DateTimeFormat`
-   ile yapılır. Ek çeviri paketi gerekmez. JSON dosyaları çeviri sitelerine ve tercümanlara
+   aynı olduğunu denetler. Tekil-çoğul ayrımı her dilin kayıt satırındaki çoğul işleviyle, ay ve gün adları
+   JSON listeleriyle yapılır; çünkü iPhone'daki Hermes motorunda `Intl` eksik (ör. `formatToParts`,
+   `PluralRules`) ve testlerin Node'u bunu göstermez. Ek çeviri paketi gerekmez. JSON dosyaları çeviri sitelerine ve tercümanlara
    doğrudan verilebilir.
 2. **i18next + react-i18next.** Olgun bir kütüphane ve JSON dosyalarıyla çalışıyor. Ama iki paket
    ekliyor ve eksik çeviriyi kendiliğinden yakalamıyor.

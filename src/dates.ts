@@ -1,35 +1,22 @@
 // Günler, cihazın yerel saatine göre "YYYY-AA-GG" anahtarlarıyla tutulur.
 // (toISOString UTC kullandığı için gece yarısı civarında yanlış güne kayardı.)
 
-import { getLanguageTag, t } from './i18n';
+import { t, tl } from './i18n';
 
 type Width = 'long' | 'short' | 'narrow';
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
+const WEEKDAY_KEYS = {
+  long: 'dates.weekdaysLong',
+  short: 'dates.weekdaysShort',
+  narrow: 'dates.weekdaysNarrow',
+} as const;
 
-/** Etkin dilin Intl biçimleyicisi; aynı seçenekler için önbellekten gelir. */
-function formatter(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-  const tag = getLanguageTag();
-  const id = `${tag}|${JSON.stringify(options)}`;
-  let found = formatters.get(id);
-  if (!found) {
-    found = new Intl.DateTimeFormat(tag, options);
-    formatters.set(id, found);
-  }
-  return found;
-}
-
-/** Tek bir parçanın (ay adı, gün adı) metni. Intl çıktısının dizilişi motorlara göre değişebileceğinden
- * parçalardan alınır; dizilişi dil dosyalarındaki kalıplar belirler. */
-function part(date: Date, type: 'weekday' | 'month', width: Width): string {
-  const parts = formatter({ [type]: width }).formatToParts(date);
-  return parts.find((item) => item.type === type)?.value ?? '';
-}
+// Ay ve gün adları dil dosyalarındaki listelerden gelir: Hermes'te (iPhone) Intl eksik, çıktısı da
+// dilin yazımına göre çevirmenin elinde olmalı.
 
 /** Haftanın günü adı (0 = Pazar). */
 export function dayName(weekday: number, width: Width): string {
-  // 3 Ocak 2021 Pazar'dır.
-  return part(new Date(2021, 0, 3 + weekday), 'weekday', width);
+  return tl(WEEKDAY_KEYS[width])[weekday];
 }
 
 /** Pazartesiyle başlayan haftanın gün adları. */
@@ -39,12 +26,12 @@ export function weekdayLabels(width: Width): string[] {
 
 /** Ay adı (0 = Ocak). */
 export function monthName(month: number): string {
-  return part(new Date(2021, month, 1), 'month', 'long');
+  return tl('dates.months')[month];
 }
 
 /** Yılın bütün ay adları. */
 export function monthNames(): string[] {
-  return Array.from({ length: 12 }, (_, month) => monthName(month));
+  return [...tl('dates.months')];
 }
 
 /** "Aralık 2026" */

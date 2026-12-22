@@ -1,9 +1,7 @@
 import { LANGUAGES } from '../i18n/languages';
 import tr from '../i18n/locales/tr.json';
-import en from '../i18n/locales/en.json';
 
 type Value = string | string[] | Record<string, string>;
-const files: Record<string, Record<string, Value>> = { tr, en };
 
 const kind = (value: Value) => (typeof value === 'string' ? 'string' : Array.isArray(value) ? 'list' : 'plural');
 
@@ -17,8 +15,9 @@ function placeholders(value: Value): string[] {
   return [...names].sort();
 }
 
-describe.each(LANGUAGES.map((l) => l.id))('%s', (lang) => {
-  const messages = files[lang];
+describe.each(LANGUAGES)('$id', (entry) => {
+  const lang = entry.id;
+  const messages = entry.messages as Record<string, Value>;
 
   it('tr ile aynı anahtarlara ve türlere sahip, fazladan anahtarı yok', () => {
     expect(Object.keys(messages).sort()).toEqual(Object.keys(tr).sort());
@@ -45,6 +44,20 @@ describe.each(LANGUAGES.map((l) => l.id))('%s', (lang) => {
       for (const category of Object.keys(object)) {
         expect({ key, ok: categories.includes(category) }).toEqual({ key, ok: true });
       }
+    }
+  });
+
+  it('tarih listeleri 12 ay ve 7 gün içerir', () => {
+    expect(messages['dates.months']).toHaveLength(12);
+    for (const key of ['dates.weekdaysLong', 'dates.weekdaysShort', 'dates.weekdaysNarrow']) {
+      expect({ key, length: (messages[key] as string[]).length }).toEqual({ key, length: 7 });
+    }
+  });
+
+  it('çoğul işlevi Intl.PluralRules ile uyumlu', () => {
+    const rules = new Intl.PluralRules(lang);
+    for (let n = 0; n <= 120; n++) {
+      expect({ n, category: entry.plural(n) }).toEqual({ n, category: rules.select(n) });
     }
   });
 

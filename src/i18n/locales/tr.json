@@ -10,6 +10,49 @@
   "dates.short": "{day} {month}",
   "dates.full": "{day} {month} {year}",
   "dates.monthYear": "{month} {year}",
+  "dates.months": [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık"
+  ],
+  "dates.weekdaysLong": [
+    "Pazar",
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi"
+  ],
+  "dates.weekdaysShort": [
+    "Paz",
+    "Pzt",
+    "Sal",
+    "Çar",
+    "Per",
+    "Cum",
+    "Cmt"
+  ],
+  "dates.weekdaysNarrow": [
+    "P",
+    "P",
+    "S",
+    "Ç",
+    "P",
+    "C",
+    "C"
+  ],
+  "number.group": ".",
+  "number.decimal": ",",
   "unit.piece": {
     "one": "adet",
     "other": "adet"

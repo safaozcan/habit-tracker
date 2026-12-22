@@ -10,6 +10,49 @@
   "dates.short": "{month} {day}",
   "dates.full": "{month} {day}, {year}",
   "dates.monthYear": "{month} {year}",
+  "dates.months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ],
+  "dates.weekdaysLong": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "dates.weekdaysShort": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+  ],
+  "dates.weekdaysNarrow": [
+    "S",
+    "M",
+    "T",
+    "W",
+    "T",
+    "F",
+    "S"
+  ],
+  "number.group": ",",
+  "number.decimal": ".",
   "unit.piece": {
     "one": "piece",
     "other": "pieces"

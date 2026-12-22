@@ -1,12 +1,8 @@
-import { getLanguageTag } from './i18n';
+import { t } from './i18n';
 
-/** Etkin dilin binlik ve ondalık ayracı. Intl çıktısı parçalardan okunur. */
+/** Etkin dilin binlik ve ondalık ayracı (dil dosyasından; Intl Hermes'te güvenilmez). */
 function separators(): { group: string; decimal: string } {
-  const parts = new Intl.NumberFormat(getLanguageTag()).formatToParts(11111.5);
-  return {
-    group: parts.find((part) => part.type === 'group')?.value ?? ',',
-    decimal: parts.find((part) => part.type === 'decimal')?.value ?? '.',
-  };
+  return { group: t('number.group'), decimal: t('number.decimal') };
 }
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
