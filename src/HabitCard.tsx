@@ -7,12 +7,12 @@ import { CardFill } from './CardFill';
 import { CheckButton } from './CheckButton';
 import { DayCircle } from './DayCircle';
 import {
+  countWeek,
   dayShort,
   formatLong,
   formatShort,
-  getWeekCount,
   isDone,
-  lastSevenDays,
+  weekDays,
   weekStart,
 } from './dates';
 import { formatWeekdays, getWeekTarget, isPaused } from './goals';
@@ -72,8 +72,11 @@ export function HabitCard({
   // Günlük hedef tamamlanınca eklenecek bir şey kalmaz.
   const quickStep = done ? null : getQuickStep(habit, selectedDay);
   const streak = getStreak(habit, today);
-  const weekCount = getWeekCount(habit.done, today);
-  const weekTarget = getWeekTarget(habit, weekStart(today));
+  // Yazı ve daireler seçili günün haftasını gösterir; ikisi birbirini hep tutar.
+  const monday = weekStart(selectedDay);
+  const isThisWeek = monday === weekStart(today);
+  const weekCount = countWeek(habit.done, monday);
+  const weekTarget = getWeekTarget(habit, monday);
   const paused = isPaused(habit, selectedDay);
   const weeklyStreak = getWeeklyStreak(habit, today);
   const streakText = [
@@ -125,9 +128,11 @@ export function HabitCard({
             )}
             {shows('week') && !paused && (
               <Text style={[styles.detail, { color: theme.muted }]}>
-                {tp('card.weekProgress', weekTarget > 0 ? weekTarget : weekCount, {
-                  value: weekTarget > 0 ? `${weekCount}/${weekTarget}` : weekCount,
-                })}
+                {tp(
+                  isThisWeek ? 'card.weekProgress' : 'card.otherWeekProgress',
+                  weekTarget > 0 ? weekTarget : weekCount,
+                  { value: weekTarget > 0 ? `${weekCount}/${weekTarget}` : weekCount },
+                )}
                 {weekTarget > 0 && weekCount >= weekTarget ? ' ✓' : ''}
                 {habit.weekdays ? ` · ${formatWeekdays(habit.weekdays)}` : ''}
               </Text>
@@ -194,24 +199,36 @@ export function HabitCard({
         <Pressable
           onPress={onHistory}
           accessibilityRole="button"
-          accessibilityLabel={tp('card.weekHistoryLabel', weekCount, { name: habitName(habit) })}
+          accessibilityLabel={tp(
+            isThisWeek ? 'card.weekHistoryLabel' : 'card.otherWeekHistoryLabel',
+            weekCount,
+            { name: habitName(habit) },
+          )}
           style={({ pressed }) => [styles.week, pressed && styles.pressed]}
         >
-          {lastSevenDays(today).map((day) => {
-            const isToday = day === today;
+          {weekDays(selectedDay).map((day) => {
+            const selected = day === selectedDay;
             return (
               <View key={day} style={styles.day}>
                 <Text
                   maxFontSizeMultiplier={1.3}
                   style={[
                     styles.dayName,
-                    { color: isToday ? theme.text : theme.muted },
-                    isToday && styles.bold,
+                    { color: selected ? theme.text : theme.muted },
+                    selected && styles.bold,
                   ]}
                 >
                   {dayShort(day)}
                 </Text>
-                <DayCircle habit={habit} day={day} size={32} colors={colors} outlined={isToday} />
+                <View style={[styles.ring, selected && { borderColor: theme.text }]}>
+                  <DayCircle
+                    habit={habit}
+                    day={day}
+                    size={32}
+                    colors={colors}
+                    enabled={day <= today}
+                  />
+                </View>
                 {!habit.skipAmount && (
                   <Text
                     maxFontSizeMultiplier={1.2}
@@ -258,8 +275,10 @@ const styles = StyleSheet.create({
   detail: { fontSize: 14 },
   streak: { fontWeight: '600' },
   week: { flexDirection: 'row', marginHorizontal: -8 },
-  day: { flex: 1, alignItems: 'center', gap: 6 },
+  day: { flex: 1, alignItems: 'center', gap: 3 },
   dayName: { fontSize: 12 },
   bold: { fontWeight: '700' },
+  // Seçim halkası dairenin dışında durur; dolu günde de seçildiği anlaşılır.
+  ring: { padding: 1, borderWidth: 2, borderRadius: 19, borderColor: 'transparent' },
   dayAmount: { fontSize: 11 },
 });

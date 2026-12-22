@@ -84,7 +84,7 @@ export function HabitForm({
   const [template, setTemplate] = useState(initial.template ?? 'amount');
   const { fixedUnit } = getTemplate(template);
   const templates = getRelevantTemplates(name, template);
-  const [weeklyTarget, setWeeklyTarget] = useState<number | null>(initial.weeklyTarget ?? null);
+  const [weeklyTarget, setWeeklyTarget] = useState(initial.weeklyTarget ?? 7);
   // İki seçim de saklanır; türler arasında gidip gelince girilen kaybolmaz.
   const [goalMode, setGoalMode] = useState<'count' | 'days'>(initial.weekdays ? 'days' : 'count');
   const [weekdays, setWeekdays] = useState<number[]>(initial.weekdays ?? []);
@@ -120,7 +120,7 @@ export function HabitForm({
   const missing = [
     !trimmedName && t('form.missing.name'),
     !skipAmount && !trimmedUnit && t('form.missing.unit'),
-    !goal && (goalMode === 'days' ? t('form.missing.days') : t('form.missing.weeklyTarget')),
+    !goal && t('form.missing.days'),
     typeof reminder === 'object' &&
       Object.keys(reminder).length === 0 &&
       t('form.missing.reminderDay'),
@@ -473,11 +473,9 @@ export function HabitForm({
         <Text style={labelStyle}>
           {goalMode === 'days'
             ? t('form.whichDays')
-            : weeklyTarget === null
-              ? t('form.weeklyQuestion')
-              : weeklyTarget === 7
-                ? t('form.weeklyEveryDay')
-                : tp('form.weeklyPicked', weeklyTarget)}
+            : weeklyTarget === 7
+              ? t('form.weeklyEveryDay')
+              : tp('form.weeklyPicked', weeklyTarget)}
         </Text>
         <View style={[styles.panel, styles.days, { backgroundColor: theme.card }]}>
           {[1, 2, 3, 4, 5, 6, 7].map((count) => {

@@ -379,13 +379,13 @@
   "today.emptyFirst": "Start small: add your first habit with the + below.",
   "today.paused": "Paused",
   "cardPart.week.label": "Weekly status",
-  "cardPart.week.note": "How many days you did it this week",
+  "cardPart.week.note": "How many days you did it in the week",
   "cardPart.streak.label": "Streaks",
   "cardPart.streak.note": "🔥 Daily and 🏆 weekly streak",
   "cardPart.today.label": "Day summary",
   "cardPart.today.note": "Amount, details and note for the selected day",
-  "cardPart.days.label": "Last 7 days",
-  "cardPart.days.note": "What you did, day by day",
+  "cardPart.days.label": "Days of the week",
+  "cardPart.days.note": "What you did, Monday to Sunday",
   "card.opensHistory": "Opens records",
   "card.moveUp": "Move up",
   "card.moveDown": "Move down",
@@ -393,6 +393,10 @@
   "card.weekProgress": {
     "one": "This week: {value} day",
     "other": "This week: {value} days"
+  },
+  "card.otherWeekProgress": {
+    "one": "That week: {value} day",
+    "other": "That week: {value} days"
   },
   "card.dayLine": "{day}: {text}",
   "card.dailyGoal": "Daily goal: {goal}",
@@ -402,6 +406,10 @@
   "card.weekHistoryLabel": {
     "one": "{name}: done {count} day this week. Open history",
     "other": "{name}: done {count} days this week. Open history"
+  },
+  "card.otherWeekHistoryLabel": {
+    "one": "{name}: done {count} day that week. Open history",
+    "other": "{name}: done {count} days that week. Open history"
   },
   "daySheet.done": "Done",
   "daySheet.missed": "Not done",
@@ -686,7 +694,6 @@
   "form.missing.name": "name",
   "form.missing.unit": "unit",
   "form.missing.days": "at least one day",
-  "form.missing.weeklyTarget": "weekly target",
   "form.missing.reminderDay": "reminder day",
   "form.name": "Name",
   "form.lookLabel": "Choose emoji and color",
@@ -711,7 +718,6 @@
   "form.goalCount": "Days per week",
   "form.goalDays": "Specific days",
   "form.whichDays": "Which days?",
-  "form.weeklyQuestion": "How many days a week?",
   "form.weeklyEveryDay": "How many days a week? Every day",
   "form.weeklyPicked": {
     "one": "How many days a week? {count} day",
