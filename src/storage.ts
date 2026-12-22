@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CARD_PARTS, type CardPart } from './cardParts';
 import { toKey } from './dates';
+import { LANGUAGES, type LanguageChoice } from './i18n/languages';
 import { getPalette, type PaletteId } from './palettes';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
@@ -88,6 +89,7 @@ const BACKUP_KEY = 'habits.v1.backup';
 /** Setler ayrı ayrı girilmeden önceki verinin bir defalık yedeği */
 const SETS_BACKUP_KEY = 'habits.v1.backup2';
 const THEME_KEY = 'theme.v1';
+const LANGUAGE_KEY = 'language.v1';
 const PALETTE_KEY = 'palette.v1';
 const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
 
@@ -170,6 +172,16 @@ export async function loadThemeMode(): Promise<ThemeMode> {
 
 export function saveThemeMode(mode: ThemeMode): Promise<void> {
   return AsyncStorage.setItem(THEME_KEY, mode);
+}
+
+/** Kayıt yoksa ya da geçersizse telefonun dili izlenir. */
+export async function loadLanguageChoice(): Promise<LanguageChoice> {
+  const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
+  return LANGUAGES.find((lang) => lang.id === stored)?.id ?? 'system';
+}
+
+export function saveLanguageChoice(choice: LanguageChoice): Promise<void> {
+  return AsyncStorage.setItem(LANGUAGE_KEY, choice);
 }
 
 /** Kayıt yoksa ya da geçersizse varsayılan palet */

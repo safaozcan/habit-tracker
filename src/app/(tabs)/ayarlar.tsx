@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CARD_PARTS } from '../../cardParts';
 import { useHabits } from '../../HabitsContext';
+import { LANGUAGES, useT } from '../../i18n';
 import { Segments } from '../../Segments';
 import type { ThemeMode } from '../../storage';
 import { Toggle } from '../../Toggle';
@@ -18,11 +19,14 @@ const THEME_MODES: { id: ThemeMode; label: string }[] = [
 /** Seçimler hemen uygulanır ve saklanır. */
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const {
     theme,
     palette,
     themeMode,
     selectThemeMode,
+    languageChoice,
+    selectLanguage,
     hiddenParts,
     setPartVisible,
   } = useHabits();
@@ -59,6 +63,17 @@ export default function SettingsScreen() {
         selected={themeMode}
         theme={theme}
         onSelect={selectThemeMode}
+      />
+
+      <Text style={[styles.label, { color: theme.muted }]}>{t('language.title')}</Text>
+      <Segments
+        options={[
+          { id: 'system', label: t('language.system') },
+          ...LANGUAGES.map(({ id, label }) => ({ id, label })),
+        ]}
+        selected={languageChoice}
+        theme={theme}
+        onSelect={selectLanguage}
       />
 
       <Text style={[styles.label, { color: theme.muted }]}>Kartlarda görünsün</Text>

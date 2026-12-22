@@ -4,10 +4,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useLocales } from 'expo-localization';
 import {
   ActivityIndicator,
   Alert,
@@ -21,6 +23,7 @@ import {
 import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
+import { resolveLanguage, setLanguage, type Language, type LanguageChoice } from './i18n';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { isSameName } from './presets';
@@ -30,11 +33,13 @@ import { hasHistory } from './stats';
 import {
   loadHabits,
   loadHiddenParts,
+  loadLanguageChoice,
   loadPaletteId,
   loadThemeMode,
   removeFromBackups,
   saveHabits,
   saveHiddenParts,
+  saveLanguageChoice,
   savePaletteId,
   saveThemeMode,
   type Habit,
@@ -54,6 +59,11 @@ type HabitsValue = {
   theme: Theme;
   themeMode: ThemeMode;
   selectThemeMode: (mode: ThemeMode) => void;
+  /** Ayarlardaki seçim: Sistem, Türkçe ya da English */
+  languageChoice: LanguageChoice;
+  selectLanguage: (choice: LanguageChoice) => void;
+  /** Seçimden bulunan etkin dil */
+  language: Language;
   palette: Palette;
   selectPalette: (id: PaletteId) => void;
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
@@ -103,12 +113,17 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const today = useToday();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>('system');
   const [paletteId, setPaletteId] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Diskte zaten bulunan liste; yalnızca ondan farklı olan değişiklikler yazılır.
   const persisted = useRef<Habit[] | null>(null);
+
+  // useLocales, Android'de uygulama ön plana dönünce telefon dilini tazeler.
+  const deviceCodes = useLocales().map((locale) => locale.languageCode);
+  const language = resolveLanguage(languageChoice, deviceCodes);
 
   const isDark = themeMode === 'system' ? systemScheme === 'dark' : themeMode === 'dark';
   const theme = getTheme(paletteId, isDark);
@@ -125,14 +140,16 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       Promise.all([
         loadHabits(),
         loadThemeMode(),
+        loadLanguageChoice(),
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
       ])
-        .then(([storedHabits, storedMode, storedPalette, storedParts]) => {
+        .then(([storedHabits, storedMode, storedLanguage, storedPalette, storedParts]) => {
           persisted.current = storedHabits;
           setHabits(storedHabits);
           setThemeMode(storedMode);
+          setLanguageChoice(storedLanguage);
           setPaletteId(storedPalette);
           setHiddenParts(storedParts);
           setStatus('ready');
@@ -153,6 +170,9 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       Alert.alert('Kaydedilemedi', 'Son değişiklik telefona kaydedilemedi. Lütfen tekrar dene.'),
     );
   }, [habits, status]);
+
+  // Yerleşim efekti, ekranlar boyanmadan dili uygular; ilk ekran doğru dilde açılır.
+  useLayoutEffect(() => setLanguage(language), [language]);
 
   useReminders(status === 'ready' ? habits : null);
 
@@ -205,6 +225,12 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     theme,
     themeMode,
     selectThemeMode,
+    languageChoice,
+    selectLanguage: (choice) => {
+      setLanguageChoice(choice);
+      saveLanguageChoice(choice).catch(() => {});
+    },
+    language,
     palette,
     selectPalette: (id) => {
       setPaletteId(id);

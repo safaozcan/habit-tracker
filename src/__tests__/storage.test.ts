@@ -1,6 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { loadHabits, removeFromBackups, saveHabits } from '../storage';
+import {
+  loadHabits,
+  loadLanguageChoice,
+  removeFromBackups,
+  saveHabits,
+  saveLanguageChoice,
+} from '../storage';
 import { makeHabit } from '../testHabit';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -74,4 +80,15 @@ test('tamamen silinen alışkanlık yedekten de çıkar', async () => {
   await loadHabits();
   await removeFromBackups(FIRST_VERSION.id);
   expect(await AsyncStorage.getItem('habits.v1.backup')).toBe('[]');
+});
+
+test('kaydedilen dil seçimi geri okunur', async () => {
+  await saveLanguageChoice('en');
+  expect(await loadLanguageChoice()).toBe('en');
+});
+
+test('dil seçimi kayıtsız ya da geçersizse sistemdir', async () => {
+  expect(await loadLanguageChoice()).toBe('system');
+  await AsyncStorage.setItem('language.v1', 'xx');
+  expect(await loadLanguageChoice()).toBe('system');
 });
