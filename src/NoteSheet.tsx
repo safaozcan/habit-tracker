@@ -3,6 +3,7 @@ import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'reac
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
+import { useT } from './i18n';
 import type { Theme } from './theme';
 
 const MAX_LENGTH = 300;
@@ -20,6 +21,7 @@ type Props = {
 
 /** Bir günün notunu yazma/düzenleme sayfası */
 export function NoteSheet({ visible, ...content }: Props) {
+  const { t } = useT();
   const [text, setText] = useState(content.note);
   // Her açılışta kayıtlı notla başlar.
   const [wasVisible, setWasVisible] = useState(visible);
@@ -34,11 +36,11 @@ export function NoteSheet({ visible, ...content }: Props) {
       return;
     }
     Alert.alert(
-      'Not kaydedilmedi',
-      'Kaydetmeden çıkarsan yazdıkların kaybolur.',
+      t('note.unsavedTitle'),
+      t('note.unsavedMessage'),
       [
-        { text: 'Düzenlemeye dön', style: 'cancel' },
-        { text: 'Kaydetmeden çık', style: 'destructive', onPress: content.onClose },
+        { text: t('common.keepEditing'), style: 'cancel' },
+        { text: t('common.discard'), style: 'destructive', onPress: content.onClose },
       ],
       { cancelable: true, userInterfaceStyle: content.theme.dark ? 'dark' : 'light' },
     );
@@ -64,12 +66,13 @@ type ContentProps = Omit<Props, 'visible' | 'note'> & {
 };
 
 function Content({ title, day, theme, text, onChange, onSave, onClose }: ContentProps) {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.headerButton, { color: theme.muted }]}>Vazgeç</Text>
+          <Text style={[styles.headerButton, { color: theme.muted }]}>{t('common.cancel')}</Text>
         </Pressable>
         <View style={styles.headerTexts}>
           <Text
@@ -87,15 +90,17 @@ function Content({ title, day, theme, text, onChange, onSave, onClose }: Content
           accessibilityRole="button"
           style={[styles.side, styles.right]}
         >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>Kaydet</Text>
+          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
+            {t('common.save')}
+          </Text>
         </Pressable>
       </View>
       <TextInput
         value={text}
         onChangeText={onChange}
-        placeholder="Nasıl geçti?"
+        placeholder={t('note.placeholder')}
         placeholderTextColor={theme.muted}
-        accessibilityLabel="Günün notu"
+        accessibilityLabel={t('note.label')}
         autoFocus
         multiline
         maxLength={MAX_LENGTH}

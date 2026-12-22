@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatDate } from './dates';
 import { getCardColors } from './habitColors';
+import { useT } from './i18n';
 import type { Palette } from './palettes';
 import { getPercent, type HabitStats } from './stats';
 import type { Habit } from './storage';
@@ -30,6 +31,7 @@ export function HabitStripRow({
   onHide,
   children,
 }: Props) {
+  const { t, tp } = useT();
   const { theme } = getCardColors(habit.color, palette, appTheme);
   const percent = getPercent(stats);
 
@@ -38,7 +40,7 @@ export function HabitStripRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${habitName(habit)}, ${stats.count} gün yapıldı, yüzde ${percent}. Grafikleri aç`}
+        accessibilityLabel={tp('strip.rowLabel', stats.count, { name: habitName(habit), percent })}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <Text style={styles.emoji}>{habit.emoji}</Text>
@@ -48,21 +50,21 @@ export function HabitStripRow({
           </Text>
           {children}
         </View>
-        <Text style={[styles.percent, { color: theme.text }]}>%{percent}</Text>
+        <Text style={[styles.percent, { color: theme.text }]}>{t('common.percent', { value: percent })}</Text>
       </Pressable>
 
       {habit.deletedOn && (
         <View style={[styles.deleted, { borderTopColor: theme.subtle }]}>
           <Text style={[styles.note, { color: theme.muted }]}>
-            {formatDate(habit.deletedOn)} tarihinde silindi
+            {t('strip.deletedOn', { date: formatDate(habit.deletedOn) })}
           </Text>
           <Pressable
             onPress={onHide}
             accessibilityRole="button"
-            accessibilityLabel={`${habitName(habit)} alışkanlığını özetlerde gizle`}
+            accessibilityLabel={t('strip.hideLabel', { name: habitName(habit) })}
             style={({ pressed }) => [styles.hide, pressed && styles.pressed]}
           >
-            <Text style={[styles.hideText, { color: theme.text }]}>Gizle</Text>
+            <Text style={[styles.hideText, { color: theme.text }]}>{t('strip.hide')}</Text>
           </Pressable>
         </View>
       )}

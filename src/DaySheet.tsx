@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
-import { getLanguageTag } from './i18n';
+import { getLanguageTag, useT } from './i18n';
 import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
@@ -36,6 +36,7 @@ export function DaySheet({ visible, onClose, ...content }: Props) {
 }
 
 function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>) {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const { done, missed } = getDayHabits(habits, day, today);
 
@@ -83,12 +84,12 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
           accessibilityRole="button"
           style={[styles.side, styles.right]}
         >
-          <Text style={[styles.close, { color: theme.text }]}>Kapat</Text>
+          <Text style={[styles.close, { color: theme.text }]}>{t('common.close')}</Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        {section('Yapıldı', done, true)}
-        {section('Yapılmadı', missed, false)}
+        {section(t('daySheet.done'), done, true)}
+        {section(t('daySheet.missed'), missed, false)}
       </ScrollView>
     </View>
   );

@@ -7,6 +7,7 @@ import Sortable from 'react-native-sortables';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
 import { groupByDay } from '../../dayGroups';
+import { useT } from '../../i18n';
 import { DayStrip } from '../../DayStrip';
 import { HabitCard } from '../../HabitCard';
 import { useHabits } from '../../HabitsContext';
@@ -19,6 +20,7 @@ import type { Habit, HabitDraft } from '../../storage';
 import { normalizeUnit, unitLabel } from '../../units';
 
 export default function TodayScreen() {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const {
     habits,
@@ -36,7 +38,12 @@ export default function TodayScreen() {
   // null: bugün. Böylece gece yarısı geçince sayfa kendiliğinden yeni güne geçer.
   const [pastDay, setPastDay] = useState<string | null>(null);
   const day = pastDay ?? today;
-  const dayName = day === today ? 'Bugün' : day === addDays(today, -1) ? 'Dün' : null;
+  const dayName =
+    day === today
+      ? t('today.dayToday')
+      : day === addDays(today, -1)
+        ? t('today.dayYesterday')
+        : null;
   const { planned, paused, otherDays } = groupByDay(habits, day);
   const dayDone = planned.filter((habit) => isDone(habit.done, day)).length;
   const [adding, setAdding] = useState(false);
@@ -67,15 +74,15 @@ export default function TodayScreen() {
     }
     const unitChanges = !draft.skipAmount && normalizeUnit(draft.unit) !== normalizeUnit(deleted.unit);
     Alert.alert(
-      'Eski kayıtlarla devam edilsin mi?',
-      `“${habitName(deleted)}” alışkanlığını daha önce silmiştin, kayıtları duruyor. Devam edersen silik kaldığı günler yapılmamış sayılır.${
-        unitChanges ? ` Eski sayılar “${unitLabel(draft.unit)}” birimiyle gösterilir.` : ''
-      }`,
+      t('today.restoreTitle'),
+      unitChanges
+        ? t('today.restoreMessageUnit', { name: habitName(deleted), unit: unitLabel(draft.unit) })
+        : t('today.restoreMessage', { name: habitName(deleted) }),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Sıfırdan başla', onPress: finish(() => addHabit(draft)) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('today.startFresh'), onPress: finish(() => addHabit(draft)) },
         {
-          text: 'Eski kayıtlarla devam et',
+          text: t('today.keepRecords'),
           onPress: finish(() => restoreHabit(deleted.id, draft)),
         },
       ],
@@ -109,6 +116,9 @@ export default function TodayScreen() {
     reorderHabits(ids);
   };
 
+  const emptyKey =
+    day === today ? 'today.emptyToday' : dayName ? 'today.emptyYesterday' : 'today.emptyOtherDay';
+
   const header = (
     <View style={styles.header}>
       <View>
@@ -119,9 +129,10 @@ export default function TodayScreen() {
           {planned.length > 0 && (
             <Text
               style={[styles.status, { color: theme.text }]}
-              accessibilityLabel={`${planned.length} alışkanlıktan ${dayDone} tamam`}
+              accessibilityLabel={t('today.statusLabel', { total: planned.length, done: dayDone })}
             >
-              {dayDone}/{planned.length} tamam{dayDone === planned.length ? ' ✓' : ''}
+              {t('today.status', { done: dayDone, total: planned.length })}
+              {dayDone === planned.length ? ' ✓' : ''}
             </Text>
           )}
         </View>
@@ -169,14 +180,14 @@ export default function TodayScreen() {
           <View style={styles.empty}>
             <Text style={styles.emptyEmoji}>{habits.length > 0 ? '🗓️' : '🌱'}</Text>
             <Text style={[styles.emptyTitle, { color: theme.text }]}>
-              {habits.length > 0 ? `${dayName ?? 'Bu gün'} için alışkanlık yok` : 'Henüz alışkanlık yok'}
+              {habits.length > 0 ? t(emptyKey) : t('today.emptyNone')}
             </Text>
             <Text style={[styles.emptyText, { color: theme.muted }]}>
               {otherDays.length > 0
-                ? 'Alışkanlıkların haftanın başka günlerinde.'
+                ? t('today.emptyOtherDays')
                 : habits.length > 0
-                  ? 'Alışkanlıkların bu tarihten sonra başladı.'
-                  : 'Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.'}
+                  ? t('today.emptyNotStarted')
+                  : t('today.emptyFirst')}
             </Text>
           </View>
         ) : (
@@ -206,7 +217,7 @@ export default function TodayScreen() {
         {paused.length > 0 && (
           <View style={styles.paused}>
             <Text style={[styles.section, { color: theme.muted }]} accessibilityRole="header">
-              Ara verilenler
+              {t('today.paused')}
             </Text>
             {paused.map((habit) => (
               <View key={habit.id}>{renderCard(habit)}</View>
