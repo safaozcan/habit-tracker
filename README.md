@@ -75,3 +75,17 @@ Expo Go yalnızca kendi içindeki native sürümleri çalıştırır; paketleri 
 - `src/palettes.ts`, `src/habitColors.ts`: renk paletleri ve alışkanlık kartı renkleri
 - `src/presets.ts`: hazır alışkanlıklar
 - `src/__tests__/`: seri, yüzde, özet ve kayıt dönüşümü testleri
+
+## Yeni dil ekleme
+
+Uygulama Sistem / Türkçe / English seçeneklerini sunar. Başka bir dil eklemek için (örnek kod: `de`):
+
+1. `src/i18n/locales/tr.json` dosyasını `src/i18n/locales/de.json` olarak kopyalayıp çevir.
+   Anahtarlar ve `{n}` gibi yer tutucular aynı kalır.
+2. `src/i18n/languages.ts` dosyasına dilin satırını ekle. Dilde ek (ör. Türkçedeki -in/-i) gerekiyorsa
+   biçimlendiricilerini `src/i18n/grammar/` altına yaz.
+3. `app.json` içindeki `expo-localization` eklentisinin `supportedLocales` listelerine ve `locales`
+   alanına dili ekle; uygulama adı için `assets/locales/de.json` dosyasını `tr.json` gibi doldur.
+4. `npm test` çalıştır; eksik ya da fazla anahtarlar testlerde görünür.
+5. Telefon ayarlarındaki uygulama dili seçeneği ve uygulama adı native derlemeyle gelir; görmek için
+   yeni bir EAS derlemesi gerekir.
