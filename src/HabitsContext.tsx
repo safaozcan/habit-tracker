@@ -23,7 +23,7 @@ import {
 import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
-import { resolveLanguage, setLanguage, type Language, type LanguageChoice } from './i18n';
+import { resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { habitName } from './habitName';
@@ -105,13 +105,14 @@ const HabitsContext = createContext<HabitsValue | null>(null);
 
 export function useHabits(): HabitsValue {
   const value = useContext(HabitsContext);
-  if (!value) throw new Error('useHabits, HabitsProvider içinde kullanılmalı');
+  if (!value) throw new Error('useHabits must be used inside HabitsProvider');
   return value;
 }
 
 /** Veriler yüklenene kadar sayfalar yerine yükleniyor/hata ekranını gösterir. */
 export function HabitsProvider({ children }: PropsWithChildren) {
   const today = useToday();
+  const { t } = useT();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
   const [languageChoice, setLanguageChoice] = useState<LanguageChoice>('system');
@@ -168,9 +169,9 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     if (status !== 'ready' || persisted.current === habits) return;
     persisted.current = habits;
     saveHabits(habits).catch(() =>
-      Alert.alert('Kaydedilemedi', 'Son değişiklik telefona kaydedilemedi. Lütfen tekrar dene.'),
+      Alert.alert(t('data.saveFailedTitle'), t('data.saveFailedMessage')),
     );
-  }, [habits, status]);
+  }, [habits, status, t]);
 
   // Yerleşim efekti, ekranlar boyanmadan dili uygular; ilk ekran doğru dilde açılır.
   useLayoutEffect(() => setLanguage(language), [language]);
@@ -184,9 +185,9 @@ export function HabitsProvider({ children }: PropsWithChildren) {
           <ActivityIndicator color={theme.muted} />
         ) : (
           <>
-            <Text style={[styles.title, { color: theme.text }]}>Veriler okunamadı</Text>
+            <Text style={[styles.title, { color: theme.text }]}>{t('data.loadFailedTitle')}</Text>
             <Text style={[styles.text, { color: theme.muted }]}>
-              Kayıtların silinmedi. Tekrar denemek için aşağıya dokun.
+              {t('data.loadFailedMessage')}
             </Text>
             <Pressable
               onPress={() => {
@@ -196,7 +197,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
               accessibilityRole="button"
               style={[styles.retry, { backgroundColor: theme.accent }]}
             >
-              <Text style={[styles.retryText, { color: theme.onAccent }]}>Tekrar dene</Text>
+              <Text style={[styles.retryText, { color: theme.onAccent }]}>{t('data.retry')}</Text>
             </Pressable>
           </>
         )}

@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { getLanguageTag } from './i18n';
+import { getLanguageTag, useT } from './i18n';
 import type { Theme } from './theme';
 
 type Props = {
@@ -17,6 +17,7 @@ type Props = {
 
 /** Dokununca altında saat çarkı açılan satır. Android'de çark telefonun kendi penceresinde açılır. */
 export function TimeField({ label, value, open, theme, onToggle, onChange }: Props) {
+  const { t } = useT();
   const [hour, minute] = value.split(':').map(Number);
   const date = new Date(2026, 0, 1, hour, minute);
   const change = (_: unknown, next: Date) =>
@@ -41,7 +42,7 @@ export function TimeField({ label, value, open, theme, onToggle, onChange }: Pro
       <Pressable
         onPress={press}
         accessibilityRole="button"
-        accessibilityLabel={`${label}, hatırlatma saati ${value}`}
+        accessibilityLabel={t('reminder.timeLabel', { label, time: value })}
         accessibilityState={inline ? { expanded: open } : undefined}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >

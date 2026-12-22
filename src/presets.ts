@@ -1,4 +1,5 @@
 import { t, type MessageKey } from './i18n';
+import { REMOVED_SKIP_AMOUNT_NAMES } from './i18n/legacy';
 import tr from './i18n/locales/tr.json';
 import type { HabitDraft } from './storage';
 import type { TemplateId } from './templates';
@@ -164,13 +165,10 @@ export function presetName(id: string): string | null {
 /** Eski kayıtlar hep Türkçedir; adlarıyla eşleştirme tr.json'dan yapılır. */
 const legacyName = (item: HabitPreset) => (tr as Record<string, unknown>)[nameKey(item.id)] as string;
 
-// Listeden çıkarıldı, ama daha önce eklenmiş kayıtlar tek dokunuşla işaretlenmeye devam etsin.
-const REMOVED_SKIP_AMOUNT = ["6.30'da kalk", 'Zamanında uyan', 'Beş dakikalık günlük yaz'];
-
 /** Bu isim, hazır listede miktar sorulmayan bir alışkanlık mı? */
 export function isSkipAmountPreset(name: string): boolean {
   return (
-    REMOVED_SKIP_AMOUNT.includes(name) ||
+    REMOVED_SKIP_AMOUNT_NAMES.includes(name) ||
     HABIT_PRESETS.some((item) => item.skipAmount && legacyName(item) === name)
   );
 }

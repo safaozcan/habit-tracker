@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatAmount, parseAmount } from './amount';
 import { dayName } from './dates';
 import { isSameGoal, toGoal } from './goals';
-import { getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
+import { colorName, getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import { requestReminderPermission } from './notifications';
 import type { Palette } from './palettes';
 import { habitName, resolvePresetId } from './habitName';
@@ -110,18 +110,20 @@ export function HabitForm({
 
   const trimmedName = name.trim();
   const trimmedUnit = unit.trim();
-  // Dil açıkken değişirse birim adları yeniden çizilir.
-  useT();
+  // Dil açıkken değişirse metinler yeniden çizilir.
+  const { t, tp } = useT();
   const unitText = unitLabel(trimmedUnit);
   // İsmi değişmeyen alışkanlık, eskiden oluşmuş bir tekrar olsa da düzenlenebilir.
   const nameTaken =
     takenNames.some((taken) => isSameName(taken, trimmedName)) &&
     !(habit && isSameName(habitName(habit), trimmedName));
   const missing = [
-    !trimmedName && 'isim',
-    !skipAmount && !trimmedUnit && 'ölçü birimi',
-    !goal && (goalMode === 'days' ? 'en az bir gün' : 'haftalık hedef'),
-    typeof reminder === 'object' && Object.keys(reminder).length === 0 && 'hatırlatma günü',
+    !trimmedName && t('form.missing.name'),
+    !skipAmount && !trimmedUnit && t('form.missing.unit'),
+    !goal && (goalMode === 'days' ? t('form.missing.days') : t('form.missing.weeklyTarget')),
+    typeof reminder === 'object' &&
+      Object.keys(reminder).length === 0 &&
+      t('form.missing.reminderDay'),
   ].filter(Boolean);
   const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid && !quickAddInvalid;
   const toggleWeekday = (index: number) =>
@@ -173,11 +175,11 @@ export function HabitForm({
       return;
     }
     Alert.alert(
-      'Bildirimlere izin verilmedi',
-      'Hatırlatıcı için telefonun ayarlarından bildirimlere izin vermelisin.',
+      t('form.permissionTitle'),
+      t('form.permissionMessage'),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Ayarları aç', onPress: () => Linking.openSettings() },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('form.openSettings'), onPress: () => Linking.openSettings() },
       ],
       { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
     );
@@ -185,11 +187,11 @@ export function HabitForm({
 
   const confirmDelete = () => {
     Alert.alert(
-      'Alışkanlık silinsin mi?',
-      `“${habit && habitName(habit)}” Bugün sayfasından kalkacak. Geçmişi Özet sayfasında kalır, istersen oradan gizleyebilirsin.`,
+      t('form.deleteTitle'),
+      t('form.deleteMessage', { name: habit ? habitName(habit) : '' }),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Sil', style: 'destructive', onPress: onDelete },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.delete'), style: 'destructive', onPress: onDelete },
       ],
       { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
     );
@@ -207,11 +209,11 @@ export function HabitForm({
           style={styles.headerSide}
         >
           <Text style={[styles.headerButton, { color: theme.muted }]}>
-            {habit ? 'Vazgeç' : 'Geri'}
+            {habit ? t('common.cancel') : t('common.back')}
           </Text>
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {habit ? 'Düzenle' : 'Yeni alışkanlık'}
+          {habit ? t('form.edit') : t('form.new')}
         </Text>
         <Pressable
           onPress={save}
@@ -221,7 +223,9 @@ export function HabitForm({
           accessibilityState={{ disabled: !canSave }}
           style={[styles.headerSide, styles.headerRight, !canSave && styles.disabled]}
         >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>Kaydet</Text>
+          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
+            {t('common.save')}
+          </Text>
         </Pressable>
       </View>
 
@@ -232,11 +236,11 @@ export function HabitForm({
       >
         {missing.length > 0 && (
           <Text style={[styles.note, { color: theme.muted }]}>
-            Kaydetmek için gerekli: {missing.join(', ')}
+            {t('form.required', { items: missing.join(', ') })}
           </Text>
         )}
 
-        <Text style={labelStyle}>İsim</Text>
+        <Text style={labelStyle}>{t('form.name')}</Text>
         <View style={styles.nameRow}>
           <Pressable
             onPress={() => {
@@ -245,7 +249,7 @@ export function HabitForm({
             }}
             accessibilityRole="button"
             accessibilityState={{ expanded: choosingLook }}
-            accessibilityLabel="Emoji ve renk seç"
+            accessibilityLabel={t('form.lookLabel')}
             style={({ pressed }) => [
               styles.look,
               { backgroundColor: badge, borderColor: mark },
@@ -264,9 +268,9 @@ export function HabitForm({
           <TextInput
             value={name}
             onChangeText={setName}
-            placeholder="Örn. Su iç"
+            placeholder={t('form.namePlaceholder')}
             placeholderTextColor={theme.muted}
-            accessibilityLabel="Alışkanlık ismi"
+            accessibilityLabel={t('form.nameLabel')}
             autoFocus={!initial.name}
             maxLength={50}
             returnKeyType="done"
@@ -276,13 +280,13 @@ export function HabitForm({
         </View>
         {nameTaken && (
           <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
-            Bu isimde bir alışkanlığın zaten var.
+            {t('form.nameTaken')}
           </Text>
         )}
 
         {choosingLook && (
           <>
-            <Text style={labelStyle}>Emoji</Text>
+            <Text style={labelStyle}>{t('form.emoji')}</Text>
             <View style={[styles.panel, { backgroundColor: theme.card }]}>
               {emojis.map((item) => {
                 const selected = item === emoji;
@@ -307,7 +311,7 @@ export function HabitForm({
                 );
               })}
             </View>
-            <Text style={labelStyle}>Renk</Text>
+            <Text style={labelStyle}>{t('form.color')}</Text>
             <View style={[styles.panel, { backgroundColor: theme.card }]}>
               {colors.map((item) => {
                 const selected = item.hex === color;
@@ -317,7 +321,7 @@ export function HabitForm({
                     onPress={() => setColor(item.hex)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
-                    accessibilityLabel={item.name}
+                    accessibilityLabel={colorName(item)}
                     style={styles.colorCell}
                   >
                     <View
@@ -341,16 +345,16 @@ export function HabitForm({
 
         <View style={[styles.option, styles.optionCard, { backgroundColor: theme.card }]}>
           <View style={styles.optionTexts}>
-            <Text style={[styles.optionTitle, { color: theme.text }]}>Miktar gir</Text>
+            <Text style={[styles.optionTitle, { color: theme.text }]}>{t('form.askAmount')}</Text>
             <Text style={[styles.optionNote, { color: theme.muted }]}>
               {skipAmount
-                ? 'Kapalı: gün tek dokunuşla işaretlenir.'
-                : 'Açık: güne miktar ve detay yazılabilir.'}
+                ? t('form.askAmountOff')
+                : t('form.askAmountOn')}
             </Text>
           </View>
           <Toggle
             value={!skipAmount}
-            label="Miktar gir"
+            label={t('form.askAmount')}
             theme={theme}
             onChange={(on) => setSkipAmount(!on)}
           />
@@ -358,7 +362,7 @@ export function HabitForm({
 
         {!skipAmount && templates.length > 0 && (
           <>
-            <Text style={labelStyle}>Detay türü</Text>
+            <Text style={labelStyle}>{t('form.detailType')}</Text>
             <View style={[styles.panel, styles.chips, { backgroundColor: theme.card }]}>
               {templates.map((item) => (
                 <Chip
@@ -385,14 +389,14 @@ export function HabitForm({
               onPress={() => setChoosingUnit(!choosingUnit)}
               accessibilityRole="button"
               accessibilityState={{ expanded: choosingUnit }}
-              accessibilityLabel={`Ölçü birimi: ${unitText || 'seçilmedi'}`}
+              accessibilityLabel={t('form.unitLabel', { unit: unitText || t('form.unitNone') })}
               style={[styles.option, styles.optionCard, { backgroundColor: theme.card }]}
             >
               <Text style={[styles.optionTitle, styles.optionTexts, { color: theme.text }]}>
-                Ölçü birimi
+                {t('form.unit')}
               </Text>
               <Text style={[styles.amountUnit, { color: theme.muted }]}>
-                {unitText || 'Seç'}
+                {unitText || t('form.select')}
               </Text>
               <Ionicons
                 name={choosingUnit ? 'chevron-up' : 'chevron-down'}
@@ -418,7 +422,7 @@ export function HabitForm({
                   />
                 ))}
                 <Chip
-                  label="Diğer…"
+                  label={t('form.other')}
                   selected={customUnit}
                   theme={theme}
                   onPress={() => {
@@ -433,9 +437,9 @@ export function HabitForm({
               <TextInput
                 value={unit}
                 onChangeText={setUnit}
-                placeholder="Birimi yaz, örn. set"
+                placeholder={t('form.customUnitPlaceholder')}
                 placeholderTextColor={theme.muted}
-                accessibilityLabel="Özel ölçü birimi"
+                accessibilityLabel={t('form.customUnitLabel')}
                 autoFocus={unit === ''}
                 autoCapitalize="none"
                 maxLength={12}
@@ -450,17 +454,17 @@ export function HabitForm({
             )}
             {unitChangesHistory && (
               <Text style={[styles.note, { color: theme.muted }]}>
-                Geçmişte girdiğin sayılar değişmez, yeni birimle gösterilir.
+                {t('form.unitChangeNote')}
               </Text>
             )}
           </>
         )}
 
-        <Text style={labelStyle}>Hedef</Text>
+        <Text style={labelStyle}>{t('form.goal')}</Text>
         <Segments
           options={[
-            { id: 'count', label: 'Haftada kaç gün' },
-            { id: 'days', label: 'Belirli günler' },
+            { id: 'count', label: t('form.goalCount') },
+            { id: 'days', label: t('form.goalDays') },
           ]}
           selected={goalMode}
           theme={theme}
@@ -468,12 +472,12 @@ export function HabitForm({
         />
         <Text style={labelStyle}>
           {goalMode === 'days'
-            ? 'Hangi günler?'
+            ? t('form.whichDays')
             : weeklyTarget === null
-              ? 'Haftada kaç gün?'
+              ? t('form.weeklyQuestion')
               : weeklyTarget === 7
-                ? 'Haftada kaç gün? Her gün'
-                : `Haftada kaç gün? ${weeklyTarget} gün`}
+                ? t('form.weeklyEveryDay')
+                : tp('form.weeklyPicked', weeklyTarget)}
         </Text>
         <View style={[styles.panel, styles.days, { backgroundColor: theme.card }]}>
           {[1, 2, 3, 4, 5, 6, 7].map((count) => {
@@ -485,7 +489,7 @@ export function HabitForm({
                 onPress={() => (byDay ? toggleWeekday(count - 1) : setWeeklyTarget(count))}
                 accessibilityRole={byDay ? 'checkbox' : 'radio'}
                 accessibilityState={{ checked: selected }}
-                accessibilityLabel={byDay ? dayName(count % 7, 'long') : `Haftada ${count} gün`}
+                accessibilityLabel={byDay ? dayName(count % 7, 'long') : tp('form.weeklyDayLabel', count)}
                 style={[
                   styles.dayButton,
                   { backgroundColor: selected ? theme.accent : theme.subtle },
@@ -509,20 +513,20 @@ export function HabitForm({
 
         {goalChanges && (
           <Text style={[styles.note, { color: theme.muted }]}>
-            Yeni hedef bugünden itibaren geçerli olur, önceki günlerin hesabı değişmez.
+            {t('form.goalChangeNote')}
           </Text>
         )}
 
         {!skipAmount && (
           <>
-            <Text style={labelStyle}>Günlük hedef (isteğe bağlı)</Text>
+            <Text style={labelStyle}>{t('form.dailyTarget')}</Text>
             <View style={[styles.amountBox, { backgroundColor: theme.card }]}>
               <TextInput
                 value={dailyTarget}
                 onChangeText={setDailyTarget}
-                placeholder="Örn. 8"
+                placeholder={t('form.dailyTargetPlaceholder')}
                 placeholderTextColor={theme.muted}
-                accessibilityLabel={`Günlük hedef, ${unitText || 'isteğe bağlı'}`}
+                accessibilityLabel={t('form.dailyTargetLabel', { unit: unitText || t('form.optional') })}
                 keyboardType="decimal-pad"
                 maxLength={10}
                 selectTextOnFocus
@@ -533,12 +537,12 @@ export function HabitForm({
             </View>
             {dailyTargetChanges && (
               <Text style={[styles.note, { color: theme.muted }]}>
-                Yeni günlük hedef bugünden itibaren geçerli olur, önceki günlerinki değişmez.
+                {t('form.dailyTargetChangeNote')}
               </Text>
             )}
             {dailyTargetInvalid && (
               <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
-                Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5) ya da boş bırak.
+                {t('form.invalidNumber')}
               </Text>
             )}
           </>
@@ -546,14 +550,14 @@ export function HabitForm({
 
         {showsQuickAdd && (
           <>
-            <Text style={labelStyle}>Karttan hızlı ekleme (isteğe bağlı)</Text>
+            <Text style={labelStyle}>{t('form.quickAdd')}</Text>
             <View style={[styles.amountBox, { backgroundColor: theme.card }]}>
               <TextInput
                 value={quickAddText}
                 onChangeText={setQuickAdd}
-                placeholder="Boşsa düğme görünmez"
+                placeholder={t('form.quickAddPlaceholder')}
                 placeholderTextColor={theme.muted}
-                accessibilityLabel={`Karttan hızlı eklenecek miktar, ${unitText || 'isteğe bağlı'}`}
+                accessibilityLabel={t('form.quickAddLabel', { unit: unitText || t('form.optional') })}
                 keyboardType="decimal-pad"
                 maxLength={6}
                 selectTextOnFocus
@@ -567,24 +571,24 @@ export function HabitForm({
               accessibilityLiveRegion="polite"
             >
               {quickAddInvalid
-                ? 'Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5) ya da boş bırak.'
-                : 'Karttaki + düğmesi her dokunuşta bu kadar ekler.'}
+                ? t('form.invalidNumber')
+                : t('form.quickAddNote')}
             </Text>
           </>
         )}
 
-        <Text style={labelStyle}>Hatırlatıcı</Text>
+        <Text style={labelStyle}>{t('form.reminder')}</Text>
         <View style={[styles.panel, styles.reminder, { backgroundColor: theme.card }]}>
           <View style={styles.option}>
             <View style={styles.optionTexts}>
-              <Text style={[styles.optionTitle, { color: theme.text }]}>Bildirim gönder</Text>
+              <Text style={[styles.optionTitle, { color: theme.text }]}>{t('form.notify')}</Text>
               <Text style={[styles.optionNote, { color: theme.muted }]}>
-                O gün işaretlediysen bildirim gelmez.
+                {t('form.notifyNote')}
               </Text>
             </View>
             <Toggle
               value={reminder !== undefined}
-              label="Bildirim gönder"
+              label={t('form.notify')}
               theme={theme}
               onChange={toggleReminder}
             />
@@ -605,7 +609,7 @@ export function HabitForm({
             accessibilityRole="button"
             style={[styles.delete, { backgroundColor: theme.card }]}
           >
-            <Text style={[styles.deleteText, { color: theme.danger }]}>Alışkanlığı sil</Text>
+            <Text style={[styles.deleteText, { color: theme.danger }]}>{t('form.deleteHabit')}</Text>
           </Pressable>
         )}
       </ScrollView>

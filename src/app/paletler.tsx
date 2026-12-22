@@ -4,11 +4,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHabits } from '../HabitsContext';
+import { useT } from '../i18n';
 import { PalettePicker } from '../PalettePicker';
 
 /** Renk paleti seçimi. Seçim hemen uygulanır; sayfa, renkler denenebilsin diye açık kalır. */
 export default function PalettesScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const { theme, palette, selectPalette } = useHabits();
   return (
     <ScrollView
@@ -23,13 +25,13 @@ export default function PalettesScreen() {
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/ayarlar'))}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel="Geri"
+          accessibilityLabel={t('common.back')}
           style={[styles.round, { backgroundColor: theme.card }]}
         >
           <Ionicons name="arrow-back" size={20} color={theme.text} />
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          Renk paleti seç
+          {t('settings.paletteSelect')}
         </Text>
       </View>
       <PalettePicker selected={palette.id} theme={theme} onSelect={selectPalette} />

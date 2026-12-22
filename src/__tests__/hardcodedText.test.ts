@@ -5,47 +5,32 @@ declare const __dirname: string;
 const fs = jest.requireActual('fs') as {
   readFileSync(file: string, encoding: 'utf8'): string;
   existsSync(file: string): boolean;
+  readdirSync(dir: string): string[];
+  statSync(file: string): { isDirectory(): boolean };
 };
 
 const ROOT = `${__dirname}/..`;
 const fileOf = (file: string) => `${ROOT}/${file}`;
 
-/** Taranan dosyalar; Görev 8 ve 9 kendi gruplarını ekler. */
-const FILES = [
-  'app/(tabs)/index.tsx',
-  'app/(tabs)/_layout.tsx',
-  'HabitCard.tsx',
-  'CardFill.tsx',
-  'cardParts.ts',
-  'CheckButton.tsx',
-  'DayCircle.tsx',
-  'dayGroups.ts',
-  'DaySheet.tsx',
-  'DayStrip.tsx',
-  'DetailSheet.tsx',
-  'ItemCard.tsx',
-  'NoteSheet.tsx',
-  'OtherHabits.tsx',
-  'HabitStripRow.tsx',
-  'HabitStrips.tsx',
-  'quickAdd.ts',
-  'Toggle.tsx',
-  'Segments.tsx',
-  'ProgressRing.tsx',
-  'app/(tabs)/ozet.tsx',
-  'periodSummary.ts',
-  'stats.ts',
-  'charts.ts',
-  'BarChart.tsx',
-  'HabitCharts.tsx',
-  'HeatLegend.tsx',
-  'InsightCards.tsx',
-  'MonthCalendar.tsx',
-  'YearGrid.tsx',
-  'YearTrend.tsx',
-  'records.ts',
-  'goals.ts',
-];
+/** Taranmayan dosyalar: çeviri modülü, testler, test yardımcısı; bildirim dosyalarını Görev 10 kapsar. */
+const EXCLUDED = new Set(['testHabit.ts', 'notifications.ts', 'reminders.ts']);
+
+function listFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(`${ROOT}/${dir}`)) {
+    const relative = dir ? `${dir}/${entry}` : entry;
+    if (fs.statSync(fileOf(relative)).isDirectory()) {
+      if (relative === 'i18n' || relative === '__tests__') continue;
+      out.push(...listFiles(relative));
+    } else if (/\.(ts|tsx)$/.test(entry) && !EXCLUDED.has(relative)) {
+      out.push(relative);
+    }
+  }
+  return out;
+}
+
+/** Taranan dosyalar: src altındaki tüm .ts/.tsx dosyaları. */
+const FILES = listFiles('');
 
 const TURKISH_LETTER = /[çğıöşüÇĞİÖŞÜ]/;
 const LETTER = /\p{L}/u;
@@ -120,10 +105,41 @@ function isMessageKey(node: ts.Node): boolean {
 function lettersIn(root: ts.Node, found: (node: ts.Node, text: string) => void) {
   const visit = (node: ts.Node) => {
     if (ts.isPropertyAssignment(node) && TOKEN_PROPS.has(node.name.getText())) return;
-    if (isTextLiteral(node) && !isMessageKey(node) && LETTER.test(node.text)) found(node, node.text);
+    // dayName(d, 'long') gibi çağrı bağımsız değişkenleri biçim seçeneğidir; Alert metinleri hariç.
+    const call = node.parent && ts.isCallExpression(node.parent) ? node.parent : undefined;
+    const alertCall: boolean = !!call && isAlertCall(call);
+    const isOption = !!call && !alertCall && call.arguments.some((argument) => argument === node);
+    if (isTextLiteral(node) && !isMessageKey(node) && !isOption && LETTER.test(node.text)) found(node, node.text);
     node.forEachChild(visit);
   };
   visit(root);
+}
+
+/** JSX çocuğu olarak doğrudan görünen sabit metinler: ifadenin kendisi, koşul dalları ve &&, ||, ?? işleneni. */
+function directLiterals(expression: ts.Expression, found: (node: ts.Node, text: string) => void) {
+  if (ts.isParenthesizedExpression(expression)) return directLiterals(expression.expression, found);
+  if (ts.isConditionalExpression(expression)) {
+    directLiterals(expression.whenTrue, found);
+    directLiterals(expression.whenFalse, found);
+    return;
+  }
+  if (ts.isBinaryExpression(expression)) {
+    const op = expression.operatorToken.kind;
+    if (op === ts.SyntaxKind.AmpersandAmpersandToken || op === ts.SyntaxKind.BarBarToken || op === ts.SyntaxKind.QuestionQuestionToken) {
+      directLiterals(expression.left, found);
+      directLiterals(expression.right, found);
+    }
+    return;
+  }
+  if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) {
+    if (LETTER.test(expression.text)) found(expression, expression.text);
+    return;
+  }
+  if (ts.isTemplateExpression(expression)) {
+    for (const part of [expression.head, ...expression.templateSpans.map((span) => span.literal)]) {
+      if (LETTER.test(part.text)) found(part, part.text);
+    }
+  }
 }
 
 const isAlertCall = (node: ts.Node): node is ts.CallExpression =>
@@ -133,7 +149,8 @@ const isAlertCall = (node: ts.Node): node is ts.CallExpression =>
   node.expression.name.text === 'alert';
 
 describe('sabit metin taraması', () => {
-  it('gruptaki dosyalar mevcut', () => {
+  it('taranan dosyalar mevcut', () => {
+    expect(FILES.length).toBeGreaterThan(40);
     for (const file of FILES) expect(fs.existsSync(fileOf(file))).toBe(true);
   });
 
@@ -170,6 +187,10 @@ describe('sabit metin taraması', () => {
       };
       walk(source, (node) => {
         if (ts.isJsxText(node) && LETTER.test(node.text)) report(node, node.text);
+        // {'Metin'} ve {`Metin ${x}`} biçimindeki JSX çocukları da metindir.
+        if (ts.isJsxExpression(node) && node.expression && (ts.isJsxElement(node.parent) || ts.isJsxFragment(node.parent))) {
+          directLiterals(node.expression, report);
+        }
         if (ts.isJsxAttribute(node) && TEXT_PROPS.has(node.name.getText()) && node.initializer) {
           lettersIn(node.initializer, report);
         }

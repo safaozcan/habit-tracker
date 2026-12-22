@@ -32,7 +32,7 @@ type Props = {
 export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props) {
   const insets = useSafeAreaInsets();
   // Dil açıkken değişirse hazır adlar yeniden çizilir.
-  useT();
+  const { t, tp } = useT();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PresetCategory | null>(null);
   const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
@@ -56,7 +56,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
   const isTaken = (name: string) => takenNames.some((taken) => isSameName(taken, name));
   // Aramada kategoriye bakılmaz; sonuçlar en iyi eşleşenden başlayarak tek listede gösterilir.
   const sections = customName
-    ? [{ title: `${results.length} sonuç`, data: results }]
+    ? [{ title: tp('newHabit.results', results.length), data: results }]
     : PRESET_CATEGORIES.filter(({ id }) => category === null || id === category).map(
         ({ id, emoji }) => ({
           title: `${emoji} ${categoryLabel(id)}`,
@@ -65,7 +65,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
       );
   const customTaken = isTaken(customName);
   const chips = [
-    { id: null, label: 'Tümü' },
+    { id: null, label: t('newHabit.all') },
     ...PRESET_CATEGORIES.map(({ id }) => ({ id, label: categoryLabel(id) })),
   ];
 
@@ -73,10 +73,10 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.cancel, { color: theme.muted }]}>Vazgeç</Text>
+          <Text style={[styles.cancel, { color: theme.muted }]}>{t('common.cancel')}</Text>
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          Alışkanlık seç
+          {t('newHabit.title')}
         </Text>
         <View style={styles.side} />
       </View>
@@ -84,9 +84,9 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Alışkanlık ara, örn. kitap"
+        placeholder={t('newHabit.searchPlaceholder')}
         placeholderTextColor={theme.muted}
-        accessibilityLabel="Alışkanlık ara"
+        accessibilityLabel={t('newHabit.searchLabel')}
         autoCorrect={false}
         maxLength={50}
         clearButtonMode="while-editing"
@@ -151,10 +151,10 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
           >
             <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={1}>
               {customTaken
-                ? `“${customName}” zaten ekli`
+                ? t('newHabit.alreadyAdded', { name: customName })
                 : customName
-                  ? `“${customName}” oluştur`
-                  : 'Kendin oluştur'}
+                  ? t('newHabit.create', { name: customName })
+                  : t('newHabit.createOwn')}
             </Text>
           </Pressable>
         }
@@ -165,7 +165,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
           >
             {section.data.length > 0
               ? section.title
-              : 'Hazır alışkanlık bulunamadı. Yukarıdan kendin oluşturabilirsin.'}
+              : t('newHabit.noResults')}
           </Text>
         )}
         renderItem={({ item }) => {
@@ -179,7 +179,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
               disabled={isTaken(name)}
               accessibilityRole="button"
               accessibilityState={{ disabled: isTaken(name) }}
-              accessibilityLabel={isTaken(name) ? `${name}, eklendi` : name}
+              accessibilityLabel={isTaken(name) ? t('newHabit.addedLabel', { name }) : name}
               style={({ pressed }) => [
                 styles.row,
                 { backgroundColor: theme.card },
@@ -205,7 +205,11 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
                 {name}
               </Text>
               <Text style={[styles.unit, { color: theme.muted }]}>
-                {isTaken(name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : unitLabel(presetUnit(item))}
+                {isTaken(name)
+                  ? t('newHabit.added')
+                  : item.skipAmount
+                    ? t('newHabit.oneTap')
+                    : unitLabel(presetUnit(item))}
               </Text>
             </Pressable>
           );

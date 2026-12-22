@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { dayName } from './dates';
 import { formatWeekdays } from './goals';
+import { useT } from './i18n';
 import { Segments } from './Segments';
 import type { DayTimes, ReminderTimes } from './storage';
 import type { Theme } from './theme';
@@ -22,6 +23,7 @@ type Props = {
 
 /** Hatırlatma saati: her gün aynı ya da günlere göre ayrı ayrı */
 export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
+  const { t } = useT();
   const byDay = typeof value !== 'string';
   // İki seçim de saklanır; aralarında gidip gelince girilen kaybolmaz.
   const [time, setTime] = useState(
@@ -53,8 +55,8 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
       <View style={styles.inset}>
         <Segments
           options={[
-            { id: 'same', label: 'Her gün aynı' },
-            { id: 'days', label: 'Günlere göre' },
+            { id: 'same', label: t('reminder.sameEveryDay') },
+            { id: 'days', label: t('reminder.byDay') },
           ]}
           selected={byDay ? 'days' : 'same'}
           theme={theme}
@@ -72,7 +74,7 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
                   onPress={() => toggleDay(index)}
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: selected }}
-                  accessibilityLabel={`${dayName((index + 1) % 7, 'long')} hatırlat`}
+                  accessibilityLabel={t('reminder.dayLabel', { day: dayName((index + 1) % 7, 'long') })}
                   style={[
                     styles.day,
                     { backgroundColor: selected ? theme.accent : theme.subtle },
@@ -111,7 +113,7 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
       ) : (
         <>
           <TimeField
-            label="Saat"
+            label={t('reminder.time')}
             value={value}
             open={open === 'all'}
             theme={theme}
@@ -124,7 +126,7 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
           />
           {goalDays && (
             <Text style={[styles.inset, styles.note, { color: theme.muted }]}>
-              Hedefindeki günlerde gelir: {formatWeekdays(goalDays)}
+              {t('reminder.onGoalDays', { days: formatWeekdays(goalDays) })}
             </Text>
           )}
         </>

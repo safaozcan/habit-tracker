@@ -15,7 +15,7 @@ import {
 import { DayCircle } from '../../DayCircle';
 import { DetailSheet } from '../../DetailSheet';
 import { isExpected, isPaused } from '../../goals';
-import { getLanguageTag } from '../../i18n';
+import { getLanguageTag, useT } from '../../i18n';
 import { HabitCharts } from '../../HabitCharts';
 import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
@@ -36,6 +36,7 @@ const toIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice
  */
 export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const { id, ay, gun, grafik } = useLocalSearchParams<{
     id: string;
     ay?: string;
@@ -59,9 +60,9 @@ export default function HistoryScreen() {
   if (!habit) {
     return (
       <View style={[styles.missing, { backgroundColor: theme.background }]}>
-        <Text style={[styles.text, { color: theme.muted }]}>Alışkanlık bulunamadı.</Text>
+        <Text style={[styles.text, { color: theme.muted }]}>{t('history.notFound')}</Text>
         <Pressable onPress={goBack} accessibilityRole="button" hitSlop={12}>
-          <Text style={[styles.text, styles.bold, { color: theme.text }]}>Geri dön</Text>
+          <Text style={[styles.text, styles.bold, { color: theme.text }]}>{t('history.goBack')}</Text>
         </Pressable>
       </View>
     );
@@ -100,7 +101,15 @@ export default function HistoryScreen() {
       hitSlop={8}
       accessibilityRole="button"
       accessibilityState={{ disabled: !enabled }}
-      accessibilityLabel={`${direction < 0 ? 'Önceki' : 'Sonraki'} ${yearly ? 'yıl' : 'ay'}`}
+      accessibilityLabel={t(
+        direction < 0
+          ? yearly
+            ? 'history.previousYear'
+            : 'history.previousMonth'
+          : yearly
+            ? 'history.nextYear'
+            : 'history.nextMonth',
+      )}
       style={[styles.round, { backgroundColor: theme.card }, !enabled && styles.disabled]}
     >
       <Ionicons
@@ -116,11 +125,11 @@ export default function HistoryScreen() {
   /** Yapılmamış günün durumu */
   const missedText = (day: string) => {
     if (hasPartial(day)) {
-      return (day === today && getRemaining(habit, day)) || 'Günlük hedefe ulaşılmadı';
+      return (day === today && getRemaining(habit, day)) || t('history.goalNotReached');
     }
-    if (isPaused(habit, day)) return 'Ara verildi';
-    if (!isExpected(habit, day)) return 'Planda yok';
-    return day === today ? 'Henüz yapılmadı' : 'Yapılmadı';
+    if (isPaused(habit, day)) return t('history.paused');
+    if (!isExpected(habit, day)) return t('history.notPlanned');
+    return day === today ? t('history.notYet') : t('daySheet.missed');
   };
 
   const renderRecord = (day: string) => {
@@ -131,10 +140,12 @@ export default function HistoryScreen() {
       <>
         <Text style={[styles.recordDate, { color: theme.text }]}>{formatLong(day)}</Text>
         <Text style={[styles.text, { color: theme.muted }]}>
-          {done ? (getDaySummary(habit, day) ?? 'Yapıldı') : missedText(day)}
+          {done ? (getDaySummary(habit, day) ?? t('daySheet.done')) : missedText(day)}
         </Text>
         {goal && (
-          <Text style={[styles.text, { color: theme.muted }]}>Günlük hedef: {goal}</Text>
+          <Text style={[styles.text, { color: theme.muted }]}>
+            {t('card.dailyGoal', { goal })}
+          </Text>
         )}
         {details &&
           describeItems(details).map((line, i) => (
@@ -180,25 +191,28 @@ export default function HistoryScreen() {
     const done = isDone(habit.done, day);
     return (
       <View style={styles.buttons}>
-        {!done && button('Yapıldı işaretle', () => markDay(habit.id, day, true), 'primary')}
+        {!done && button(t('history.markDone'), () => markDay(habit.id, day, true), 'primary')}
         {!habit.skipAmount &&
-          button(getDaySummary(habit, day) ? `${noun}ı düzenle` : `${noun} ekle`, () =>
-            setEditing({ visible: true, day }),
+          button(
+            t(getDaySummary(habit, day) ? 'history.editNoun' : 'history.addNoun', {
+              noun: noun.toLocaleLowerCase(getLanguageTag()),
+            }),
+            () => setEditing({ visible: true, day }),
           )}
-        {button(habit.notes?.[day] ? 'Notu düzenle' : 'Not ekle', () =>
+        {button(t(habit.notes?.[day] ? 'history.editNote' : 'history.addNote'), () =>
           setNoting({ visible: true, day }),
         )}
         {isPaused(habit, day)
-          ? button(day === today ? 'Devam et' : 'Bu günden devam et', () =>
+          ? button(t(day === today ? 'history.resume' : 'history.resumeFrom'), () =>
               setPaused(habit.id, day, false),
             )
           : day >= first &&
-            button(day === today ? 'Ara ver' : 'Bu günden ara ver', () =>
+            button(t(day === today ? 'history.pause' : 'history.pauseFrom'), () =>
               setPaused(habit.id, day, true),
             )}
         {(done || hasPartial(day)) &&
           button(
-            done ? 'İşareti kaldır' : 'Kaydı sil',
+            t(done ? 'history.unmark' : 'history.deleteRecord'),
             () => confirmUnmark(habit, day, theme, () => markDay(habit.id, day, false)),
             'danger',
           )}
@@ -220,7 +234,7 @@ export default function HistoryScreen() {
             onPress={goBack}
             hitSlop={8}
             accessibilityRole="button"
-            accessibilityLabel="Geri"
+            accessibilityLabel={t('common.back')}
             style={[styles.round, { backgroundColor: theme.card }]}
           >
             <Ionicons name="arrow-back" size={20} color={theme.text} />
@@ -237,7 +251,7 @@ export default function HistoryScreen() {
               onPress={() => setFormVisible(true)}
               hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={`${habitName(habit)} alışkanlığını düzenle`}
+              accessibilityLabel={t('history.editHabit', { name: habitName(habit) })}
               style={({ pressed }) => [
                 styles.round,
                 { backgroundColor: theme.card },
@@ -251,8 +265,8 @@ export default function HistoryScreen() {
 
         <Segments
           options={[
-            { id: 'charts', label: 'Grafikler' },
-            { id: 'records', label: 'Kayıtlar' },
+            { id: 'charts', label: t('history.charts') },
+            { id: 'records', label: t('history.records') },
           ]}
           selected={view}
           theme={theme}
@@ -261,8 +275,8 @@ export default function HistoryScreen() {
         {view === 'charts' && (
           <Segments
             options={[
-              { id: 'month', label: 'Aylık' },
-              { id: 'year', label: 'Yıllık' },
+              { id: 'month', label: t('summary.month') },
+              { id: 'year', label: t('summary.year') },
             ]}
             selected={chartMode}
             theme={theme}
@@ -310,7 +324,12 @@ export default function HistoryScreen() {
                     disabled={!enabled}
                     accessibilityRole="button"
                     accessibilityState={{ selected: day === selected, disabled: !enabled }}
-                    accessibilityLabel={`${formatLong(day)}: ${done ? 'yapıldı' : missedText(day).toLocaleLowerCase(getLanguageTag())}`}
+                    accessibilityLabel={t('history.dayLabel', {
+                      date: formatLong(day),
+                      status: (done ? t('daySheet.done') : missedText(day)).toLocaleLowerCase(
+                        getLanguageTag(),
+                      ),
+                    })}
                     style={styles.cell}
                   >
                     <View
@@ -332,12 +351,12 @@ export default function HistoryScreen() {
                 {renderRecord(selected)}
                 {isPaused(habit, selected) && (
                   <Text style={[styles.text, { color: theme.muted }]}>
-                    Ara verilen günler hedefe eklenmez ve serileri bozmaz.
+                    {t('history.pausedNote')}
                   </Text>
                 )}
                 {!readOnly && selected < first && (
                   <Text style={[styles.text, { color: theme.muted }]}>
-                    Bu güne kayıt eklersen hedefin bu tarihten itibaren hesaplanır.
+                    {t('history.beforeStartNote')}
                   </Text>
                 )}
                 {!readOnly && renderActions(selected)}
