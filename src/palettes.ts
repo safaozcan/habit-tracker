@@ -1,3 +1,4 @@
+import { t, type MessageKey } from './i18n';
 import type { Theme } from './theme';
 
 // Kullanıcının seçebileceği pastel renk paletleri.
@@ -16,14 +17,14 @@ import type { Theme } from './theme';
 
 export type PaletteId = 'nane' | 'bulut' | 'seftali' | 'lavanta' | 'limon' | 'gul' | 'makaron' | 'gokkusagi';
 
-export type HabitColor = { name: string; hex: string };
+/** Alışkanlık rengi; adı `color.<id>` anahtarından gelir. */
+export type HabitColor = { id: string; hex: string };
 
 /** Ana sayfadaki kartların onay (tik) düğmesi: işaretlendiğinde dolgu rengi ve üstündeki ✓ rengi. */
 export type CheckColors = { color: string; onColor: string };
 
 export type Palette = {
   id: PaletteId;
-  name: string;
   light: Theme;
   dark: Theme;
   /** Onay düğmesinin yeşili; açık ve koyu mod için ayrı. */
@@ -34,7 +35,6 @@ export type Palette = {
 export const PALETTES: Palette[] = [
   {
     id: 'nane',
-    name: 'Nane',
     light: {
       dark: false,
       background: '#F1F8F4',
@@ -64,7 +64,6 @@ export const PALETTES: Palette[] = [
   },
   {
     id: 'bulut',
-    name: 'Bulut',
     light: {
       dark: false,
       background: '#F1F6FC',
@@ -94,7 +93,6 @@ export const PALETTES: Palette[] = [
   },
   {
     id: 'seftali',
-    name: 'Şeftali',
     light: {
       dark: false,
       background: '#FCF4EF',
@@ -124,7 +122,6 @@ export const PALETTES: Palette[] = [
   },
   {
     id: 'lavanta',
-    name: 'Lavanta',
     light: {
       dark: false,
       background: '#F6F3FC',
@@ -154,7 +151,6 @@ export const PALETTES: Palette[] = [
   },
   {
     id: 'limon',
-    name: 'Limon',
     light: {
       dark: false,
       background: '#FBF8EC',
@@ -184,7 +180,6 @@ export const PALETTES: Palette[] = [
   },
   {
     id: 'gul',
-    name: 'Gül',
     light: {
       dark: false,
       background: '#FCF2F5',
@@ -214,7 +209,6 @@ export const PALETTES: Palette[] = [
   },
   {
     id: 'makaron',
-    name: 'Makaron',
     light: {
       dark: false,
       background: '#FFF5DD',
@@ -242,31 +236,30 @@ export const PALETTES: Palette[] = [
       dark: { color: '#2D6A45', onColor: '#FFFFFF' },
     },
     habitColors: [
-      { name: 'Gül Kreması', hex: '#F4C6D3' },
-      { name: 'Kiraz', hex: '#EBA3B4' },
-      { name: 'Çilek Şerbeti', hex: '#F8D5DC' },
-      { name: 'Şeftalili', hex: '#F8BFA9' },
-      { name: 'Mandalina', hex: '#F7C59F' },
-      { name: 'Karamel', hex: '#F2D39A' },
-      { name: 'Limonlu', hex: '#F7EDB0' },
-      { name: 'Matcha', hex: '#D6DFAE' },
-      { name: 'Elma', hex: '#C8E6A0' },
-      { name: 'Fıstık Kreması', hex: '#CFE3BF' },
-      { name: 'Naneli Makaron', hex: '#BDDFC9' },
-      { name: 'Turkuaz', hex: '#B4E1DE' },
-      { name: 'Gökyüzü', hex: '#B9DCF0' },
-      { name: 'Yaban Mersini', hex: '#C8D3F2' },
-      { name: 'Menekşe', hex: '#BBB4EA' },
-      { name: 'Lavanta', hex: '#D7C8F0' },
-      { name: 'Böğürtlen', hex: '#C9A8DC' },
-      { name: 'Pamuk Şeker', hex: '#F6C4E6' },
-      { name: 'Fındık', hex: '#D2BFAE' },
-      { name: 'Earl Grey', hex: '#C9CDDB' },
+      { id: 'roseCream', hex: '#F4C6D3' },
+      { id: 'cherry', hex: '#EBA3B4' },
+      { id: 'strawberrySorbet', hex: '#F8D5DC' },
+      { id: 'peachy', hex: '#F8BFA9' },
+      { id: 'tangerine', hex: '#F7C59F' },
+      { id: 'caramel', hex: '#F2D39A' },
+      { id: 'lemony', hex: '#F7EDB0' },
+      { id: 'matcha', hex: '#D6DFAE' },
+      { id: 'apple', hex: '#C8E6A0' },
+      { id: 'pistachioCream', hex: '#CFE3BF' },
+      { id: 'mintMacaron', hex: '#BDDFC9' },
+      { id: 'teal', hex: '#B4E1DE' },
+      { id: 'sky', hex: '#B9DCF0' },
+      { id: 'blueberry', hex: '#C8D3F2' },
+      { id: 'violet', hex: '#BBB4EA' },
+      { id: 'lavender', hex: '#D7C8F0' },
+      { id: 'blackberry', hex: '#C9A8DC' },
+      { id: 'cottonCandy', hex: '#F6C4E6' },
+      { id: 'hazelnut', hex: '#D2BFAE' },
+      { id: 'earlGrey', hex: '#C9CDDB' },
     ],
   },
   {
     id: 'gokkusagi',
-    name: 'Gökkuşağı',
     light: {
       dark: false,
       background: '#FFFBF3',
@@ -294,31 +287,36 @@ export const PALETTES: Palette[] = [
       dark: { color: '#2B7047', onColor: '#FFFFFF' },
     },
     habitColors: [
-      { name: 'Şerbet Pembe', hex: '#F8B6C8' },
-      { name: 'Karpuz', hex: '#FF9FB0' },
-      { name: 'Mercan', hex: '#FFB3A7' },
-      { name: 'Şeftali Şerbeti', hex: '#FFD0A8' },
-      { name: 'Kayısı', hex: '#FFD99A' },
-      { name: 'Altın', hex: '#FFE07A' },
-      { name: 'Tereyağı Sarısı', hex: '#FFF2A6' },
-      { name: 'Lime', hex: '#E6F79A' },
-      { name: 'Fıstık Yeşili', hex: '#DDF0B2' },
-      { name: 'Kivi', hex: '#C7EE9A' },
-      { name: 'Nane Kreması', hex: '#CBEFD8' },
-      { name: 'Yeşim', hex: '#A9E9C4' },
-      { name: 'Su Yeşili', hex: '#B5E8E4' },
-      { name: 'Gökyüzü Mavisi', hex: '#BFDDFB' },
-      { name: 'Çivit Mavisi', hex: '#C6CBF7' },
-      { name: 'Menekşe', hex: '#C3B1FF' },
-      { name: 'Tatlı Leylak', hex: '#DCC8EC' },
-      { name: 'Erik', hex: '#E3B0F5' },
-      { name: 'Orkide', hex: '#F2C2EC' },
-      { name: 'Fuşya', hex: '#FFA8E0' },
+      { id: 'sorbetPink', hex: '#F8B6C8' },
+      { id: 'watermelon', hex: '#FF9FB0' },
+      { id: 'coral', hex: '#FFB3A7' },
+      { id: 'peachSorbet', hex: '#FFD0A8' },
+      { id: 'apricot', hex: '#FFD99A' },
+      { id: 'gold', hex: '#FFE07A' },
+      { id: 'butterYellow', hex: '#FFF2A6' },
+      { id: 'lime', hex: '#E6F79A' },
+      { id: 'pistachio', hex: '#DDF0B2' },
+      { id: 'kiwi', hex: '#C7EE9A' },
+      { id: 'mintCream', hex: '#CBEFD8' },
+      { id: 'jade', hex: '#A9E9C4' },
+      { id: 'aqua', hex: '#B5E8E4' },
+      { id: 'skyBlue', hex: '#BFDDFB' },
+      { id: 'indigo', hex: '#C6CBF7' },
+      { id: 'violet', hex: '#C3B1FF' },
+      { id: 'sweetLilac', hex: '#DCC8EC' },
+      { id: 'plum', hex: '#E3B0F5' },
+      { id: 'orchid', hex: '#F2C2EC' },
+      { id: 'fuchsia', hex: '#FFA8E0' },
     ],
   },
 ];
 
 export const DEFAULT_PALETTE_ID: PaletteId = 'nane';
+
+/** Paletin etkin dildeki adı */
+export function paletteName(palette: Palette): string {
+  return t(`palette.${palette.id}` as MessageKey);
+}
 
 export function getPalette(id: string | null | undefined): Palette {
   return PALETTES.find((p) => p.id === id) ?? PALETTES[0];

@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 
 import { addDays, dayNumber, dayShort, formatLong, formatMonth, lastSevenDays } from './dates';
 import { getDayStatus } from './dayGroups';
+import { useT } from './i18n';
 import { getCheckColors, type Palette } from './palettes';
 import { ProgressRing } from './ProgressRing';
 import type { Habit } from './storage';
@@ -28,6 +29,7 @@ const pageDays = (today: string, page: number) => lastSevenDays(addDays(today, p
 
 /** Ana ekranın üstündeki günler; halka günün ne kadarının yapıldığını, nokta bugünü gösterir. kaydırarak geriye gidilir, dokununca gün seçilir. */
 export function DayStrip({ habits, today, day, theme, palette, onSelect }: Props) {
+  const { t, language } = useT();
   const { width } = useWindowDimensions();
   const ringColor = getCheckColors(palette, theme.dark).color;
   const list = useRef<FlatList<number>>(null);
@@ -49,7 +51,7 @@ export function DayStrip({ habits, today, day, theme, palette, onSelect }: Props
             hitSlop={10}
             accessibilityRole="button"
           >
-            <Text style={[styles.back, { color: theme.text }]}>Bugüne dön</Text>
+            <Text style={[styles.back, { color: theme.text }]}>{t('dayStrip.backToToday')}</Text>
           </Pressable>
         )}
       </View>
@@ -57,7 +59,7 @@ export function DayStrip({ habits, today, day, theme, palette, onSelect }: Props
         ref={list}
         data={PAGES}
         keyExtractor={String}
-        extraData={[habits, today, day, theme, palette]}
+        extraData={[habits, today, day, theme, palette, language]}
         horizontal
         // Ters liste: en yeni günler başta açılır, eskiler solda kalır.
         inverted
@@ -82,7 +84,11 @@ export function DayStrip({ habits, today, day, theme, palette, onSelect }: Props
                   onPress={() => onSelect(key)}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={`${formatLong(key)}${total > 0 ? `, ${total} alışkanlıktan ${done} yapıldı` : ''}`}
+                  accessibilityLabel={
+                    total > 0
+                      ? t('dayStrip.dayStatus', { day: formatLong(key), total, done })
+                      : formatLong(key)
+                  }
                   style={({ pressed }) => [styles.day, pressed && styles.pressed]}
                 >
                   <Text

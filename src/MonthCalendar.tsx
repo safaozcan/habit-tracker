@@ -1,12 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { addDays, dayNumber, weekStart } from './dates';
+import { addDays, dayNumber, weekdayLabels, weekStart } from './dates';
 import { getHeatColors } from './habitColors';
 import { HeatLegend } from './HeatLegend';
+import { useT } from './i18n';
 import { describeDay, getLevel, type DayRate } from './periodSummary';
 import type { Theme } from './theme';
-
-const WEEK = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
 
 type Props = {
   /** Ayın bütün günleri, sırayla */
@@ -18,6 +17,7 @@ type Props = {
 
 /** Ayın her gününü, o gün yapılanların oranına göre renklendiren takvim */
 export function MonthCalendar({ rates, today, theme, onSelect }: Props) {
+  const { t, tp } = useT();
   const heat = getHeatColors(theme);
   const perfect = rates.filter((rate) => getLevel(rate) === 4).length;
 
@@ -66,7 +66,7 @@ export function MonthCalendar({ rates, today, theme, onSelect }: Props) {
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
       <View style={styles.week} accessible={false} importantForAccessibility="no-hide-descendants">
-        {WEEK.map((name, i) => (
+        {weekdayLabels('narrow').map((name, i) => (
           <Text
             key={i}
             maxFontSizeMultiplier={1.3}
@@ -84,7 +84,7 @@ export function MonthCalendar({ rates, today, theme, onSelect }: Props) {
 
       <View style={styles.footer}>
         <Text style={[styles.perfect, { color: theme.text }]}>
-          {perfect > 0 ? `${perfect} gün hepsini yaptın` : 'Hepsini yaptığın gün yok'}
+          {perfect > 0 ? tp('calendar.perfectDays', perfect) : t('calendar.noPerfectDay')}
         </Text>
         <HeatLegend theme={theme} />
       </View>

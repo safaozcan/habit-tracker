@@ -5,24 +5,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CARD_PARTS } from '../../cardParts';
 import { useHabits } from '../../HabitsContext';
+import { LANGUAGES, useT } from '../../i18n';
+import { paletteName } from '../../palettes';
 import { Segments } from '../../Segments';
 import type { ThemeMode } from '../../storage';
 import { Toggle } from '../../Toggle';
 
-const THEME_MODES: { id: ThemeMode; label: string }[] = [
-  { id: 'system', label: 'Sistem' },
-  { id: 'light', label: 'Açık' },
-  { id: 'dark', label: 'Koyu' },
-];
-
 /** Seçimler hemen uygulanır ve saklanır. */
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
+  const { t } = useT();
+  const themeModes: { id: ThemeMode; label: string }[] = [
+    { id: 'system', label: t('theme.system') },
+    { id: 'light', label: t('theme.light') },
+    { id: 'dark', label: t('theme.dark') },
+  ];
   const {
     theme,
     palette,
     themeMode,
     selectThemeMode,
+    languageChoice,
+    selectLanguage,
     hiddenParts,
     setPartVisible,
   } = useHabits();
@@ -32,13 +36,13 @@ export default function SettingsScreen() {
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
     >
       <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-        Ayarlar
+        {t('settings.title')}
       </Text>
-      <Text style={[styles.label, { color: theme.muted }]}>Renk paleti</Text>
+      <Text style={[styles.label, { color: theme.muted }]}>{t('settings.palette')}</Text>
       <Pressable
         onPress={() => router.push('/paletler')}
         accessibilityRole="button"
-        accessibilityLabel={`Renk paleti seç. Seçili: ${palette.name}`}
+        accessibilityLabel={t('settings.paletteSelectLabel', { name: paletteName(palette) })}
         style={({ pressed }) => [
           styles.panel,
           styles.row,
@@ -48,20 +52,31 @@ export default function SettingsScreen() {
         ]}
       >
         <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-        <Text style={[styles.name, styles.texts, { color: theme.text }]}>Renk paleti seç</Text>
-        <Text style={[styles.note, { color: theme.muted }]}>{palette.name}</Text>
+        <Text style={[styles.name, styles.texts, { color: theme.text }]}>{t('settings.paletteSelect')}</Text>
+        <Text style={[styles.note, { color: theme.muted }]}>{paletteName(palette)}</Text>
         <Ionicons name="chevron-forward" size={18} color={theme.muted} />
       </Pressable>
 
-      <Text style={[styles.label, { color: theme.muted }]}>Tema</Text>
+      <Text style={[styles.label, { color: theme.muted }]}>{t('settings.theme')}</Text>
       <Segments
-        options={THEME_MODES}
+        options={themeModes}
         selected={themeMode}
         theme={theme}
         onSelect={selectThemeMode}
       />
 
-      <Text style={[styles.label, { color: theme.muted }]}>Kartlarda görünsün</Text>
+      <Text style={[styles.label, { color: theme.muted }]}>{t('language.title')}</Text>
+      <Segments
+        options={[
+          { id: 'system', label: t('language.system') },
+          ...LANGUAGES.map(({ id, label }) => ({ id, label })),
+        ]}
+        selected={languageChoice}
+        theme={theme}
+        onSelect={selectLanguage}
+      />
+
+      <Text style={[styles.label, { color: theme.muted }]}>{t('settings.cardParts')}</Text>
       <View style={[styles.panel, { backgroundColor: theme.card }]}>
         {CARD_PARTS.map(({ id, label, note }) => (
           <View key={id} style={styles.row}>
@@ -71,7 +86,7 @@ export default function SettingsScreen() {
             </View>
             <Toggle
               value={!hiddenParts.includes(id)}
-              label={`Kartlarda göster: ${label}`}
+              label={t('settings.cardPartToggle', { part: label })}
               theme={theme}
               onChange={(visible) => setPartVisible(id, visible)}
             />
@@ -79,8 +94,7 @@ export default function SettingsScreen() {
         ))}
       </View>
       <Text style={[styles.note, styles.footnote, { color: theme.muted }]}>
-        Seçimler bütün alışkanlıklara uygulanır. Kapattıkların yalnızca kartlardan kalkar,
-        kayıtların silinmez. Geçmişe Özet sayfasından da ulaşabilirsin.
+        {t('settings.cardPartsNote')}
       </Text>
     </ScrollView>
   );

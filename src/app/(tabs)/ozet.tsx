@@ -4,10 +4,11 @@ import { useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MONTHS } from '../../dates';
+import { formatMonthYear, monthName } from '../../dates';
 import { DaySheet } from '../../DaySheet';
 import { useHabits } from '../../HabitsContext';
 import { HabitStripRow } from '../../HabitStripRow';
+import { useT } from '../../i18n';
 import { DaySquares, MonthBars } from '../../HabitStrips';
 import { InsightCards } from '../../InsightCards';
 import { MonthCalendar } from '../../MonthCalendar';
@@ -19,9 +20,6 @@ import {
   getMonthSummaries,
   getYearComparison,
   getYearInsights,
-  inMonth,
-  inYear,
-  withAccusative,
 } from '../../periodSummary';
 import {
   firstDay,
@@ -34,6 +32,7 @@ import { Segments } from '../../Segments';
 import type { Habit } from '../../storage';
 import { YearGrid } from '../../YearGrid';
 import { YearTrend } from '../../YearTrend';
+import { habitName } from '../../habitName';
 
 type Mode = 'month' | 'year';
 
@@ -45,6 +44,7 @@ const HIDDEN_SLOP = { top: 14, bottom: 14, left: 10, right: 10 };
 
 export default function SummaryScreen() {
   const insets = useSafeAreaInsets();
+  const { t, tp, language } = useT();
   const { allHabits, setHidden, removeHabit, today, theme, palette } = useHabits();
   const habits = useMemo(() => allHabits.filter((habit) => !habit.hidden), [allHabits]);
   const hiddenHabits = allHabits.filter((habit) => habit.hidden);
@@ -103,7 +103,9 @@ export default function SummaryScreen() {
       // Tek günlük veriden sonuç çıkarılmaz.
       insights: start === today ? null : getInsights(items, rates, start, end, today),
     };
-  }, [mode, habits, items, year, month, start, end, today]);
+    // Karşılaştırma ve içgörü metinleri hesapta üretilir; dil değişince yeniden kurulmalı.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, habits, items, year, month, start, end, today, language]);
 
   const openMonth = (selectedMonth: number) => {
     setSelected(year * 12 + selectedMonth);
@@ -117,7 +119,7 @@ export default function SummaryScreen() {
       hitSlop={8}
       accessibilityRole="button"
       accessibilityState={{ disabled: !enabled }}
-      accessibilityLabel={direction < 0 ? 'Önceki dönem' : 'Sonraki dönem'}
+      accessibilityLabel={t(direction < 0 ? 'summary.previousPeriod' : 'summary.nextPeriod')}
       style={[styles.arrow, { backgroundColor: theme.card }, !enabled && styles.disabled]}
     >
       <Ionicons
@@ -128,18 +130,23 @@ export default function SummaryScreen() {
     </Pressable>
   );
 
-  const periodName = mode === 'year' ? inYear(year) : isCurrent ? 'Bu ay' : inMonth(month);
+  const sentence = (percent: number) =>
+    mode === 'year'
+      ? t('summary.hitYear', { year, percent })
+      : isCurrent
+        ? t('summary.hitCurrentMonth', { percent })
+        : t('summary.hitMonth', { month: monthName(month), percent });
 
   const header = (
     <View style={styles.header}>
       <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-        Özet
+        {t('summary.title')}
       </Text>
 
       <Segments
         options={[
-          { id: 'month', label: 'Aylık' },
-          { id: 'year', label: 'Yıllık' },
+          { id: 'month', label: t('summary.month') },
+          { id: 'year', label: t('summary.year') },
         ]}
         selected={mode}
         theme={theme}
@@ -149,7 +156,7 @@ export default function SummaryScreen() {
       <View style={styles.period}>
         {arrow(-1, canGoBack)}
         <Text style={[styles.periodText, { color: theme.text }]}>
-          {mode === 'month' ? `${MONTHS[month]} ${year}` : year}
+          {mode === 'month' ? formatMonthYear(month, year) : year}
         </Text>
         {arrow(1, canGoForward)}
       </View>
@@ -158,8 +165,7 @@ export default function SummaryScreen() {
         <>
           <View style={styles.sentence}>
             <Text style={[styles.sentenceText, { color: theme.text }]}>
-              {periodName} hedeflerinin %{withAccusative(summary.percent)}{' '}
-              tuttun
+              {sentence(summary.percent)}
             </Text>
             {summary.comparison && (
               <Text style={[styles.comparison, { color: theme.text }]}>
@@ -171,7 +177,7 @@ export default function SummaryScreen() {
             )}
             {summary.mode === 'year' && summary.activeDays > 0 && (
               <Text style={[styles.comparison, { color: theme.text }]}>
-                Yılın {summary.activeDays} gününde en az bir alışkanlık yaptın
+                {tp('summary.activeDays', summary.activeDays)}
               </Text>
             )}
           </View>
@@ -205,13 +211,13 @@ export default function SummaryScreen() {
 
   const confirmRemove = (habit: Habit) => {
     const count = Object.keys({ ...habit.done, ...habit.partial }).length;
-    const records = count > 0 ? ` ve ${count} günlük kaydı` : '';
+    const name = habitName(habit);
     Alert.alert(
-      'Tamamen silinsin mi?',
-      `“${habit.name}”${records} telefondan kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      t('summary.deleteTitle'),
+      count > 0 ? tp('summary.deleteMessageRecords', count, { name }) : t('summary.deleteMessage', { name }),
       [
-        { text: 'Vazgeç', style: 'cancel' },
-        { text: 'Tamamen sil', style: 'destructive', onPress: () => removeHabit(habit.id) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('summary.deleteForever'), style: 'destructive', onPress: () => removeHabit(habit.id) },
       ],
       { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
     );
@@ -226,7 +232,7 @@ export default function SummaryScreen() {
         style={styles.hiddenToggle}
       >
         <Text style={[styles.hiddenTitle, { color: theme.muted }]}>
-          Gizlenen alışkanlıklar ({hiddenHabits.length})
+          {t('summary.hiddenTitle', { count: hiddenHabits.length })}
         </Text>
         <Ionicons name={showHidden ? 'chevron-up' : 'chevron-down'} size={16} color={theme.muted} />
       </Pressable>
@@ -234,24 +240,24 @@ export default function SummaryScreen() {
         hiddenHabits.map((habit) => (
           <View key={habit.id} style={[styles.hiddenRow, { backgroundColor: theme.card }]}>
             <Text style={[styles.hiddenName, { color: theme.text }]} numberOfLines={1}>
-              {habit.emoji} {habit.name}
+              {habit.emoji} {habitName(habit)}
             </Text>
             <View style={styles.hiddenActions}>
               <Pressable
                 onPress={() => setHidden(habit.id, false)}
                 hitSlop={HIDDEN_SLOP}
                 accessibilityRole="button"
-                accessibilityLabel={`${habit.name} alışkanlığını özetlerde göster`}
+                accessibilityLabel={t('summary.showLabel', { name: habitName(habit) })}
               >
-                <Text style={[styles.show, { color: theme.text }]}>Göster</Text>
+                <Text style={[styles.show, { color: theme.text }]}>{t('summary.show')}</Text>
               </Pressable>
               <Pressable
                 onPress={() => confirmRemove(habit)}
                 hitSlop={HIDDEN_SLOP}
                 accessibilityRole="button"
-                accessibilityLabel={`${habit.name} alışkanlığını tamamen sil`}
+                accessibilityLabel={t('summary.deleteLabel', { name: habitName(habit) })}
               >
-                <Text style={[styles.show, { color: theme.danger }]}>Tamamen sil</Text>
+                <Text style={[styles.show, { color: theme.danger }]}>{t('summary.deleteForever')}</Text>
               </Pressable>
             </View>
           </View>
@@ -269,8 +275,8 @@ export default function SummaryScreen() {
         ListEmptyComponent={
           <Text style={[styles.empty, { color: theme.muted }]}>
             {habits.length === 0
-              ? 'Özet için önce Bugün sekmesinden bir alışkanlık ekle.'
-              : 'Bu dönemde takip edilen alışkanlık yok.'}
+              ? t('summary.emptyNoHabits')
+              : t('summary.emptyNoTracked')}
           </Text>
         }
         renderItem={({ item: { habit, stats } }) => {

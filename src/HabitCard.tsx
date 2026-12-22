@@ -17,12 +17,15 @@ import {
 } from './dates';
 import { formatWeekdays, getWeekTarget, isPaused } from './goals';
 import { getCardColors } from './habitColors';
+import { useT } from './i18n';
 import { getCheckColors, type Palette } from './palettes';
 import { getQuickStep } from './quickAdd';
 import { getAmount, getDailyGoal, getDaySummary, getProgress } from './records';
 import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
+import { habitName } from './habitName';
 
 type Props = {
   habit: Habit;
@@ -53,6 +56,7 @@ export function HabitCard({
   onHistory,
   onMove,
 }: Props) {
+  const { t, tp } = useT();
   const colors = getCardColors(habit.color, palette, appTheme);
   const { theme, mark, onMark: onMarkColor, tint, fill } = colors;
   const check = getCheckColors(palette, appTheme.dark);
@@ -73,8 +77,8 @@ export function HabitCard({
   const paused = isPaused(habit, selectedDay);
   const weeklyStreak = getWeeklyStreak(habit, today);
   const streakText = [
-    streak > 0 && `🔥 ${streak} gün`,
-    weeklyStreak > 0 && `🏆 ${weeklyStreak} hafta`,
+    streak > 0 && `🔥 ${tp('common.days', streak)}`,
+    weeklyStreak > 0 && `🏆 ${tp('common.weeks', weeklyStreak)}`,
   ]
     .filter(Boolean)
     .join('  ·  ');
@@ -95,11 +99,11 @@ export function HabitCard({
         <Pressable
           onPress={onHistory}
           accessibilityRole="button"
-          accessibilityHint="Kayıtları açar"
+          accessibilityHint={t('card.opensHistory')}
           accessibilityActions={
             onMove && [
-              { name: 'up', label: 'Yukarı taşı' },
-              { name: 'down', label: 'Aşağı taşı' },
+              { name: 'up', label: t('card.moveUp') },
+              { name: 'down', label: t('card.moveDown') },
             ]
           }
           onAccessibilityAction={({ nativeEvent }) =>
@@ -112,16 +116,18 @@ export function HabitCard({
           </View>
           <View style={styles.texts}>
             <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
-              {habit.name}
+              {habitName(habit)}
             </Text>
             {paused && (
               <Text style={[styles.detail, styles.streak, { color: theme.text }]}>
-                ⏸ Ara verildi
+                {t('card.paused')}
               </Text>
             )}
             {shows('week') && !paused && (
               <Text style={[styles.detail, { color: theme.muted }]}>
-                Bu hafta {weekTarget > 0 ? `${weekCount}/${weekTarget}` : weekCount} gün
+                {tp('card.weekProgress', weekTarget > 0 ? weekTarget : weekCount, {
+                  value: weekTarget > 0 ? `${weekCount}/${weekTarget}` : weekCount,
+                })}
                 {weekTarget > 0 && weekCount >= weekTarget ? ' ✓' : ''}
                 {habit.weekdays ? ` · ${formatWeekdays(habit.weekdays)}` : ''}
               </Text>
@@ -133,11 +139,16 @@ export function HabitCard({
             )}
             {shows('today') && dayText && (
               <Text style={[styles.detail, { color: theme.muted }]}>
-                {isPast ? formatShort(selectedDay) : 'Bugün'}: {dayText}
+                {t('card.dayLine', {
+                  day: isPast ? formatShort(selectedDay) : t('today.dayToday'),
+                  text: dayText,
+                })}
               </Text>
             )}
             {shows('today') && goal && goal !== dayText && (
-              <Text style={[styles.detail, { color: theme.muted }]}>Günlük hedef: {goal}</Text>
+              <Text style={[styles.detail, { color: theme.muted }]}>
+                {t('card.dailyGoal', { goal })}
+              </Text>
             )}
             {shows('today') && note && (
               <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>
@@ -151,7 +162,10 @@ export function HabitCard({
             onPress={() => onAdd(quickStep)}
             hitSlop={{ top: 8, bottom: 8 }}
             accessibilityRole="button"
-            accessibilityLabel={`${habit.name}: ${formatAmount(quickStep)} ${habit.unit} ekle`}
+            accessibilityLabel={t('card.addLabel', {
+              name: habitName(habit),
+              amount: `${formatAmount(quickStep)} ${unitLabel(habit.unit, quickStep)}`,
+            })}
             accessibilityValue={{ text: goal ?? summary ?? undefined }}
             style={({ pressed }) => [
               styles.add,
@@ -165,7 +179,11 @@ export function HabitCard({
         <CheckButton
           done={done}
           day={selectedDay}
-          label={`${habit.name}, ${isPast ? formatLong(selectedDay) : 'bugün'} yapıldı`}
+          label={
+            isPast
+              ? t('card.doneOnDay', { name: habitName(habit), day: formatLong(selectedDay) })
+              : t('card.doneToday', { name: habitName(habit) })
+          }
           colors={check}
           color={mark}
           onPress={onMark}
@@ -176,7 +194,7 @@ export function HabitCard({
         <Pressable
           onPress={onHistory}
           accessibilityRole="button"
-          accessibilityLabel={`${habit.name}: bu hafta ${weekCount} gün yapıldı. Geçmişi aç`}
+          accessibilityLabel={tp('card.weekHistoryLabel', weekCount, { name: habitName(habit) })}
           style={({ pressed }) => [styles.week, pressed && styles.pressed]}
         >
           {lastSevenDays(today).map((day) => {

@@ -1,23 +1,43 @@
 // Günler, cihazın yerel saatine göre "YYYY-AA-GG" anahtarlarıyla tutulur.
 // (toISOString UTC kullandığı için gece yarısı civarında yanlış güne kayardı.)
 
-export const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
-/** Haftanın gösterim sırasıyla: Pazartesi 0, Pazar 6 */
-export const DAYS_FROM_MONDAY = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-export const MONTHS = [
-  'Ocak',
-  'Şubat',
-  'Mart',
-  'Nisan',
-  'Mayıs',
-  'Haziran',
-  'Temmuz',
-  'Ağustos',
-  'Eylül',
-  'Ekim',
-  'Kasım',
-  'Aralık',
-];
+import { t, tl } from './i18n';
+
+type Width = 'long' | 'short' | 'narrow';
+
+const WEEKDAY_KEYS = {
+  long: 'dates.weekdaysLong',
+  short: 'dates.weekdaysShort',
+  narrow: 'dates.weekdaysNarrow',
+} as const;
+
+// Ay ve gün adları dil dosyalarındaki listelerden gelir: Hermes'te (iPhone) Intl eksik, çıktısı da
+// dilin yazımına göre çevirmenin elinde olmalı.
+
+/** Haftanın günü adı (0 = Pazar). */
+export function dayName(weekday: number, width: Width): string {
+  return tl(WEEKDAY_KEYS[width])[weekday];
+}
+
+/** Pazartesiyle başlayan haftanın gün adları. */
+export function weekdayLabels(width: Width): string[] {
+  return Array.from({ length: 7 }, (_, i) => dayName((i + 1) % 7, width));
+}
+
+/** Ay adı (0 = Ocak). */
+export function monthName(month: number): string {
+  return tl('dates.months')[month];
+}
+
+/** Yılın bütün ay adları. */
+export function monthNames(): string[] {
+  return [...tl('dates.months')];
+}
+
+/** "Aralık 2026" */
+export function formatMonthYear(month: number, year: number): string {
+  return t('dates.monthYear', { month: monthName(month), year });
+}
 
 export function toKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -44,34 +64,42 @@ export function lastSevenDays(today: string): string[] {
 /** "19 Aralık Cumartesi" */
 export function formatLong(key: string): string {
   const date = fromKey(key);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${DAYS[date.getDay()]}`;
+  return t('dates.long', {
+    day: date.getDate(),
+    month: monthName(date.getMonth()),
+    weekday: dayName(date.getDay(), 'long'),
+  });
 }
 
 /** "19 Aralık" */
 export function formatShort(key: string): string {
   const date = fromKey(key);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return t('dates.short', { day: date.getDate(), month: monthName(date.getMonth()) });
 }
 
 /** "19 Aralık 2026" */
 export function formatDate(key: string): string {
   const date = fromKey(key);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return t('dates.full', {
+    day: date.getDate(),
+    month: monthName(date.getMonth()),
+    year: date.getFullYear(),
+  });
 }
 
 /** "Aralık 2026" */
 export function formatMonth(key: string): string {
   const date = fromKey(key);
-  return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return formatMonthYear(date.getMonth(), date.getFullYear());
 }
 
 /** "Cumartesi" */
 export function dayLong(key: string): string {
-  return DAYS[fromKey(key).getDay()];
+  return dayName(fromKey(key).getDay(), 'long');
 }
 
 export function dayShort(key: string): string {
-  return DAYS_FROM_MONDAY[weekdayIndex(key)];
+  return dayName(fromKey(key).getDay(), 'short');
 }
 
 export function dayNumber(key: string): number {

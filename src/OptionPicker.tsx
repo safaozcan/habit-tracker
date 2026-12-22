@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from './i18n';
 import { fold } from './presets';
 import type { Theme } from './theme';
 
@@ -18,6 +19,7 @@ type Props = {
 /** Aranabilir liste; listede olmayan ad yazılarak da seçilebilir. */
 export function OptionPicker({ title, used, options, theme, onSelect, onCancel }: Props) {
   const insets = useSafeAreaInsets();
+  const { t } = useT();
   const [query, setQuery] = useState('');
 
   const customName = query.trim();
@@ -30,7 +32,7 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.back, { color: theme.muted }]}>Geri</Text>
+          <Text style={[styles.back, { color: theme.muted }]}>{t('common.back')}</Text>
         </Pressable>
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
           {title}
@@ -40,9 +42,9 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
       <TextInput
         value={query}
         onChangeText={setQuery}
-        placeholder="Ara ya da kendin yaz"
+        placeholder={t('picker.search')}
         placeholderTextColor={theme.muted}
-        accessibilityLabel="Ara ya da kendin yaz"
+        accessibilityLabel={t('picker.search')}
         autoCorrect={false}
         maxLength={40}
         clearButtonMode="while-editing"
@@ -65,7 +67,7 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
               style={[styles.row, { backgroundColor: theme.accent }]}
             >
               <Text style={[styles.name, { color: theme.onAccent }]} numberOfLines={1}>
-                “{customName}” ekle
+                {t('picker.add', { name: customName })}
               </Text>
             </Pressable>
           ) : undefined
@@ -85,7 +87,7 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
               {item}
             </Text>
             {used.includes(item) && (
-              <Text style={[styles.used, { color: theme.muted }]}>daha önce</Text>
+              <Text style={[styles.used, { color: theme.muted }]}>{t('picker.used')}</Text>
             )}
           </Pressable>
         )}

@@ -11,6 +11,7 @@ import {
   type DraftItem,
   type ListField,
 } from './templates';
+import { useT } from './i18n';
 import type { Theme } from './theme';
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
 
 /** Liste öğesi (örn. hareket): adı, satır sayısı ve her satırın kendi değerleri */
 export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: Props) {
+  const { t } = useT();
   const { rows } = field;
   const count = parseCount(field, item.count);
   const visible = getVisibleRows(field, item);
@@ -54,7 +56,10 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
         hitSlop={6}
         accessibilityRole="button"
         accessibilityState={{ disabled }}
-        accessibilityLabel={`${item.name}, ${rows.label} ${step < 0 ? 'azalt' : 'artır'}`}
+        accessibilityLabel={t(step < 0 ? 'item.decrease' : 'item.increase', {
+          name: item.name,
+          row: rows.label,
+        })}
         style={[styles.step, { backgroundColor: theme.subtle }, disabled && styles.disabled]}
       >
         <Ionicons name={step < 0 ? 'remove' : 'add'} size={20} color={theme.text} />
@@ -68,7 +73,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
         <Pressable
           onPress={onRename}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, değiştir`}
+          accessibilityLabel={t('item.change', { name: item.name })}
           style={styles.name}
         >
           <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
@@ -80,7 +85,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
           onPress={onDelete}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, sil`}
+          accessibilityLabel={t('item.delete', { name: item.name })}
         >
           <Ionicons name="trash-outline" size={20} color={theme.danger} />
         </Pressable>
@@ -109,7 +114,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
       </View>
       {item.count !== '' && count === null && (
         <Text style={[styles.note, { color: theme.danger }]}>
-          {`1 ile ${rows.max} arasında bir sayı gir.`}
+          {t('item.countRange', { max: rows.max })}
         </Text>
       )}
 
@@ -133,7 +138,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
                 maxFontSizeMultiplier={1.3}
                 style={[styles.rowLabel, styles.note, { color: theme.muted }]}
               >
-                {`${index + 1}. ${rows.label}`}
+                {t('item.rowLabel', { n: index + 1, row: rows.label })}
               </Text>
               {rows.fields.map((sub) => (
                 <TextInput
@@ -146,7 +151,12 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
                   placeholderTextColor={theme.muted}
                   maxLength={7}
                   selectTextOnFocus
-                  accessibilityLabel={`${item.name}, ${index + 1}. ${rows.label}, ${sub.label}`}
+                  accessibilityLabel={t('item.rowFieldLabel', {
+                    name: item.name,
+                    n: index + 1,
+                    row: rows.label,
+                    field: sub.label,
+                  })}
                   style={[
                     styles.input,
                     styles.cell,
@@ -160,7 +170,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
       )}
       {hasError && (
         <Text style={[styles.note, { color: theme.danger }]}>
-          Geçerli bir sayı gir (örn. 10 ya da 62,5).
+          {t('item.invalidNumber')}
         </Text>
       )}
       {canFill && (
@@ -168,10 +178,10 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
           onPress={() => onChange(fillRows(item))}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, 1. ${rows.label} değerlerini hepsine uygula`}
+          accessibilityLabel={t('item.applyToAllLabel', { name: item.name, n: 1, row: rows.label })}
         >
           <Text style={[styles.link, { color: theme.text }]}>
-            {`1. ${rows.label} değerlerini hepsine uygula`}
+            {t('item.applyToAll', { n: 1, row: rows.label })}
           </Text>
         </Pressable>
       )}

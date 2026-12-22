@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { formatAmount } from './amount';
 import { formatTick, getTicks, type Bar, type Target } from './charts';
+import { useT } from './i18n';
 import type { Theme } from './theme';
 
 const PLOT_HEIGHT = 120;
@@ -12,7 +12,8 @@ type Props = {
   /** Çubuk seçili değilken başlığın altında yazar. */
   summary: string;
   bars: Bar[];
-  unit: string;
+  /** Çubuğun değerini birimiyle yazar: 3 → "3 bardak" */
+  format: (value: number) => string;
   color: string;
   theme: Theme;
   /** Kesikli çizgiyle gösterilen hedef; arada değiştiyse çizgi de o çubukta yer değiştirir. */
@@ -22,12 +23,13 @@ type Props = {
 };
 
 /** Sütun grafik. Bir sütuna dokununca değeri başlığın altında yazar. */
-export function BarChart({ title, summary, bars, unit, color, theme, target, children }: Props) {
+export function BarChart({ title, summary, bars, format, color, theme, target, children }: Props) {
+  const { t } = useT();
   const [selected, setSelected] = useState<number | null>(null);
   const max = Math.max(...bars.map(({ value }) => value), ...(target?.values ?? []).map((value) => value ?? 0));
   const ticks = getTicks(max || 1);
   const top = ticks[ticks.length - 1];
-  const describe = ({ name, value }: Bar) => `${name}: ${formatAmount(value)} ${unit}`;
+  const describe = ({ name, value }: Bar) => t('chart.barValue', { name, value: format(value) });
 
   // Sütunlar dar olduğundan boş bir yere dokunmak en yakındaki dolu sütunu seçer.
   const select = (index: number) => {

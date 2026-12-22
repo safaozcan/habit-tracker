@@ -1,5 +1,8 @@
+/** Aylık ve yıllık özetin ekrandan bağımsız hesapları. month: 0-11 */
+
 import { getLongestStreak, round } from './charts';
-import { addDays, dayNumber, DAYS, formatShort, isDone, MONTHS, weekdayIndex } from './dates';
+import { addDays, dayNumber, formatShort, isDone, monthName, monthNames, weekdayIndex, weekdayLabels } from './dates';
+import { t, tp } from './i18n';
 import { isExpected } from './goals';
 import {
   daysBetween,
@@ -13,8 +16,11 @@ import {
   type HabitStats,
 } from './stats';
 import type { Habit } from './storage';
+import { inYear, withAccusative, withPossessive } from './i18n/grammar/tr';
+import { normalizeUnit } from './units';
+import { habitName } from './habitName';
 
-/** Aylık ve yıllık özetin ekrandan bağımsız hesapları. month: 0-11 */
+export { inYear, withAccusative, withPossessive };
 
 export type DayRate = {
   day: string;
@@ -26,70 +32,6 @@ export type DayRate = {
 
 /** Alışkanlığın dönem içindeki özeti */
 export type HabitPeriod = { habit: Habit; stats: HabitStats };
-
-// --- Türkçe ekler ---
-
-const ONES = ['', "'i", "'si", "'ü", "'ü", "'i", "'sı", "'si", "'i", "'u"];
-const TENS = ['', "'u", "'si", "'u", "'ı", "'si", "'ı", "'i", "'i", "'ı"];
-
-/** 2 → "2'si", 73 → "73'ü" (0-100) */
-export function withPossessive(value: number): string {
-  if (value === 0) return "0'ı";
-  if (value === 100) return "100'ü";
-  return `${value}${ONES[value % 10] || TENS[value / 10]}`;
-}
-
-/** 73 → "73'ünü" */
-export function withAccusative(value: number): string {
-  const text = withPossessive(value);
-  return `${text}n${text[text.length - 1]}`;
-}
-
-const FRONT_MONTHS = ['Eylül', 'Ekim'];
-const HARD_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Mayıs', 'Ağustos', 'Aralık'];
-
-/** "Kasım'da" */
-export function inMonth(month: number): string {
-  const name = MONTHS[month];
-  return `${name}'${HARD_MONTHS.includes(name) ? 't' : 'd'}${FRONT_MONTHS.includes(name) ? 'e' : 'a'}`;
-}
-
-/** "Kasım'la" */
-function withMonth(month: number): string {
-  const name = MONTHS[month];
-  return `${name}'l${FRONT_MONTHS.includes(name) ? 'e' : 'a'}`;
-}
-
-/** 22 → "22'sinde" */
-function withLocative(value: number): string {
-  const text = withPossessive(value);
-  return `${text}n${'iü'.includes(text[text.length - 1]) ? 'de' : 'da'}`;
-}
-
-// Yılın okunuşundaki son sözcüğe göre (2026 → altı, 2030 → otuz)
-const YEAR_FROM = ['', 'den', 'den', 'ten', 'ten', 'ten', 'dan', 'den', 'den', 'dan'];
-const YEAR_TENS_FROM = ['den', 'dan', 'den', 'dan', 'tan', 'den', 'tan', 'ten', 'den', 'dan'];
-const YEAR_WITH = ['', 'le', 'yle', 'le', 'le', 'le', 'yla', 'yle', 'le', 'la'];
-const YEAR_TENS_WITH = ['le', 'la', 'yle', 'la', 'la', 'yle', 'la', 'le', 'le', 'la'];
-
-function yearSuffix(year: number, ones: string[], tens: string[]): string {
-  return ones[year % 10] || tens[Math.floor(year / 10) % 10];
-}
-
-/** "2025'ten" */
-function fromYear(year: number): string {
-  return `${year}'${yearSuffix(year, YEAR_FROM, YEAR_TENS_FROM)}`;
-}
-
-/** "2026'da" */
-export function inYear(year: number): string {
-  return fromYear(year).slice(0, -1);
-}
-
-/** "2025'le" */
-function withYear(year: number): string {
-  return `${year}'${yearSuffix(year, YEAR_WITH, YEAR_TENS_WITH)}`;
-}
 
 // --- Günler ---
 
@@ -155,11 +97,11 @@ export function getLevel({ done, tracked }: DayRate): number | null {
 /** "12 Aralık: 3 alışkanlıktan 2'si yapıldı" */
 export function describeDay({ day, done, tracked }: DayRate, today: string): string {
   const date = formatShort(day);
-  if (tracked === 0) return `${date}: ${day > today ? 'henüz gelmedi' : 'takip yok'}`;
-  if (tracked === 1) return `${date}: 1 alışkanlık ${done ? 'yapıldı' : 'yapılmadı'}`;
-  if (done === 0) return `${date}: ${tracked} alışkanlıktan hiçbiri yapılmadı`;
-  if (done === tracked) return `${date}: ${tracked} alışkanlığın hepsi yapıldı`;
-  return `${date}: ${tracked} alışkanlıktan ${withPossessive(done)} yapıldı`;
+  if (tracked === 0) return t(day > today ? 'summary.dayNotYet' : 'summary.dayNoTracking', { date });
+  if (tracked === 1) return t(done ? 'summary.dayOneDone' : 'summary.dayOneMissed', { date });
+  if (done === 0) return t('summary.dayNoneDone', { date, tracked });
+  if (done === tracked) return t('summary.dayAllDone', { date, tracked });
+  return t('summary.daySomeDone', { date, tracked, done });
 }
 
 // --- Önceki dönemle karşılaştırma ---
@@ -177,13 +119,13 @@ function compare(
   end: string,
   today: string,
   percent: number,
-  names: { from: string; same: string },
+  describe: { better: (points: number) => string; worse: (points: number) => string; same: string },
 ): string | null {
   const stats = habits.flatMap((habit) => getHabitStats(habit, start, end, today) ?? []);
   if (stats.length === 0) return null;
   const diff = percent - getOverallPercent(stats);
-  if (diff === 0) return `${names.same} aynı`;
-  return `${names.from} ${Math.abs(diff)} puan ${diff > 0 ? 'iyi' : 'geride'}`;
+  if (diff === 0) return describe.same;
+  return diff > 0 ? describe.better(diff) : describe.worse(-diff);
 }
 
 /**
@@ -203,15 +145,17 @@ export function getMonthComparison(
   const sameDay = addDays(start, dayNumber(today) - 1);
   const partial = isCurrent && sameDay < end;
 
+  const previousName = monthName(previous);
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
-    from: `${inMonth(previous)}n`,
-    same: withMonth(previous),
+    better: (points) => tp('summary.betterThanMonth', points, { month: previousName }),
+    worse: (points) => tp('summary.worseThanMonth', points, { month: previousName }),
+    same: t('summary.sameAsMonth', { month: previousName }),
   });
   if (!text) return null;
   const days = dayNumber(sameDay);
   return {
     text,
-    note: partial ? `ayın ilk ${days === 1 ? '' : `${days} `}günü karşılaştırıldı` : null,
+    note: partial ? tp('summary.monthPartialNote', days) : null,
   };
 }
 
@@ -230,13 +174,18 @@ export function getYearComparison(
   const date = today.slice(5) === '02-29' ? '02-28' : today.slice(5);
   const sameDay = `${year - 1}-${date}`;
   const partial = today <= yearRange(year)[1] && sameDay < end;
+  const previousYear = year - 1;
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
-    from: fromYear(year - 1),
-    same: withYear(year - 1),
+    better: (points) => tp('summary.betterThanYear', points, { year: previousYear }),
+    worse: (points) => tp('summary.worseThanYear', points, { year: previousYear }),
+    same: t('summary.sameAsYear', { year: previousYear }),
   });
   if (!text) return null;
-  const range = sameDay === start ? '1 Ocak' : `1 Ocak–${formatShort(sameDay)}`;
-  return { text, note: partial ? `${range} karşılaştırıldı` : null };
+  const note =
+    sameDay === start
+      ? t('summary.yearNoteFirstDay')
+      : t('summary.yearNoteRange', { date: formatShort(sameDay) });
+  return { text, note: partial ? note : null };
 }
 
 // --- Yılın ayları ---
@@ -259,7 +208,7 @@ export function getMonthSummaries(
   year: number,
   today: string,
 ): MonthSummary[] {
-  return MONTHS.map((_, month) => {
+  return monthNames().map((_, month) => {
     const [start, end] = monthRange(year, month);
     const stats = habits.flatMap((habit) => getHabitStats(habit, start, end, today) ?? []);
     const days = rates.filter(({ day }) => day >= start && day <= end);
@@ -275,11 +224,10 @@ export function getMonthSummaries(
 
 /** "Mart: 31 günün 22'sinde en az bir alışkanlık, hedeflerin %74'ü" */
 export function describeMonth({ month, percent, tracked, active, isFuture }: MonthSummary): string {
-  const name = MONTHS[month];
-  if (percent === null) return `${name}: ${isFuture ? 'henüz gelmedi' : 'takip yok'}`;
-  if (active === 0) return `${name}: ${tracked} günün hiçbirinde alışkanlık yapılmadı`;
-  const days = `${tracked} günün ${withLocative(active)} en az bir alışkanlık`;
-  return `${name}: ${days}, hedeflerin %${withPossessive(percent)}`;
+  const name = monthName(month);
+  if (percent === null) return t(isFuture ? 'summary.monthNotYet' : 'summary.monthNoTracking', { month: name });
+  if (active === 0) return tp('summary.monthNoneDone', tracked, { month: name });
+  return tp('summary.monthSomeDone', tracked, { month: name, active, percent });
 }
 
 type RatedMonth = { month: number; percent: number };
@@ -306,8 +254,9 @@ export function getUnitTotals(items: HabitPeriod[]): { unit: string; total: numb
   const units = new Map<string, { total: number; count: number }>();
   for (const { habit, stats } of items) {
     if (habit.skipAmount || stats.total === 0) continue;
-    const { total, count } = units.get(habit.unit) ?? { total: 0, count: 0 };
-    units.set(habit.unit, { total: round(total + stats.total), count: count + stats.count });
+    const unit = normalizeUnit(habit.unit);
+    const { total, count } = units.get(unit) ?? { total: 0, count: 0 };
+    units.set(unit, { total: round(total + stats.total), count: count + stats.count });
   }
   return [...units]
     .sort(([, a], [, b]) => b.count - a.count)
@@ -347,14 +296,14 @@ export function getInsights(
   today: string,
 ): Insights {
   const ranked = items
-    .map(({ habit: { name }, stats }) => ({ name, percent: getPercent(stats), ...stats }))
+    .map(({ habit, stats }) => ({ name: habitName(habit), percent: getPercent(stats), ...stats }))
     .sort((a, b) => b.percent - a.percent || b.count - a.count);
   const best = ranked[0];
   const hardest = ranked[ranked.length - 1];
 
   const streak = items
     .map(({ habit }) => ({
-      name: habit.name,
+      name: habitName(habit),
       days: getLongestStreak(habit, start, end, today),
     }))
     .reduce<{ name: string; days: number } | null>(
@@ -376,7 +325,7 @@ export function getInsights(
     hardest: hardest && hardest.percent < best.percent ? hardest : null,
     streak,
     totals: getUnitTotals(items),
-    weekday: hasWeekday ? { name: DAYS[(index + 1) % 7], index, rates: averages } : null,
+    weekday: hasWeekday ? { name: weekdayLabels('long')[index], index, rates: averages } : null,
   };
 }
 
@@ -397,7 +346,7 @@ export function getSteadiest(
   const candidates = habits.flatMap((habit) => {
     const first = firstDay(habit);
     const last = lastDay(habit, today);
-    const percents = MONTHS.flatMap((_, month) => {
+    const percents = monthNames().flatMap((_, month) => {
       const [start, end] = monthRange(year, month);
       const from = first > start ? first : start;
       const to = last < end ? last : end;
@@ -410,7 +359,7 @@ export function getSteadiest(
     const mean = percents.reduce((sum, value) => sum + value, 0) / percents.length;
     const variance =
       percents.reduce((sum, value) => sum + (value - mean) ** 2, 0) / percents.length;
-    return [{ name: habit.name, lowest, mean, deviation: Math.sqrt(variance) }];
+    return [{ name: habitName(habit), lowest, mean, deviation: Math.sqrt(variance) }];
   });
   candidates.sort((a, b) => a.deviation - b.deviation || b.mean - a.mean);
   return candidates[0] ?? null;

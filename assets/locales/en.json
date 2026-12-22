@@ -1,0 +1,4 @@
+{
+  "ios": { "CFBundleDisplayName": "Habit Tracker" },
+  "android": { "app_name": "Habit Tracker" }
+}

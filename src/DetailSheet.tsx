@@ -16,6 +16,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
+import { useT } from './i18n';
 import { ItemCard } from './ItemCard';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
@@ -37,6 +38,8 @@ import {
   type ListField,
 } from './templates';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
+import { habitName } from './habitName';
 
 type Props = {
   visible: boolean;
@@ -87,9 +90,8 @@ type ContentProps = Omit<Props, 'visible' | 'habit'> & {
   requestCloseRef: { current: () => void };
 };
 
-const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
-
 function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: ContentProps) {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const saved = habit.details?.[day];
   const template = getTemplate(saved?.template ?? habit.template);
@@ -101,7 +103,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const [picking, setPicking] = useState<{ field: ListField; itemId?: string } | null>(null);
 
   const values = parseDraft(template, draft);
-  const unit = template.fixedUnit ? template.unit : habit.unit;
+  const unit = (template.fixedUnit ? template.unit : habit.unit) ?? '';
 
   const close = () => {
     if (picking) {
@@ -113,11 +115,11 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
       return;
     }
     Alert.alert(
-      'Değişiklikler kaydedilmedi',
-      'Kaydetmeden çıkarsan girdiklerin kaybolur.',
+      t('detail.unsavedTitle'),
+      t('detail.unsavedMessage'),
       [
-        { text: 'Düzenlemeye dön', style: 'cancel' },
-        { text: 'Kaydetmeden çık', style: 'destructive', onPress: onClose },
+        { text: t('common.keepEditing'), style: 'cancel' },
+        { text: t('common.discard'), style: 'destructive', onPress: onClose },
       ],
       { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
     );
@@ -138,7 +140,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     const used = getUsedItems(habit.details, template, field, day);
     return (
       <OptionPicker
-        title={`${capitalize(field.itemLabel)} seç`}
+        title={t('detail.pickItem', { item: field.itemLabel })}
         used={[...used.keys()]}
         options={field.options}
         theme={theme}
@@ -175,14 +177,14 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
               placeholderTextColor={theme.muted}
               maxLength={10}
               selectTextOnFocus
-              accessibilityLabel={`${field.label}, ${field.unit ?? unit}`}
+              accessibilityLabel={`${field.label}, ${unitLabel(field.unit ?? unit)}`}
               style={inputStyle}
             />
-            <Text style={[styles.unit, { color: theme.muted }]}>{field.unit ?? unit}</Text>
+            <Text style={[styles.unit, { color: theme.muted }]}>{unitLabel(field.unit ?? unit)}</Text>
           </View>
           {!isNumberValid(field, text, false) && (
             <Text style={[styles.hint, { color: theme.danger }]}>
-              Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5).
+              {t('detail.invalidNumber')}
             </Text>
           )}
         </View>
@@ -255,7 +257,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             <View style={styles.copyTexts}>
               <Text style={[styles.copyTitle, { color: theme.text }]}>{field.copyLabel}</Text>
               <Text style={[styles.note, { color: theme.muted }]}>
-                {formatLong(last.day)} · {copyable.length} {field.itemLabel}
+                {formatLong(last.day)} · {field.itemCount(copyable.length)}
               </Text>
             </View>
           </Pressable>
@@ -285,13 +287,13 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           ]}
         >
           <Text style={[styles.addText, { color: theme.onAccent }]}>
-            {`+ ${capitalize(field.itemLabel)} ekle`}
+            {t('detail.addItem', { item: field.itemLabel })}
           </Text>
         </Pressable>
 
         {total > 0 && (
           <Text style={[styles.total, { color: theme.text }]}>
-            {`Toplam ${formatAmount(total)} ${unit}`}
+            {t('detail.total', { amount: `${formatAmount(total)} ${unitLabel(unit, total)}` })}
           </Text>
         )}
       </View>
@@ -305,7 +307,9 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     >
       <View style={styles.header}>
         <Pressable onPress={close} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.headerButton, { color: theme.muted }]}>Vazgeç</Text>
+          <Text style={[styles.headerButton, { color: theme.muted }]}>
+            {t('common.cancel')}
+          </Text>
         </Pressable>
         <View style={styles.headerTexts}>
           <Text
@@ -313,7 +317,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             accessibilityRole="header"
             numberOfLines={1}
           >
-            {habit.emoji} {habit.name}
+            {habit.emoji} {habitName(habit)}
           </Text>
           <Text style={[styles.note, { color: theme.muted }]}>{formatLong(day)}</Text>
         </View>
@@ -325,7 +329,9 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           accessibilityState={{ disabled: !values }}
           style={[styles.side, styles.right, !values && styles.disabled]}
         >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>Kaydet</Text>
+          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
+            {t('common.save')}
+          </Text>
         </Pressable>
       </View>
       <ScrollView

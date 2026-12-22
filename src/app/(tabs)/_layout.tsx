@@ -4,9 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHabits } from '../../HabitsContext';
+import { useT } from '../../i18n';
 
 export default function TabLayout() {
   const { theme } = useHabits();
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const onToday = usePathname() === '/';
   return (
@@ -30,8 +32,8 @@ export default function TabLayout() {
         name="index"
         // Bugün açıkken düğme "+" olur; dokunuşu sayfanın kendisi dinler (index.tsx).
         options={{
-          title: 'Bugün',
-          tabBarAccessibilityLabel: onToday ? 'Alışkanlık ekle' : 'Bugün',
+          title: t('tabs.today'),
+          tabBarAccessibilityLabel: onToday ? t('tabs.addHabit') : t('tabs.today'),
           tabBarIcon: ({ focused }) =>
             focused ? (
               <View style={[styles.add, { backgroundColor: theme.accent }]}>
@@ -46,7 +48,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="ozet"
         options={{
-          title: 'Özet',
+          title: t('tabs.summary'),
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? 'bar-chart' : 'bar-chart-outline'}
@@ -59,7 +61,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="ayarlar"
         options={{
-          title: 'Ayarlar',
+          title: t('tabs.settings'),
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? 'settings' : 'settings-outline'}

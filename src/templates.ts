@@ -1,5 +1,7 @@
 import { formatAmount, parseAmount } from './amount';
+import { allMessages, t, tl, tp, type MessageKey } from './i18n';
 import { fold } from './presets';
+import { unitLabel } from './units';
 
 /**
  * Alışkanlık türüne göre gün sonunda girilebilen detaylar.
@@ -33,8 +35,10 @@ type TextField = {
 export type ListField = {
   kind: 'list';
   key: string;
-  /** Küçük harfle, örn. "hareket" */
+  /** Küçük harfle, tekil: "hareket" */
   itemLabel: string;
+  /** Sayıyla birlikte, dilin çoğul kuralına göre: "3 hareket" */
+  itemCount: (count: number) => string;
   /** Öğe adı için hazır seçenekler; listede olmayan ad da yazılabilir. */
   options: string[];
   /** Öğenin alt satırları, örn. hareketin setleri. Önce kaç tane olduğu sorulur. */
@@ -62,15 +66,16 @@ export type Template = {
   id: TemplateId;
   /** Formdaki "Detay türü" seçeneği */
   label: string;
-  /** Karttaki düğme: "Detay ekle" / "Miktar ekle" */
-  noun: string;
+  /** Geçmiş sayfasındaki düğmeler: "Detay ekle" / "Detayı düzenle" */
+  addLabel: string;
+  editLabel: string;
   /** Seçilince önerilen birim */
   unit?: string;
   /** Toplam hesaplandığı için birim değiştirilemez. */
   fixedUnit?: boolean;
   /**
    * Alışkanlığın adında geçerse bu tür formda önerilir. Sonu * olanlar kelimenin başıyla,
-   * diğerleri kelimenin tamamıyla eşleşir.
+   * diğerleri kelimenin tamamıyla eşleşir. Bütün dillerin kelimeleri birleşiktir.
    */
   keywords: string[];
   /** Grafiklerde gösterilen oran (of / per); alışkanlığın birimi şablonunkiyle aynıysa hesaplanır. */
@@ -80,89 +85,124 @@ export type Template = {
 
 const getRows = (field: ListField, item: Item) => item[field.rows.key] as Row[];
 
+/** Anahtar kelimeler her dilde boşlukla ayrılmış tek metindir; bütün diller birleştirilir. */
+const keywordsOf = (id: TemplateId) =>
+  allMessages(`template.${id}.keywords` as MessageKey).flatMap((text) => text.split(/\s+/)).filter(Boolean);
+
+/**
+ * Metinler getter ile okunur; böylece şablon nesnesi bir kez kurulsa da dil değişince güncel kalır.
+ * Alan `key` değerleri kayıtlarda saklandığı için çevrilmez.
+ */
 export const TEMPLATES: Template[] = [
   {
     id: 'amount',
-    label: 'Yalnızca miktar',
-    noun: 'Miktar',
+    get label() {
+      return t('template.amount.label');
+    },
+    get addLabel() {
+      return t('template.amount.add');
+    },
+    get editLabel() {
+      return t('template.amount.edit');
+    },
     keywords: [],
-    fields: [{ kind: 'number', key: 'amount', label: 'Miktar', primary: true }],
+    fields: [
+      {
+        kind: 'number',
+        key: 'amount',
+        get label() {
+          return t('template.amount.amount.label');
+        },
+        primary: true,
+      },
+    ],
   },
   {
     id: 'strength',
-    label: 'Ağırlık antrenmanı',
-    noun: 'Detay',
-    unit: 'kilo',
+    get label() {
+      return t('template.strength.label');
+    },
+    get addLabel() {
+      return t('template.strength.add');
+    },
+    get editLabel() {
+      return t('template.strength.edit');
+    },
+    unit: 'kg',
     fixedUnit: true,
-    keywords: [
-      'ağırlık*',
-      'antrenman*',
-      'egzersiz*',
-      'spor*',
-      'salon*',
-      'gym',
-      'fitness*',
-      'push',
-      'pull',
-      'leg',
-      'bacak*',
-      'göğüs*',
-      'sırt*',
-      'kas',
-    ],
+    get keywords() {
+      return keywordsOf('strength');
+    },
     fields: [
       {
         kind: 'list',
         key: 'exercises',
-        itemLabel: 'hareket',
-        options: [
-          'Bench Press',
-          'Squat',
-          'Deadlift',
-          'Overhead Press',
-          'Barbell Row',
-          'Pull-up',
-          'Lat Pulldown',
-          'Biceps Curl',
-          'Incline Bench Press',
-          'Dumbbell Press',
-          'Dumbbell Row',
-          'Romanian Deadlift',
-          'Front Squat',
-          'Leg Press',
-          'Lunge',
-          'Leg Curl',
-          'Leg Extension',
-          'Hip Thrust',
-          'Calf Raise',
-          'Lateral Raise',
-          'Face Pull',
-          'Seated Cable Row',
-          'Triceps Pushdown',
-          'Hammer Curl',
-          'Dips',
-          'Chin-up',
-        ],
+        get itemLabel() {
+          return tp('template.strength.exercises.itemLabel', 1);
+        },
+        itemCount: (count) => `${count} ${tp('template.strength.exercises.itemLabel', count)}`,
+        get options() {
+          return tl('template.strength.exercises.options');
+        },
         rows: {
           key: 'sets',
-          label: 'set',
-          countLabel: 'Kaç set?',
+          get label() {
+            return t('template.strength.exercises.sets.label');
+          },
+          get countLabel() {
+            return t('template.strength.exercises.sets.countLabel');
+          },
           max: 20,
           fields: [
-            { kind: 'number', key: 'reps', label: 'Tekrar', integer: true },
-            { kind: 'number', key: 'weight', label: 'Ağırlık (kg)', optional: true },
+            {
+              kind: 'number',
+              key: 'reps',
+              get label() {
+                return t('template.strength.exercises.sets.reps.label');
+              },
+              integer: true,
+            },
+            {
+              kind: 'number',
+              key: 'weight',
+              get label() {
+                return t('template.strength.exercises.sets.weight.label');
+              },
+              optional: true,
+            },
           ],
         },
-        copyLabel: 'Son antrenmanı kopyala',
-        totalLabel: 'Kaldırılan toplam ağırlık',
-        progressLabel: 'Hareketlerde gelişim',
+        get copyLabel() {
+          return t('template.strength.exercises.copyLabel');
+        },
+        get totalLabel() {
+          return t('template.strength.exercises.totalLabel');
+        },
+        get progressLabel() {
+          return t('template.strength.exercises.progressLabel');
+        },
         best: [
-          { key: 'weight', label: 'En ağır set', unit: 'kg' },
-          { key: 'reps', label: 'Bir sette en çok', unit: 'tekrar' },
+          {
+            key: 'weight',
+            get label() {
+              return t('template.strength.exercises.best.weight.label');
+            },
+            unit: 'kg',
+          },
+          {
+            key: 'reps',
+            get label() {
+              return t('template.strength.exercises.best.reps.label');
+            },
+            get unit() {
+              return t('template.strength.repsUnit');
+            },
+          },
         ],
         rowTotal: ({ reps, weight = 0 }) => reps * weight,
         describeRows: (rows) => {
           const [first] = rows;
+          const repsUnit = t('template.strength.repsUnit');
           const same = rows.every(
             ({ reps, weight }) => reps === first.reps && weight === first.weight,
           );
@@ -171,11 +211,11 @@ export const TEMPLATES: Template[] = [
             return `${rows.length}×${first.reps}${weight}`;
           }
           if (rows.every(({ weight }) => !weight)) {
-            return `${rows.map(({ reps }) => reps).join(', ')} tekrar`;
+            return `${rows.map(({ reps }) => reps).join(', ')} ${repsUnit}`;
           }
           return rows
             .map(({ reps, weight }) =>
-              weight ? `${reps}×${formatAmount(weight)} kg` : `${reps} tekrar`,
+              weight ? `${reps}×${formatAmount(weight)} kg` : `${reps} ${repsUnit}`,
             )
             .join(', ');
         },
@@ -184,49 +224,117 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'run',
-    label: 'Koşu',
-    noun: 'Detay',
+    get label() {
+      return t('template.run.label');
+    },
+    get addLabel() {
+      return t('template.run.add');
+    },
+    get editLabel() {
+      return t('template.run.edit');
+    },
     unit: 'km',
-    keywords: ['koş', 'koşu*', 'jogging', 'maraton*'],
+    get keywords() {
+      return keywordsOf('run');
+    },
     ratio: {
-      label: 'Ortalama tempo',
+      get label() {
+        return t('template.run.ratio.label');
+      },
       of: 'duration',
       per: 'distance',
       // 5.5 → "5:30 dk/km"
       format: (minutes) => {
         const seconds = Math.round(minutes * 60);
-        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} dk/km`;
+        const value = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+        return t('template.run.pace', { value });
       },
     },
     fields: [
-      { kind: 'number', key: 'distance', label: 'Mesafe', primary: true },
-      { kind: 'number', key: 'duration', label: 'Süre', unit: 'dk' },
+      {
+        kind: 'number',
+        key: 'distance',
+        get label() {
+          return t('template.run.distance.label');
+        },
+        primary: true,
+      },
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.run.duration.label');
+        },
+        get unit() {
+          return t('template.run.duration.unit');
+        },
+      },
     ],
   },
   {
     id: 'reading',
-    label: 'Kitap okuma',
-    noun: 'Detay',
-    unit: 'sayfa',
-    keywords: ['kitap*', 'roman*', 'oku', 'okuma*'],
+    get label() {
+      return t('template.reading.label');
+    },
+    get addLabel() {
+      return t('template.reading.add');
+    },
+    get editLabel() {
+      return t('template.reading.edit');
+    },
+    unit: 'page',
+    get keywords() {
+      return keywordsOf('reading');
+    },
     fields: [
-      { kind: 'number', key: 'pages', label: 'Okunan', primary: true },
+      {
+        kind: 'number',
+        key: 'pages',
+        get label() {
+          return t('template.reading.pages.label');
+        },
+        primary: true,
+      },
       {
         kind: 'text',
         key: 'book',
-        label: 'Kitap adı',
-        placeholder: 'Örn. Kürk Mantolu Madonna',
-        groupLabel: 'Kitaplara göre',
+        get label() {
+          return t('template.reading.book.label');
+        },
+        get placeholder() {
+          return t('template.reading.book.placeholder');
+        },
+        get groupLabel() {
+          return t('template.reading.book.groupLabel');
+        },
       },
     ],
   },
   {
     id: 'water',
-    label: 'Su içme',
-    noun: 'Miktar',
-    unit: 'bardak',
-    keywords: ['su'],
-    fields: [{ kind: 'number', key: 'glasses', label: 'İçilen su', primary: true }],
+    get label() {
+      return t('template.water.label');
+    },
+    get addLabel() {
+      return t('template.water.add');
+    },
+    get editLabel() {
+      return t('template.water.edit');
+    },
+    unit: 'glass',
+    get keywords() {
+      return keywordsOf('water');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'glasses',
+        get label() {
+          return t('template.water.glasses.label');
+        },
+        primary: true,
+      },
+    ],
   },
 ];
 
@@ -293,15 +401,15 @@ export function getTotal({ fields }: Template, values: Values): number {
 /** Tek satırlık özet: "3 hareket · 4.250 kilo", "5 km · 30 dk" */
 export function summarize(details: Details, habitUnit: string): string {
   const template = getTemplate(details.template);
-  const unit = template.fixedUnit ? template.unit : habitUnit;
+  const unit = (template.fixedUnit ? template.unit : habitUnit) ?? '';
   const parts = template.fields.flatMap((field) => {
     const value = details.values[field.key];
     if (value === undefined) return [];
-    if (field.kind === 'number') return [`${formatAmount(Number(value))} ${field.unit ?? unit}`];
+    if (field.kind === 'number') return [`${formatAmount(Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
     const total = getTotal(template, details.values);
-    const count = `${(value as Item[]).length} ${field.itemLabel}`;
-    return total > 0 ? [count, `${formatAmount(total)} ${unit}`] : [count];
+    const count = field.itemCount((value as Item[]).length);
+    return total > 0 ? [count, `${formatAmount(total)} ${unitLabel(unit, total)}`] : [count];
   });
   return parts.join(' · ');
 }

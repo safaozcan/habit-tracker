@@ -1,6 +1,46 @@
-import { addDays, getWeekCount, weekStart } from '../dates';
+import {
+  addDays,
+  dayName,
+  formatDate,
+  formatLong,
+  formatMonth,
+  formatMonthYear,
+  formatShort,
+  getWeekCount,
+  monthName,
+  weekdayLabels,
+  weekStart,
+} from '../dates';
+import { setLanguage } from '../i18n';
 import { getStreak, getWeeklyStreak } from '../stats';
 import { doneOn, makeHabit } from '../testHabit';
+
+afterEach(() => setLanguage('tr'));
+
+describe('tarih biçimleri', () => {
+  test('tr', () => {
+    expect(formatLong('2026-12-19')).toBe('19 Aralık Cumartesi');
+    expect(formatShort('2026-12-19')).toBe('19 Aralık');
+    expect(formatDate('2026-12-19')).toBe('19 Aralık 2026');
+    expect(formatMonth('2026-12-19')).toBe('Aralık 2026');
+    expect(formatMonthYear(0, 2027)).toBe('Ocak 2027');
+    expect(monthName(1)).toBe('Şubat');
+    expect(dayName(0, 'long')).toBe('Pazar');
+    expect(weekdayLabels('short')).toEqual(['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']);
+  });
+
+  test('en', () => {
+    setLanguage('en');
+    expect(formatLong('2026-12-19')).toBe('Saturday, December 19');
+    expect(formatShort('2026-12-19')).toBe('December 19');
+    expect(formatDate('2026-12-19')).toBe('December 19, 2026');
+    expect(formatMonth('2026-12-19')).toBe('December 2026');
+    expect(dayName(0, 'long')).toBe('Sunday');
+    expect(weekdayLabels('short')[0]).toBe('Mon');
+    expect(weekdayLabels('short')[6]).toBe('Sun');
+    expect(weekdayLabels('long')).toHaveLength(7);
+  });
+});
 
 // 21 Aralık 2026 Pazartesi'dir.
 const TODAY = '2026-12-21';

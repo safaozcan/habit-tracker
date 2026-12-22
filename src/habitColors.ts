@@ -1,9 +1,15 @@
+import { t, type MessageKey } from './i18n';
 import { PALETTES, type HabitColor, type Palette } from './palettes';
 import { HABIT_COLORS, type Theme } from './theme';
 
 /** Palette göre alışkanlık için seçilebilecek renkler */
 export function getHabitColors(palette: Palette): HabitColor[] {
   return palette.habitColors ?? HABIT_COLORS;
+}
+
+/** Rengin etkin dildeki adı */
+export function colorName(color: HabitColor): string {
+  return t(`color.${color.id}` as MessageKey);
 }
 
 function toRgb(hex: string): number[] {

@@ -25,11 +25,13 @@ import {
 } from './charts';
 import { formatShort } from './dates';
 import { getCardColors } from './habitColors';
+import { useT } from './i18n';
 import type { Palette } from './palettes';
 import { getHabitStats } from './stats';
 import type { Habit } from './storage';
 import { getTemplate } from './templates';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 type Props = {
   habit: Habit;
@@ -43,9 +45,14 @@ type Props = {
 
 const sum = (series: Series) => round(Object.values(series).reduce((a, b) => a + b, 0));
 
+/** Değeri birimiyle yazan işlev: 3 → "3 bardak" */
+const withUnit = (unit: string) => (value: number) => `${formatAmount(value)} ${unitLabel(unit, value)}`;
+
 /** Alışkanlığın bir aydaki ya da yıldaki verilerinin grafikleri */
 export function HabitCharts({ habit, year, month, today, theme: appTheme, palette }: Props) {
+  const { t, tp } = useT();
   const [itemName, setItemName] = useState<string | null>(null);
+  const formatDays = (value: number) => tp('common.days', value);
   const buckets = getBuckets(year, month);
   const { start, end } = getRange(habit, buckets, today);
   const done = getDoneSeries(habit, start, end);
@@ -56,7 +63,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   if (count === 0 && Object.keys(amounts).length === 0) {
     return (
       <Text style={[styles.empty, { color: appTheme.muted }]}>
-        Bu dönemde kayıt yok. Kayıt ekledikçe grafikler burada görünür.
+        {t('chart.empty')}
       </Text>
     );
   }
@@ -72,20 +79,24 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const period = `${year}-${month}`;
 
   const tiles: { label: string; value: string; note?: string }[] = [
-    { label: 'Yapılan gün', value: String(count), note: planned ? `hedef ${planned}` : undefined },
-    { label: 'En uzun seri', value: `${getLongestStreak(habit, start, end, today)} gün` },
+    {
+      label: t('chart.tileDays'),
+      value: String(count),
+      note: planned ? t('chart.tilePlanned', { planned }) : undefined,
+    },
+    { label: t('chart.tileStreak'), value: tp('common.days', getLongestStreak(habit, start, end, today)) },
   ];
   if (amountDays.length > 0) {
     const best = amountDays.reduce((a, b) => (amounts[b] > amounts[a] ? b : a));
     tiles.push(
       {
-        label: 'Günlük ortalama',
-        value: `${formatAmount(Math.round((total / amountDays.length) * 10) / 10)} ${unit}`,
-        note: 'miktar girilen günlerde',
+        label: t('chart.tileAverage'),
+        value: `${formatAmount(Math.round((total / amountDays.length) * 10) / 10)} ${unitLabel(unit, total / amountDays.length)}`,
+        note: t('chart.tileAverageNote'),
       },
       {
-        label: 'En yüksek',
-        value: `${formatAmount(amounts[best])} ${unit}`,
+        label: t('chart.tileHighest'),
+        value: withUnit(unit)(amounts[best]),
         note: formatShort(best),
       },
     );
@@ -114,10 +125,10 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
       <BarChart
         key={`${key}-${period}`}
         title={title}
-        summary={`Toplam ${formatAmount(sum(series))} ${chartUnit}`}
+        summary={t('chart.total', { amount: withUnit(chartUnit)(sum(series)) })}
         bars={bars}
         target={target}
-        unit={chartUnit}
+        format={withUnit(chartUnit)}
         color={color}
         theme={theme}
       />
@@ -128,18 +139,22 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     const item = items.find(({ name }) => name === itemName) ?? items[0];
     if (!item) return null;
     const values = Object.values(item.series);
-    const text = (value: number) => `${formatAmount(value)} ${item.unit}`;
+    const text = withUnit(item.unit);
     return (
       <BarChart
         key={`${item.name}-${period}`}
         title={title}
         summary={
           values.length > 1
-            ? `${item.label}: ilk ${text(values[0])}, son ${text(values[values.length - 1])}`
-            : `${item.label}: ${text(values[0])}`
+            ? t('chart.progressRange', {
+                label: item.label,
+                first: text(values[0]),
+                last: text(values[values.length - 1]),
+              })
+            : t('chart.progressSingle', { label: item.label, value: text(values[0]) })
         }
         bars={toBars(buckets, item.series, 'max')}
-        unit={item.unit}
+        format={text}
         color={color}
         theme={theme}
       >
@@ -185,7 +200,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
                 {name}
               </Text>
               <Text style={[styles.groupValue, { color: theme.text }]}>
-                {formatAmount(value)} {unit}
+                {formatAmount(value)} {unitLabel(unit, value)}
               </Text>
             </View>
             <View
@@ -215,10 +230,10 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
       {weeks && weekBars ? (
         <BarChart
           key={`done-${period}`}
-          title="Hafta hafta yapılan gün"
-          summary="Ayrıntı için bir çubuğa dokun"
+          title={t('chart.weeksTitle')}
+          summary={t('chart.weeksHint')}
           bars={weekBars}
-          unit="gün"
+          format={formatDays}
           color={color}
           theme={theme}
           target={getWeekTargets(habit, weeks, start, end)}
@@ -226,10 +241,10 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
       ) : (
         <BarChart
           key={`done-${period}`}
-          title="Ay ay yapılan gün"
-          summary={`Toplam ${count} gün`}
+          title={t('chart.monthsTitle')}
+          summary={t('chart.total', { amount: tp('common.days', count) })}
           bars={toBars(buckets, done, 'sum')}
-          unit="gün"
+          format={formatDays}
           color={color}
           theme={theme}
         />
@@ -260,10 +275,10 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
 
       <BarChart
         key={`weekdays-${period}`}
-        title="Haftanın hangi günleri"
-        summary="Her gün kaç kez yaptığın"
+        title={t('chart.weekdaysTitle')}
+        summary={t('chart.weekdaysHint')}
         bars={getWeekdayBars(done)}
-        unit="kez"
+        format={withUnit('times')}
         color={color}
         theme={theme}
       />

@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatWeekdays, goalOn } from './goals';
+import { useT } from './i18n';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { habitName } from './habitName';
 
 type Props = {
   /** Seçili günde planda olmayanlar */
@@ -16,6 +18,7 @@ type Props = {
 
 /** Haftanın başka günlerine kurulan alışkanlıklar; kapalı durur, günü gelmeden de açılabilsinler. */
 export function OtherHabits({ habits, day, theme, onOpen }: Props) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.section}>
@@ -26,7 +29,7 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
         style={styles.toggle}
       >
         <Text style={[styles.title, { color: theme.muted }]}>
-          Diğer günlerin alışkanlıkları ({habits.length})
+          {t('otherHabits.title', { count: habits.length })}
         </Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.muted} />
       </Pressable>
@@ -38,8 +41,8 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
               key={habit.id}
               onPress={() => onOpen(habit)}
               accessibilityRole="button"
-              accessibilityLabel={`${habit.name}, ${days}`}
-              accessibilityHint="Kayıtları açar"
+              accessibilityLabel={`${habitName(habit)}, ${days}`}
+              accessibilityHint={t('card.opensHistory')}
               style={({ pressed }) => [
                 styles.row,
                 { backgroundColor: theme.card },
@@ -47,7 +50,7 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
               ]}
             >
               <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
-                {habit.emoji} {habit.name}
+                {habit.emoji} {habitName(habit)}
               </Text>
               <Text style={[styles.days, { color: theme.muted }]}>{days}</Text>
               <Ionicons name="chevron-forward" size={16} color={theme.muted} />
