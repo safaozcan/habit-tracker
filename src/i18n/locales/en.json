@@ -62,10 +62,7 @@
     "one": "calorie",
     "other": "calories"
   },
-  "unit.money": {
-    "one": "dollar",
-    "other": "dollars"
-  },
+  "preset.currency": "dollars",
   "preset.meditate.name": "Meditate",
   "preset.meditate.keywords": "mindfulness breathing relax calm",
   "preset.exercise.name": "Exercise",

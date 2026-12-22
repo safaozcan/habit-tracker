@@ -17,7 +17,7 @@ export const UNIT_IDS = [
 ] as const;
 
 /** Birim seçicide görünmeyen, yalnızca hazır alışkanlıkların kullandığı birimler */
-const PRESET_ONLY_UNIT_IDS = ['calorie', 'money'] as const;
+const PRESET_ONLY_UNIT_IDS = ['calorie'] as const;
 
 export type UnitId = (typeof UNIT_IDS)[number] | (typeof PRESET_ONLY_UNIT_IDS)[number];
 

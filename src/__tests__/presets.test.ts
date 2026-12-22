@@ -8,9 +8,10 @@ import {
   isSkipAmountPreset,
   PRESET_CATEGORIES,
   presetName,
+  presetUnit,
   searchPresets,
 } from '../presets';
-import { unitId } from '../units';
+import { unitId, unitLabel } from '../units';
 
 afterEach(() => setLanguage('tr'));
 
@@ -33,8 +34,27 @@ describe('hazır alışkanlık kimlikleri', () => {
     }
   });
 
-  it('birimleri bilinen birim kimlikleridir', () => {
-    for (const item of HABIT_PRESETS) expect(unitId(item.unit)).toBe(item.unit);
+  it('birimleri bilinen birim kimlikleridir; para birimi hariç', () => {
+    for (const item of HABIT_PRESETS) {
+      if (item.unit === 'currency') continue;
+      expect(unitId(item.unit)).toBe(item.unit);
+    }
+    expect(HABIT_PRESETS.filter((item) => item.unit === 'currency').map((item) => item.id)).toEqual([
+      'save-money',
+    ]);
+  });
+
+  it('para birimi kimlik olarak tanınmaz, hazırdan oluşturulunca etkin dildeki düz metin olur', () => {
+    expect(unitId('lira')).toBeNull();
+    expect(unitId('dollars')).toBeNull();
+    const money = HABIT_PRESETS.find((item) => item.id === 'save-money')!;
+    expect(presetUnit(money)).toBe('lira');
+    setLanguage('en');
+    expect(presetUnit(money)).toBe('dollars');
+    expect(presetUnit(HABIT_PRESETS.find((item) => item.id === 'run')!)).toBe('km');
+    setLanguage('tr');
+    // Kaydedilmiş metin dil değişince de aynı kalır.
+    expect(unitLabel('dollars')).toBe('dollars');
   });
 });
 

@@ -62,10 +62,7 @@
     "one": "kalori",
     "other": "kalori"
   },
-  "unit.money": {
-    "one": "lira",
-    "other": "lira"
-  },
+  "preset.currency": "lira",
   "preset.meditate.name": "Meditasyon yap",
   "preset.meditate.keywords": "farkındalık nefes",
   "preset.exercise.name": "Egzersiz yap",

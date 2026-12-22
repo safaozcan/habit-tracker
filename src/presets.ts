@@ -37,7 +37,8 @@ export function categoryLabel(id: PresetCategory): string {
 export type HabitPreset = Pick<HabitDraft, 'emoji' | 'color' | 'skipAmount' | 'template'> & {
   id: string;
   category: PresetCategory;
-  unit: UnitId;
+  /** 'currency': para birimi dile göre değil kullanıcının parasına göre değişir; birim kimliği değildir. */
+  unit: UnitId | 'currency';
 };
 
 // Dinamik anahtarların tek geçtiği yer: her hazır kimlik için iki dilde de kaydı testler denetler.
@@ -50,7 +51,7 @@ const preset = (
   id: string,
   category: PresetCategory,
   emoji: string,
-  unit: UnitId,
+  unit: UnitId | 'currency',
   color: string,
   template: TemplateId = 'amount',
 ): HabitPreset => ({
@@ -60,7 +61,7 @@ const preset = (
   unit,
   color,
   // "kez" ile sayılanlar yapıldı/yapılmadı türündedir; miktar sormaya gerek yok.
-  skipAmount: isTimesUnit(unit),
+  skipAmount: unit !== 'currency' && isTimesUnit(unit),
   template,
 });
 
@@ -102,7 +103,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('slow-carb-diet', 'food', '🫘', 'times', green),
   preset('keep-in-touch', 'social', '👋', 'times', pink),
   preset('take-medication', 'health', '💊', 'piece', red),
-  preset('save-money', 'order', '💰', 'money', green),
+  preset('save-money', 'order', '💰', 'currency', green),
   preset('no-fast-food', 'quit', '🍔', 'times', red),
   preset('write-to-do-list', 'order', '✅', 'times', blue),
   preset('write', 'learn', '✍️', 'minute', purple),
@@ -146,6 +147,14 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('crunches', 'sport', '🔥', 'piece', orange),
   preset('no-facebook', 'quit', '📱', 'times', gray),
 ];
+
+/**
+ * Hazır alışkanlıktan oluşturulurken kaydedilecek birim. Para birimi, o anki dildeki düz metin
+ * olarak saklanır (kimlik değil); sonradan dil değişse de kayıtlı miktarların anlamı değişmez.
+ */
+export function presetUnit(item: HabitPreset): string {
+  return item.unit === 'currency' ? t('preset.currency') : item.unit;
+}
 
 /** Hazır alışkanlığın etkin dildeki adı; kimlik bilinmiyorsa null */
 export function presetName(id: string): string | null {

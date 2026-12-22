@@ -11,6 +11,7 @@ import {
   isSameName,
   PRESET_CATEGORIES,
   presetName,
+  presetUnit,
   searchPresets,
   type PresetCategory,
 } from './presets';
@@ -173,7 +174,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
             <Pressable
               onPress={() => {
                 const { id, category: _, ...draft } = item;
-                setInitial({ ...draft, name: presetName(id) ?? '', presetId: id });
+                setInitial({ ...draft, name: presetName(id) ?? '', presetId: id, unit: presetUnit(item) });
               }}
               disabled={isTaken(name)}
               accessibilityRole="button"
@@ -204,7 +205,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
                 {name}
               </Text>
               <Text style={[styles.unit, { color: theme.muted }]}>
-                {isTaken(name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : unitLabel(item.unit)}
+                {isTaken(name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : unitLabel(presetUnit(item))}
               </Text>
             </Pressable>
           );
