@@ -182,6 +182,7 @@ export function saveThemeMode(mode: ThemeMode): Promise<void> {
 /** Kayıtlı geçerli seçim; kayıt yoksa ya da geçersizse null. */
 export async function loadStoredLanguageChoice(): Promise<LanguageChoice | null> {
   const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
+  if (stored === 'system') return 'system';
   return LANGUAGES.find((lang) => lang.id === stored)?.id ?? null;
 }
 

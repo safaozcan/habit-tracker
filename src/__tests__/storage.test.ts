@@ -118,6 +118,13 @@ test('ilk açılışta dil seçimi: alışkanlığı olan ama seçimi olmayan T�
   expect(await loadStoredLanguageChoice()).toBe('en');
 });
 
+test('açıkça seçilen Sistem seçimi korunur, alışkanlık olsa da', async () => {
+  await saveLanguageChoice('system');
+  const stored = await loadStoredLanguageChoice();
+  expect(stored).toBe('system');
+  expect(initialLanguageChoice(stored, true)).toBe('system');
+});
+
 test('eski hazır alışkanlığın detay türü dil İngilizce iken de bulunur', async () => {
   setLanguage('en');
   try {
