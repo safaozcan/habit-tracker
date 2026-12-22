@@ -1,5 +1,6 @@
 import { formatAmount, parseAmount } from './amount';
 import { fold } from './presets';
+import { unitLabel } from './units';
 
 /**
  * Alışkanlık türüne göre gün sonunda girilebilen detaylar.
@@ -293,15 +294,15 @@ export function getTotal({ fields }: Template, values: Values): number {
 /** Tek satırlık özet: "3 hareket · 4.250 kilo", "5 km · 30 dk" */
 export function summarize(details: Details, habitUnit: string): string {
   const template = getTemplate(details.template);
-  const unit = template.fixedUnit ? template.unit : habitUnit;
+  const unit = (template.fixedUnit ? template.unit : habitUnit) ?? '';
   const parts = template.fields.flatMap((field) => {
     const value = details.values[field.key];
     if (value === undefined) return [];
-    if (field.kind === 'number') return [`${formatAmount(Number(value))} ${field.unit ?? unit}`];
+    if (field.kind === 'number') return [`${formatAmount(Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
     const total = getTotal(template, details.values);
     const count = `${(value as Item[]).length} ${field.itemLabel}`;
-    return total > 0 ? [count, `${formatAmount(total)} ${unit}`] : [count];
+    return total > 0 ? [count, `${formatAmount(total)} ${unitLabel(unit, total)}`] : [count];
   });
   return parts.join(' · ');
 }

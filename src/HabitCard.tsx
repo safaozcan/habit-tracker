@@ -23,6 +23,7 @@ import { getAmount, getDailyGoal, getDaySummary, getProgress } from './records';
 import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 type Props = {
   habit: Habit;
@@ -151,7 +152,7 @@ export function HabitCard({
             onPress={() => onAdd(quickStep)}
             hitSlop={{ top: 8, bottom: 8 }}
             accessibilityRole="button"
-            accessibilityLabel={`${habit.name}: ${formatAmount(quickStep)} ${habit.unit} ekle`}
+            accessibilityLabel={`${habit.name}: ${formatAmount(quickStep)} ${unitLabel(habit.unit, quickStep)} ekle`}
             accessibilityValue={{ text: goal ?? summary ?? undefined }}
             style={({ pressed }) => [
               styles.add,

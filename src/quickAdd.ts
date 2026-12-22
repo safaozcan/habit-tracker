@@ -1,6 +1,7 @@
 import { getAmount, getTarget, type DayRecord } from './records';
 import type { Habit } from './storage';
 import { getTemplate, type TemplateId } from './templates';
+import { unitId } from './units';
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -12,7 +13,7 @@ export function getAmountKey(template: TemplateId): string | null {
 
 /** Adım seçilmediyse kullanılan değer. Bardak gün içinde tek tek birikir; 0: düğme yok. */
 export function getDefaultStep(unit: string): number {
-  return unit === 'bardak' ? 1 : 0;
+  return unitId(unit) === 'glass' ? 1 : 0;
 }
 
 /** Karttaki "+" düğmesinin ekleyeceği miktar; günlük hedef yoksa ya da düğme kapalıysa null */

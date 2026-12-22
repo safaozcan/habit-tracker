@@ -13,6 +13,7 @@ import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
 import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
 import { getTemplate, type Item, type ListField, type Row } from './templates';
+import { normalizeUnit, unitLabel } from './units';
 
 /** Gün → değer */
 export type Series = Record<string, number>;
@@ -112,7 +113,7 @@ export function getDailyTargets(habit: Habit, days: Bucket[]): Target | undefine
   if (!label) return undefined;
   return {
     values: targets.map((value) => value ?? null),
-    label: `Günlük hedef: ${label} ${habit.unit}`,
+    label: `Günlük hedef: ${label} ${unitLabel(habit.unit)}`,
   };
 }
 
@@ -151,7 +152,7 @@ export function getFieldSeries(habit: Habit, key: string, start: string, end: st
 /** İki alanın oranı, örn. ortalama tempo. Yalnızca ikisinin de girildiği günler katılır. */
 export function getRatio(habit: Habit, start: string, end: string): string | null {
   const { ratio, unit } = getTemplate(habit.template);
-  if (!ratio || habit.skipAmount || habit.unit !== unit) return null;
+  if (!ratio || habit.skipAmount || normalizeUnit(habit.unit) !== normalizeUnit(unit ?? '')) return null;
   const top = getFieldSeries(habit, ratio.of, start, end);
   const bottom = getFieldSeries(habit, ratio.per, start, end);
   const days = Object.keys(top).filter((day) => bottom[day] > 0);

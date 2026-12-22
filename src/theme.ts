@@ -47,18 +47,3 @@ export const HABIT_EMOJIS = [
   '❤️',
   '⭐',
 ];
-
-export const HABIT_UNITS = [
-  'adet',
-  'kez',
-  'dakika',
-  'saat',
-  'metre',
-  'km',
-  'adım',
-  'kilo',
-  'gram',
-  'litre',
-  'bardak',
-  'sayfa',
-];

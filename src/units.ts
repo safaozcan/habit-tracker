@@ -1,0 +1,49 @@
+import { allForms, tp } from './i18n';
+
+/** Hazır birimler. Sıra, birim seçicideki sıradır. */
+export const UNIT_IDS = [
+  'piece',
+  'times',
+  'minute',
+  'hour',
+  'meter',
+  'km',
+  'step',
+  'kg',
+  'gram',
+  'liter',
+  'glass',
+  'page',
+] as const;
+
+export type UnitId = (typeof UNIT_IDS)[number];
+
+const clean = (text: string) => text.trim().toLocaleLowerCase('tr');
+
+/** Kimlik ve bütün dillerdeki adlar; kayıtlı eski veri Türkçe sözcük içerir ("kez", "sayfa"). */
+const lookupTable = new Map<string, UnitId>();
+for (const id of UNIT_IDS) {
+  lookupTable.set(id, id);
+  for (const form of allForms(`unit.${id}`)) lookupTable.set(clean(form), id);
+}
+
+/** Kimliği ya da herhangi bir dildeki tekil/çoğul adı tanır */
+export function unitId(unit: string): UnitId | null {
+  return lookupTable.get(clean(unit)) ?? null;
+}
+
+/** Bilinen birimi etkin dilde yazar; bilinmeyeni olduğu gibi döner. */
+export function unitLabel(unit: string, count = 2): string {
+  const id = unitId(unit);
+  return id ? tp(`unit.${id}`, count) : unit;
+}
+
+/** Kaydederken: bilinen birimin kimliği, yoksa kırpılmış metin */
+export function normalizeUnit(text: string): string {
+  return unitId(text) ?? text.trim();
+}
+
+/** "Kez" ile sayılan (yapıldı/yapılmadı türü) birim mi */
+export function isTimesUnit(unit: string): boolean {
+  return unitId(unit) === 'times';
+}

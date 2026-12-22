@@ -37,6 +37,7 @@ import {
   type ListField,
 } from './templates';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 type Props = {
   visible: boolean;
@@ -101,7 +102,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const [picking, setPicking] = useState<{ field: ListField; itemId?: string } | null>(null);
 
   const values = parseDraft(template, draft);
-  const unit = template.fixedUnit ? template.unit : habit.unit;
+  const unit = (template.fixedUnit ? template.unit : habit.unit) ?? '';
 
   const close = () => {
     if (picking) {
@@ -175,10 +176,10 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
               placeholderTextColor={theme.muted}
               maxLength={10}
               selectTextOnFocus
-              accessibilityLabel={`${field.label}, ${field.unit ?? unit}`}
+              accessibilityLabel={`${field.label}, ${unitLabel(field.unit ?? unit)}`}
               style={inputStyle}
             />
-            <Text style={[styles.unit, { color: theme.muted }]}>{field.unit ?? unit}</Text>
+            <Text style={[styles.unit, { color: theme.muted }]}>{unitLabel(field.unit ?? unit)}</Text>
           </View>
           {!isNumberValid(field, text, false) && (
             <Text style={[styles.hint, { color: theme.danger }]}>
@@ -291,7 +292,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
 
         {total > 0 && (
           <Text style={[styles.total, { color: theme.text }]}>
-            {`Toplam ${formatAmount(total)} ${unit}`}
+            {`Toplam ${formatAmount(total)} ${unitLabel(unit, total)}`}
           </Text>
         )}
       </View>

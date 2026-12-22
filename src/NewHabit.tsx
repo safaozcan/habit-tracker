@@ -8,6 +8,7 @@ import type { Palette } from './palettes';
 import { isSameName, PRESET_CATEGORIES, searchPresets, type PresetCategory } from './presets';
 import type { HabitDraft } from './storage';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 type Props = {
   /** Takibi süren alışkanlıkların isimleri */
@@ -187,7 +188,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
               {item.name}
             </Text>
             <Text style={[styles.unit, { color: theme.muted }]}>
-              {isTaken(item.name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : item.unit}
+              {isTaken(item.name) ? 'Eklendi' : item.skipAmount ? 'tek dokunuş' : unitLabel(item.unit)}
             </Text>
           </Pressable>
         )}

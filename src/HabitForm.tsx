@@ -25,8 +25,10 @@ import { DEFAULT_REMINDER, ReminderFields } from './ReminderFields';
 import { Segments } from './Segments';
 import type { Habit, HabitDraft } from './storage';
 import { getRelevantTemplates, getTemplate } from './templates';
-import { HABIT_EMOJIS, HABIT_UNITS, type Theme } from './theme';
+import { HABIT_EMOJIS, type Theme } from './theme';
 import { Toggle } from './Toggle';
+import { useT } from './i18n';
+import { UNIT_IDS, normalizeUnit, unitId, unitLabel } from './units';
 
 type Props = {
   /** Boşsa yeni alışkanlık ekleniyor demektir. */
@@ -69,7 +71,7 @@ export function HabitForm({
   const [choosingLook, setChoosingLook] = useState(false);
 
   const [unit, setUnit] = useState(initial.unit ?? '');
-  const [customUnit, setCustomUnit] = useState(unit !== '' && !HABIT_UNITS.includes(unit));
+  const [customUnit, setCustomUnit] = useState(unit !== '' && unitId(unit) === null);
   // Birim seçiliyse tek satırda durur; seçilmediyse liste açık gelir.
   const [choosingUnit, setChoosingUnit] = useState(unit === '');
   const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);
@@ -102,6 +104,9 @@ export function HabitForm({
 
   const trimmedName = name.trim();
   const trimmedUnit = unit.trim();
+  // Dil açıkken değişirse birim adları yeniden çizilir.
+  useT();
+  const unitText = unitLabel(trimmedUnit);
   // İsmi değişmeyen alışkanlık, eskiden oluşmuş bir tekrar olsa da düzenlenebilir.
   const nameTaken =
     takenNames.some((taken) => isSameName(taken, trimmedName)) &&
@@ -125,7 +130,7 @@ export function HabitForm({
       name: trimmedName,
       emoji,
       color,
-      unit: trimmedUnit || 'kez',
+      unit: normalizeUnit(trimmedUnit) || 'times',
       skipAmount,
       template,
       weekdays: undefined,
@@ -148,7 +153,7 @@ export function HabitForm({
   const unitChangesHistory =
     habit !== null &&
     !skipAmount &&
-    trimmedUnit !== habit.unit &&
+    normalizeUnit(trimmedUnit) !== normalizeUnit(habit.unit) &&
     Object.keys({ ...habit.done, ...habit.partial }).length > 0;
 
   const toggleReminder = async (on: boolean) => {
@@ -373,14 +378,14 @@ export function HabitForm({
               onPress={() => setChoosingUnit(!choosingUnit)}
               accessibilityRole="button"
               accessibilityState={{ expanded: choosingUnit }}
-              accessibilityLabel={`Ölçü birimi: ${trimmedUnit || 'seçilmedi'}`}
+              accessibilityLabel={`Ölçü birimi: ${unitText || 'seçilmedi'}`}
               style={[styles.option, styles.optionCard, { backgroundColor: theme.card }]}
             >
               <Text style={[styles.optionTitle, styles.optionTexts, { color: theme.text }]}>
                 Ölçü birimi
               </Text>
               <Text style={[styles.amountUnit, { color: theme.muted }]}>
-                {trimmedUnit || 'Seç'}
+                {unitText || 'Seç'}
               </Text>
               <Ionicons
                 name={choosingUnit ? 'chevron-up' : 'chevron-down'}
@@ -392,11 +397,11 @@ export function HabitForm({
               <View
                 style={[styles.panel, styles.chips, styles.units, { backgroundColor: theme.card }]}
               >
-                {HABIT_UNITS.map((item) => (
+                {UNIT_IDS.map((item) => (
                   <Chip
                     key={item}
-                    label={item}
-                    selected={!customUnit && unit === item}
+                    label={unitLabel(item, 2)}
+                    selected={!customUnit && unitId(unit) === item}
                     theme={theme}
                     onPress={() => {
                       setCustomUnit(false);
@@ -510,14 +515,14 @@ export function HabitForm({
                 onChangeText={setDailyTarget}
                 placeholder="Örn. 8"
                 placeholderTextColor={theme.muted}
-                accessibilityLabel={`Günlük hedef, ${trimmedUnit || 'isteğe bağlı'}`}
+                accessibilityLabel={`Günlük hedef, ${unitText || 'isteğe bağlı'}`}
                 keyboardType="decimal-pad"
                 maxLength={10}
                 selectTextOnFocus
                 keyboardAppearance={theme.dark ? 'dark' : 'light'}
                 style={[styles.amountInput, { color: theme.text }]}
               />
-              <Text style={[styles.amountUnit, { color: theme.muted }]}>{trimmedUnit}</Text>
+              <Text style={[styles.amountUnit, { color: theme.muted }]}>{unitText}</Text>
             </View>
             {dailyTargetChanges && (
               <Text style={[styles.note, { color: theme.muted }]}>
@@ -541,14 +546,14 @@ export function HabitForm({
                 onChangeText={setQuickAdd}
                 placeholder="Boşsa düğme görünmez"
                 placeholderTextColor={theme.muted}
-                accessibilityLabel={`Karttan hızlı eklenecek miktar, ${trimmedUnit || 'isteğe bağlı'}`}
+                accessibilityLabel={`Karttan hızlı eklenecek miktar, ${unitText || 'isteğe bağlı'}`}
                 keyboardType="decimal-pad"
                 maxLength={6}
                 selectTextOnFocus
                 keyboardAppearance={theme.dark ? 'dark' : 'light'}
                 style={[styles.amountInput, { color: theme.text }]}
               />
-              <Text style={[styles.amountUnit, { color: theme.muted }]}>{trimmedUnit}</Text>
+              <Text style={[styles.amountUnit, { color: theme.muted }]}>{unitText}</Text>
             </View>
             <Text
               style={[styles.note, { color: quickAddInvalid ? theme.danger : theme.muted }]}

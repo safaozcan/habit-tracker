@@ -9,5 +9,53 @@
   "dates.long": "{day} {month} {weekday}",
   "dates.short": "{day} {month}",
   "dates.full": "{day} {month} {year}",
-  "dates.monthYear": "{month} {year}"
+  "dates.monthYear": "{month} {year}",
+  "unit.piece": {
+    "one": "adet",
+    "other": "adet"
+  },
+  "unit.times": {
+    "one": "kez",
+    "other": "kez"
+  },
+  "unit.minute": {
+    "one": "dakika",
+    "other": "dakika"
+  },
+  "unit.hour": {
+    "one": "saat",
+    "other": "saat"
+  },
+  "unit.meter": {
+    "one": "metre",
+    "other": "metre"
+  },
+  "unit.km": {
+    "one": "km",
+    "other": "km"
+  },
+  "unit.step": {
+    "one": "adım",
+    "other": "adım"
+  },
+  "unit.kg": {
+    "one": "kilo",
+    "other": "kilo"
+  },
+  "unit.gram": {
+    "one": "gram",
+    "other": "gram"
+  },
+  "unit.liter": {
+    "one": "litre",
+    "other": "litre"
+  },
+  "unit.glass": {
+    "one": "bardak",
+    "other": "bardak"
+  },
+  "unit.page": {
+    "one": "sayfa",
+    "other": "sayfa"
+  }
 }

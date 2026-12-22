@@ -15,6 +15,7 @@ import { OtherHabits } from '../../OtherHabits';
 import { isSameName } from '../../presets';
 import { confirmUnmark } from '../../records';
 import type { Habit, HabitDraft } from '../../storage';
+import { normalizeUnit, unitLabel } from '../../units';
 
 export default function TodayScreen() {
   const insets = useSafeAreaInsets();
@@ -63,11 +64,11 @@ export default function TodayScreen() {
       finish(() => addHabit(draft))();
       return;
     }
-    const unitChanges = !draft.skipAmount && draft.unit !== deleted.unit;
+    const unitChanges = !draft.skipAmount && normalizeUnit(draft.unit) !== normalizeUnit(deleted.unit);
     Alert.alert(
       'Eski kayıtlarla devam edilsin mi?',
       `“${deleted.name}” alışkanlığını daha önce silmiştin, kayıtları duruyor. Devam edersen silik kaldığı günler yapılmamış sayılır.${
-        unitChanges ? ` Eski sayılar “${draft.unit}” birimiyle gösterilir.` : ''
+        unitChanges ? ` Eski sayılar “${unitLabel(draft.unit)}” birimiyle gösterilir.` : ''
       }`,
       [
         { text: 'Vazgeç', style: 'cancel' },

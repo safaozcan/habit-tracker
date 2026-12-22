@@ -6,6 +6,7 @@ import { dailyTargetOn } from './goals';
 import type { Habit } from './storage';
 import { summarize, type Details } from './templates';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 /** Günün kaydı. complete: miktar hedefin altında olsa da gün yapıldı sayılır. */
 export type DayRecord = { amount: number; details?: Details; complete?: boolean };
@@ -69,7 +70,7 @@ export function getDaySummary(habit: Habit, day: string): string | null {
   const details = habit.details?.[day];
   if (details) return summarize(details, habit.unit);
   const amount = getAmount(habit, day);
-  return amount && !habit.skipAmount ? `${formatAmount(amount)} ${habit.unit}` : null;
+  return amount && !habit.skipAmount ? `${formatAmount(amount)} ${unitLabel(habit.unit, amount)}` : null;
 }
 
 /** Günün notunu değiştirir; boş not kaydı siler. */
@@ -86,7 +87,8 @@ export function getRemaining(habit: Habit, day: string): string | null {
   const target = getTarget(habit, day);
   const amount = habit.partial?.[day];
   if (!target || amount === undefined || amount >= target) return null;
-  return `${formatAmount(Math.round((target - amount) * 100) / 100)} ${habit.unit} kaldı`;
+  const left = Math.round((target - amount) * 100) / 100;
+  return `${formatAmount(left)} ${unitLabel(habit.unit, left)} kaldı`;
 }
 
 /** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
@@ -95,7 +97,7 @@ export function getDailyGoal(habit: Habit, day: string): string | null {
   if (!target) return null;
   const amount = getAmount(habit, day);
   const reached = amount >= target ? ' ✓' : '';
-  return `${formatAmount(amount)} / ${formatAmount(target)} ${habit.unit}${reached}`;
+  return `${formatAmount(amount)} / ${formatAmount(target)} ${unitLabel(habit.unit, target)}${reached}`;
 }
 
 /** İşareti ya da yarım kaydı kaldırmak girilmiş bir bilgiyi de silecekse önce sorar. */

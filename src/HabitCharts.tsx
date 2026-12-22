@@ -30,6 +30,7 @@ import { getHabitStats } from './stats';
 import type { Habit } from './storage';
 import { getTemplate } from './templates';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 type Props = {
   habit: Habit;
@@ -80,12 +81,12 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     tiles.push(
       {
         label: 'Günlük ortalama',
-        value: `${formatAmount(Math.round((total / amountDays.length) * 10) / 10)} ${unit}`,
+        value: `${formatAmount(Math.round((total / amountDays.length) * 10) / 10)} ${unitLabel(unit, total / amountDays.length)}`,
         note: 'miktar girilen günlerde',
       },
       {
         label: 'En yüksek',
-        value: `${formatAmount(amounts[best])} ${unit}`,
+        value: `${formatAmount(amounts[best])} ${unitLabel(unit, amounts[best])}`,
         note: formatShort(best),
       },
     );
@@ -128,7 +129,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     const item = items.find(({ name }) => name === itemName) ?? items[0];
     if (!item) return null;
     const values = Object.values(item.series);
-    const text = (value: number) => `${formatAmount(value)} ${item.unit}`;
+    const text = (value: number) => `${formatAmount(value)} ${unitLabel(item.unit, value)}`;
     return (
       <BarChart
         key={`${item.name}-${period}`}
@@ -185,7 +186,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
                 {name}
               </Text>
               <Text style={[styles.groupValue, { color: theme.text }]}>
-                {formatAmount(value)} {unit}
+                {formatAmount(value)} {unitLabel(unit, value)}
               </Text>
             </View>
             <View

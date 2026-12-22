@@ -5,6 +5,7 @@ import { formatAmount } from './amount';
 import { getHeatColors } from './habitColors';
 import type { Insights, YearInsights } from './periodSummary';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 const WEEK = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
 const BAR_AREA = 48;
@@ -63,7 +64,7 @@ export function InsightCards({ insights, period, theme }: Props) {
         card(
           'Toplamlar',
           // Sayı ile birimi ayrı satırlara düşmesin.
-          totals.map(({ unit, total }) => `${formatAmount(total)}\u00a0${unit}`).join(' · '),
+          totals.map(({ unit, total }) => `${formatAmount(total)}\u00a0${unitLabel(unit, total)}`).join(' · '),
         )}
       {steadiest &&
         card(

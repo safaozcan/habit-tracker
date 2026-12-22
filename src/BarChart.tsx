@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatAmount } from './amount';
 import { formatTick, getTicks, type Bar, type Target } from './charts';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 const PLOT_HEIGHT = 120;
 
@@ -27,7 +28,7 @@ export function BarChart({ title, summary, bars, unit, color, theme, target, chi
   const max = Math.max(...bars.map(({ value }) => value), ...(target?.values ?? []).map((value) => value ?? 0));
   const ticks = getTicks(max || 1);
   const top = ticks[ticks.length - 1];
-  const describe = ({ name, value }: Bar) => `${name}: ${formatAmount(value)} ${unit}`;
+  const describe = ({ name, value }: Bar) => `${name}: ${formatAmount(value)} ${unitLabel(unit, value)}`;
 
   // Sütunlar dar olduğundan boş bir yere dokunmak en yakındaki dolu sütunu seçer.
   const select = (index: number) => {

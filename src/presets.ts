@@ -1,6 +1,7 @@
 import type { HabitDraft } from './storage';
 import type { TemplateId } from './templates';
 import { HABIT_COLORS } from './theme';
+import { isTimesUnit } from './units';
 
 /** Alışkanlık seçme ekranındaki gruplar, gösterim sırasıyla */
 export const PRESET_CATEGORIES = [
@@ -49,7 +50,7 @@ const preset = (
   unit,
   color,
   // "kez" ile sayılanlar yapıldı/yapılmadı türündedir; miktar sormaya gerek yok.
-  skipAmount: unit === 'kez',
+  skipAmount: isTimesUnit(unit),
   template,
   keywords,
 });

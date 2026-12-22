@@ -25,6 +25,7 @@ import {
   withPossessive,
   withYear,
 } from './i18n/grammar/tr';
+import { normalizeUnit } from './units';
 
 export { inYear, withAccusative, withPossessive };
 
@@ -257,8 +258,9 @@ export function getUnitTotals(items: HabitPeriod[]): { unit: string; total: numb
   const units = new Map<string, { total: number; count: number }>();
   for (const { habit, stats } of items) {
     if (habit.skipAmount || stats.total === 0) continue;
-    const { total, count } = units.get(habit.unit) ?? { total: 0, count: 0 };
-    units.set(habit.unit, { total: round(total + stats.total), count: count + stats.count });
+    const unit = normalizeUnit(habit.unit);
+    const { total, count } = units.get(unit) ?? { total: 0, count: 0 };
+    units.set(unit, { total: round(total + stats.total), count: count + stats.count });
   }
   return [...units]
     .sort(([, a], [, b]) => b.count - a.count)

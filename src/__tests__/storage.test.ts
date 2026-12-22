@@ -7,6 +7,7 @@ import {
   saveHabits,
   saveLanguageChoice,
 } from '../storage';
+import { setLanguage } from '../i18n';
 import { makeHabit } from '../testHabit';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -38,6 +39,18 @@ test('ilk sürümün kaydı kayıpsız dönüşür ve önce yedeklenir', async (
   expect(habit.done).toEqual({ '2026-12-19': 1, '2026-12-20': 12 });
   expect(habit.createdOn).toMatch(/^2026-12-\d\d$/);
   expect(JSON.parse((await AsyncStorage.getItem('habits.v1.backup'))!)).toEqual([FIRST_VERSION]);
+});
+
+test('eski "kez" birimi dil İngilizce iken de miktar sormamaya dönüşür', async () => {
+  setLanguage('en');
+  try {
+    await store([{ ...FIRST_VERSION, name: 'Alkol içme', unit: 'kez' }]);
+    const [habit] = await loadHabits();
+    expect(habit.skipAmount).toBe(true);
+    expect(habit.unit).toBe('kez');
+  } finally {
+    setLanguage('tr');
+  }
 });
 
 test('eski "quit" alanı miktar sormamaya dönüşür', async () => {

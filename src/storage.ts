@@ -6,6 +6,7 @@ import { LANGUAGES, type LanguageChoice } from './i18n/languages';
 import { getPalette, type PaletteId } from './palettes';
 import { getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
+import { isTimesUnit } from './units';
 
 /** Haftalık hedef */
 export type Goal = {
@@ -120,7 +121,7 @@ function upgrade({ quit, hiddenParts, ...habit }: StoredHabit): Habit {
   return {
     ...habit,
     unit,
-    skipAmount: habit.skipAmount ?? (quit || (unit === 'kez' && isSkipAmountPreset(habit.name))),
+    skipAmount: habit.skipAmount ?? (quit || (isTimesUnit(unit) && isSkipAmountPreset(habit.name))),
     template: habit.template ?? getPresetTemplate(habit.name, unit),
     weeklyTarget: habit.weeklyTarget ?? 7,
     createdOn: habit.createdOn ?? toKey(new Date(createdAt)),

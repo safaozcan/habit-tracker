@@ -104,6 +104,14 @@ export function allLanguages<T>(pick: (lang: Language) => T): T[] {
   return LANGUAGES.map((lang) => pick(lang.id));
 }
 
+/** Çoğul metnin bütün dillerdeki bütün biçimleri (eski kayıt eşleşmesi için) */
+export function allForms(key: PluralKey): string[] {
+  return LANGUAGES.flatMap((lang) => {
+    const message = (MESSAGES[lang.id][key] ?? MESSAGES[SOURCE_LANGUAGE][key]) as PluralMessage;
+    return Object.values(message).filter((form): form is string => form !== undefined);
+  });
+}
+
 /** Ekranlar dile abone olur; dil değişince yeniden çizilir. */
 export function useT() {
   const language = useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);

@@ -9,5 +9,53 @@
   "dates.long": "{weekday}, {month} {day}",
   "dates.short": "{month} {day}",
   "dates.full": "{month} {day}, {year}",
-  "dates.monthYear": "{month} {year}"
+  "dates.monthYear": "{month} {year}",
+  "unit.piece": {
+    "one": "piece",
+    "other": "pieces"
+  },
+  "unit.times": {
+    "one": "times",
+    "other": "times"
+  },
+  "unit.minute": {
+    "one": "minute",
+    "other": "minutes"
+  },
+  "unit.hour": {
+    "one": "hour",
+    "other": "hours"
+  },
+  "unit.meter": {
+    "one": "meter",
+    "other": "meters"
+  },
+  "unit.km": {
+    "one": "km",
+    "other": "km"
+  },
+  "unit.step": {
+    "one": "step",
+    "other": "steps"
+  },
+  "unit.kg": {
+    "one": "kg",
+    "other": "kg"
+  },
+  "unit.gram": {
+    "one": "gram",
+    "other": "grams"
+  },
+  "unit.liter": {
+    "one": "liter",
+    "other": "liters"
+  },
+  "unit.glass": {
+    "one": "glass",
+    "other": "glasses"
+  },
+  "unit.page": {
+    "one": "page",
+    "other": "pages"
+  }
 }
