@@ -216,6 +216,14 @@ describe('ders alanları', () => {
     expect(ids('Enstrüman çal')).toContain('study');
     expect(ids('Su iç')).not.toContain('study');
   });
+
+  it('şınav, sınav sayılmaz; Türkçe harfsiz yazım yine tanınır', () => {
+    expect(ids('Şınav çek')).toEqual([]);
+    expect(ids('ŞINAV ÇEK')).toEqual([]);
+    expect(ids('Sınav hazırlığı')).toContain('study');
+    expect(ids('sinav hazirligi')).toContain('study');
+    expect(ids('Kosu')).toContain('run');
+  });
 });
 
 describe('uyku alanları', () => {

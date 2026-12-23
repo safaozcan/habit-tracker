@@ -670,18 +670,33 @@ export function getTemplate(id: TemplateId): Template {
 }
 
 /**
+ * Adda Türkçe harf varsa anahtar kelimede de olmalı: "şınav" ile "sınav" ayrı kelimelerdir.
+ * Tersi serbesttir; "kosu" yazan da "koşu"yu bulur.
+ */
+function hasSameLetters(word: string, keyword: string): boolean {
+  return [...keyword].every((letter, i) => !/[şğüöç]/i.test(word[i] ?? '') || fold(letter) !== letter);
+}
+
+/**
  * Formda önerilecek türler. Alışkanlıkla ilgili tür yoksa boş döner.
  * @param selected Kayıtlı tür; ilgisiz görünse de ayar sessizce değişmesin diye listede kalır.
  */
 export function getRelevantTemplates(name: string, selected: TemplateId): Template[] {
-  const words = fold(name).split(/[^a-z0-9]+/);
+  // fold harf sayısını değiştirmez; kelimelerin yazıldığı hâli aynı yerden alınır.
+  const words = [...fold(name).matchAll(/[a-z0-9]+/g)].map(({ 0: text, index }) => ({
+    text,
+    written: name.slice(index, index + text.length),
+  }));
   const matches = ({ id, keywords }: Template) =>
     (id === selected && id !== 'amount') ||
     keywords.some((keyword) => {
       const text = fold(keyword);
-      return text.endsWith('*')
-        ? words.some((word) => word.startsWith(text.slice(0, -1)))
-        : words.includes(text);
+      const stem = text.replace('*', '');
+      return words.some(
+        (word) =>
+          (text === stem ? word.text === stem : word.text.startsWith(stem)) &&
+          hasSameLetters(word.written, keyword.replace('*', '')),
+      );
     });
   const relevant = TEMPLATES.filter(matches);
   return relevant.length > 0 ? [TEMPLATES[0], ...relevant] : [];
