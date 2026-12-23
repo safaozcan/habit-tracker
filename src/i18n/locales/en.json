@@ -396,6 +396,23 @@
   "template.sleep.wake.label": "Wake-up time",
   "template.sleep.hours.label": "Time asleep",
   "template.sleep.quality.label": "Quality",
+  "template.meditation.label": "Meditation",
+  "template.meditation.add": "Add details",
+  "template.meditation.edit": "Edit details",
+  "template.meditation.keywords": "meditat* breathing mindful*",
+  "template.meditation.duration.label": "Duration",
+  "template.meditation.type.label": "Meditation type (optional)",
+  "template.meditation.type.placeholder": "E.g. Walking meditation",
+  "template.meditation.type.groupLabel": "Time by type",
+  "template.meditation.type.options": [
+    "Breathing",
+    "Body scan",
+    "Loving-kindness",
+    "Guided",
+    "Silent"
+  ],
+  "template.meditation.before.label": "Mood before",
+  "template.meditation.after.label": "Mood after",
   "common.cancel": "Cancel",
   "common.save": "Save",
   "common.close": "Close",
@@ -960,5 +977,19 @@
   "sleep.over": "{hours} hours or more",
   "sleep.longest": "Longest sleep",
   "sleep.earliestBed": "Earliest bedtime",
-  "sleep.earliestWake": "Earliest wake-up"
+  "sleep.earliestWake": "Earliest wake-up",
+  "mood.sessions": "Meditations",
+  "mood.before": "Before",
+  "mood.after": "After",
+  "mood.change": "Mood change",
+  "mood.beforeAfter": "{before} → {after}",
+  "mood.title": "How meditation changed your mood",
+  "mood.note": {
+    "one": "{count} day rated before and after",
+    "other": "{count} days rated before and after"
+  },
+  "mood.all": "All",
+  "mood.row": "{name}: {before} before, {after} after",
+  "mood.types": "Your types",
+  "mood.typesNote": "All time, most recent first"
 }

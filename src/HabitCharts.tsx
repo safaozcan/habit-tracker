@@ -52,6 +52,7 @@ const OWN_CHARTS: Partial<Record<TemplateId, ComponentType<OwnChartsProps>>> = {
   walk: MoveCharts,
   study: SessionCharts,
   sleep: SleepCharts,
+  meditation: SessionCharts,
 };
 
 const sum = (series: Series) => round(Object.values(series).reduce((a, b) => a + b, 0));

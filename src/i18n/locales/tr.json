@@ -396,6 +396,23 @@
   "template.sleep.wake.label": "Kalkış saati",
   "template.sleep.hours.label": "Uyku süresi",
   "template.sleep.quality.label": "Kalite",
+  "template.meditation.label": "Meditasyon",
+  "template.meditation.add": "Detay ekle",
+  "template.meditation.edit": "Detayı düzenle",
+  "template.meditation.keywords": "meditasyon* nefes* farkındalık*",
+  "template.meditation.duration.label": "Süre",
+  "template.meditation.type.label": "Meditasyon türü (isteğe bağlı)",
+  "template.meditation.type.placeholder": "Örn. Yürüyüş meditasyonu",
+  "template.meditation.type.groupLabel": "Türe göre süre",
+  "template.meditation.type.options": [
+    "Nefes",
+    "Beden taraması",
+    "Sevgi ve şefkat",
+    "Rehberli",
+    "Sessiz"
+  ],
+  "template.meditation.before.label": "Öncesinde ruh hâlin",
+  "template.meditation.after.label": "Sonrasında ruh hâlin",
   "common.cancel": "Vazgeç",
   "common.save": "Kaydet",
   "common.close": "Kapat",
@@ -960,5 +977,19 @@
   "sleep.over": "{hours} saat ve üstü",
   "sleep.longest": "En uzun uyku",
   "sleep.earliestBed": "En erken yatış",
-  "sleep.earliestWake": "En erken kalkış"
+  "sleep.earliestWake": "En erken kalkış",
+  "mood.sessions": "Meditasyon",
+  "mood.before": "Önce",
+  "mood.after": "Sonra",
+  "mood.change": "Ruh hâli değişimi",
+  "mood.beforeAfter": "{before} → {after}",
+  "mood.title": "Meditasyon ruh hâlini nasıl değiştirdi",
+  "mood.note": {
+    "one": "Önce ve sonra puanı girilen {count} gün",
+    "other": "Önce ve sonra puanı girilen {count} gün"
+  },
+  "mood.all": "Hepsi",
+  "mood.row": "{name}: önce {before}, sonra {after}",
+  "mood.types": "Türlerin durumu",
+  "mood.typesNote": "Tüm zamanlar, en son yapılan üstte"
 }

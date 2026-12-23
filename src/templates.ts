@@ -9,7 +9,7 @@ import { unitId, unitLabel, type UnitId } from './units';
  * Yeni tür eklemek için TEMPLATES'e bir kayıt eklemek yeterli; detay ekranı, kart özeti ve
  * geçmiş sayfası alanları buradan okur.
  */
-export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study' | 'sleep';
+export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study' | 'sleep' | 'meditation';
 
 type NumberField = {
   kind: 'number';
@@ -47,7 +47,13 @@ type TextField = {
 };
 
 /** 1-5 arası puan; yüzlerle seçilir ve isteğe bağlıdır. */
-type RatingField = { kind: 'rating'; key: string; label: string };
+type RatingField = {
+  kind: 'rating';
+  key: string;
+  label: string;
+  /** Özet satırında ve grafiklerde; boşsa `label` */
+  shortLabel?: string;
+};
 
 export type ListField = {
   kind: 'list';
@@ -554,6 +560,68 @@ export const TEMPLATES: Template[] = [
       },
     ],
   },
+  {
+    id: 'meditation',
+    get label() {
+      return t('template.meditation.label');
+    },
+    get addLabel() {
+      return t('template.meditation.add');
+    },
+    get editLabel() {
+      return t('template.meditation.edit');
+    },
+    unit: 'minute',
+    units: ['minute', 'hour'],
+    get keywords() {
+      return keywordsOf('meditation');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.meditation.duration.label');
+        },
+      },
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.meditation.type.label');
+        },
+        get placeholder() {
+          return t('template.meditation.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.meditation.type.groupLabel');
+        },
+        get options() {
+          return tl('template.meditation.type.options');
+        },
+      },
+      {
+        kind: 'rating',
+        key: 'before',
+        get label() {
+          return t('template.meditation.before.label');
+        },
+        get shortLabel() {
+          return t('mood.before');
+        },
+      },
+      {
+        kind: 'rating',
+        key: 'after',
+        get label() {
+          return t('template.meditation.after.label');
+        },
+        get shortLabel() {
+          return t('mood.after');
+        },
+      },
+    ],
+  },
 ];
 
 export function getTemplate(id: TemplateId): Template {
@@ -698,7 +766,7 @@ export function summarize(details: Details, habitUnit: string): string {
     if (field.kind === 'number') return [`${formatNumber(field, Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
     if (field.kind === 'rating') {
-      return [t('rating.short', { label: field.label, value: Number(value) })];
+      return [t('rating.short', { label: field.shortLabel ?? field.label, value: Number(value) })];
     }
     const total = getTotal(template, details.values, unit);
     const count = field.itemCount((value as Item[]).length);
