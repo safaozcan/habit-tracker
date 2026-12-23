@@ -1,21 +1,21 @@
 import { t, type MessageKey } from './i18n';
 import type { Theme } from './theme';
 
-// Kullanıcının seçebileceği pastel renk paletleri.
+// Kullanıcının seçebileceği renk paletleri.
 // Her palet, mevcut Theme tipiyle birebir aynı alanlara sahip bir açık ve bir koyu tema içerir.
 // Kontrast (WCAG): metin/zemin ≥ 7:1, muted/kart ≥ 4.5:1, onAccent/accent ≥ 4.5:1, danger/kart ≥ 4.5:1.
 // Not: Açık modda accent pastel olduğu için üzerine her zaman onAccent (koyu) yazılmalı;
 // accent'i açık zeminde metin rengi olarak kullanma, okunmaz.
 //
-// habitColors (yalnızca Makaron ve Gökkuşağı): bu paletler seçiliyken alışkanlık renkleri
-// HABIT_COLORS yerine bunlardan gelir. Bu renkler çok açık olduğu için kartın ZEMİNİ olarak
-// kullanılmalı; üzerindeki yazı, ikon ve halka light.text rengiyle (koyu) çizilmeli.
-// Beyaz kart üzerinde ince çizgi/halka rengi olarak kullanılırsa görünmez.
+// habitColors: alışkanlıkların 20 rengi. Renk kartın ZEMİNİDİR; üzerindeki yazı, ikon ve halka
+// light.text rengiyle (koyu) çizilir. darkCards olan paletin renkleri koyudur, orada dark.text kullanılır.
+// Bütün paletler aynı sırayı izler (pembe, kırmızı, turuncu, sarı, yeşil, mavi, mor, nötr); palet değişince
+// alışkanlığın rengi aynı sıradaki karşılığına geçer.
 //
 // check: Ana sayfadaki kartların onay düğmesi işaretlendiğinde bu yeşille dolar, ✓ onColor ile çizilir.
-// Yeşiller kartın zeminine (beyaz/koyu kart ya da pastel alışkanlık rengi) karşı ≥ 3:1, ✓ ise ≥ 4.5:1.
+// Koyu yazılı kartlarda light, açık yazılı kartlarda dark kullanılır; kartın rengine karşı ≥ 3:1, ✓ ise ≥ 4.5:1.
 
-export type PaletteId = 'nane' | 'bulut' | 'seftali' | 'lavanta' | 'limon' | 'gul' | 'makaron' | 'gokkusagi';
+export type PaletteId = 'nane' | 'bulut' | 'gece' | 'toprak' | 'lavanta' | 'limon' | 'makaron' | 'gokkusagi';
 
 /** Alışkanlık rengi; adı `color.<id>` anahtarından gelir. */
 export type HabitColor = { id: string; hex: string };
@@ -29,7 +29,14 @@ export type Palette = {
   dark: Theme;
   /** Onay düğmesinin yeşili; açık ve koyu mod için ayrı. */
   check: { light: CheckColors; dark: CheckColors };
-  habitColors?: HabitColor[];
+  /** Kart renkleri koyu; üstlerindeki yazı açık renk */
+  darkCards?: boolean;
+  habitColors: HabitColor[];
+  /**
+   * HABIT_COLORS'ın sırasıyla (mor, mavi, turkuaz, yeşil, turuncu, kırmızı, pembe, gri) bu paletteki karşılıkları;
+   * böylece hazır alışkanlıklar kendi tonunda kalır. Yoksa (Makaron ve Gökkuşağı) renkler palete eşit dağılır.
+   */
+  baseColors?: string[];
 };
 
 export const PALETTES: Palette[] = [
@@ -58,9 +65,35 @@ export const PALETTES: Palette[] = [
       danger: '#FF7B7B',
     },
     check: {
-      light: { color: '#1D8452', onColor: '#FFFFFF' },
+      light: { color: '#185F3B', onColor: '#FFFFFF' },
       dark: { color: '#6FD49B', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'wisteria', 'coolBlue', 'mossyLake', 'clover',
+      'melon', 'pomegranateFlower', 'peony', 'pebble',
+    ],
+    habitColors: [
+      { id: 'peony', hex: '#F2A3C1' },
+      { id: 'pomegranateFlower', hex: '#F6908D' },
+      { id: 'salmon', hex: '#F8B09A' },
+      { id: 'melon', hex: '#FBB77B' },
+      { id: 'honey', hex: '#F1C364' },
+      { id: 'daisy', hex: '#F2E075' },
+      { id: 'keyLime', hex: '#D2E86D' },
+      { id: 'sprout', hex: '#A7DA6D' },
+      { id: 'clover', hex: '#7BC772' },
+      { id: 'basil', hex: '#89DA9B' },
+      { id: 'mintLeaf', hex: '#A3EAC3' },
+      { id: 'meadow', hex: '#67CC9A' },
+      { id: 'eucalyptus', hex: '#95C7B3' },
+      { id: 'seafoam', hex: '#94E7D6' },
+      { id: 'mossyLake', hex: '#68C4B8' },
+      { id: 'glacier', hex: '#A6E0EA' },
+      { id: 'coolBlue', hex: '#7FC4EC' },
+      { id: 'wisteria', hex: '#BBACEB' },
+      { id: 'pebble', hex: '#B6BDB0' },
+      { id: 'silver', hex: '#CFDAD9' },
+    ],
   },
   {
     id: 'bulut',
@@ -87,38 +120,146 @@ export const PALETTES: Palette[] = [
       danger: '#FF7B7B',
     },
     check: {
-      light: { color: '#1B8460', onColor: '#FFFFFF' },
+      light: { color: '#165E46', onColor: '#FFFFFF' },
       dark: { color: '#6CD3A9', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'stormViolet', 'cornflower', 'turquoiseBay', 'highland',
+      'sunset', 'redCloud', 'dawnPink', 'rainCloud',
+    ],
+    habitColors: [
+      { id: 'dawnPink', hex: '#F3B2C7' },
+      { id: 'redCloud', hex: '#F08E8E' },
+      { id: 'sunset', hex: '#F6A47F' },
+      { id: 'dawn', hex: '#F3C491' },
+      { id: 'sunlight', hex: '#F3DE90' },
+      { id: 'pasture', hex: '#B8D38B' },
+      { id: 'highland', hex: '#82C38F' },
+      { id: 'coastGreen', hex: '#9DDEC4' },
+      { id: 'turquoiseBay', hex: '#5BC8C8' },
+      { id: 'icyBlue', hex: '#BDE6F1' },
+      { id: 'clearSky', hex: '#89D4F1' },
+      { id: 'ocean', hex: '#5EB6E6' },
+      { id: 'babyBlue', hex: '#B0D6FA' },
+      { id: 'northWind', hex: '#9DBBD6' },
+      { id: 'cornflower', hex: '#86AEF7' },
+      { id: 'eveningBlue', hex: '#B7C0F8' },
+      { id: 'stormViolet', hex: '#B5A0E5' },
+      { id: 'rainCloud', hex: '#A5AFBC' },
+      { id: 'smoke', hex: '#C2C8CF' },
+      { id: 'whiteCloud', hex: '#DDE4EB' },
+    ],
   },
   {
-    id: 'seftali',
+    id: 'gece',
     light: {
       dark: false,
-      background: '#FCF4EF',
+      background: '#EFF2F8',
       card: '#FFFFFF',
-      text: '#33201A',
-      muted: '#78625A',
-      subtle: '#F6E2D8',
-      accent: '#F7B89A',
-      onAccent: '#4A2010',
-      danger: '#B4233C',
+      text: '#141C30',
+      muted: '#56607A',
+      subtle: '#DCE3F0',
+      accent: '#9DB4E6',
+      onAccent: '#14224A',
+      danger: '#C62F2F',
     },
     dark: {
       dark: true,
-      background: '#18110E',
-      card: '#231915',
-      text: '#FAF0EB',
-      muted: '#BFA89E',
-      subtle: '#3A2A23',
-      accent: '#F8C1A6',
-      onAccent: '#4A2010',
-      danger: '#FF7B9A',
+      background: '#0C111D',
+      card: '#161D2E',
+      text: '#F4F6FA',
+      muted: '#A3ADC2',
+      subtle: '#263149',
+      accent: '#A9BDEA',
+      onAccent: '#14224A',
+      danger: '#FF9A9A',
     },
     check: {
-      light: { color: '#3A8438', onColor: '#FFFFFF' },
-      dark: { color: '#8DD47E', onColor: '#0E1A12' },
+      light: { color: '#1B6B43', onColor: '#FFFFFF' },
+      dark: { color: '#A8E6BF', onColor: '#0F2A1B' },
     },
+    darkCards: true,
+    baseColors: [
+      'ink', 'cobalt', 'petrol', 'forest',
+      'rust', 'crimson', 'wine', 'graphite',
+    ],
+    habitColors: [
+      { id: 'wine', hex: '#8A2F4B' },
+      { id: 'pomegranate', hex: '#A8324A' },
+      { id: 'crimson', hex: '#B23A34' },
+      { id: 'rust', hex: '#A84A22' },
+      { id: 'copper', hex: '#9C5A20' },
+      { id: 'bronze', hex: '#8C6318' },
+      { id: 'mustard', hex: '#756512' },
+      { id: 'olive', hex: '#5F681E' },
+      { id: 'khaki', hex: '#55663A' },
+      { id: 'forest', hex: '#2F6B3A' },
+      { id: 'pine', hex: '#1F6B52' },
+      { id: 'petrol', hex: '#14686E' },
+      { id: 'deepSea', hex: '#155E7D' },
+      { id: 'steel', hex: '#41627F' },
+      { id: 'cobalt', hex: '#1F55A8' },
+      { id: 'navy', hex: '#243B7A' },
+      { id: 'midnight', hex: '#41459A' },
+      { id: 'ink', hex: '#5F3F9A' },
+      { id: 'aubergine', hex: '#6E3A78' },
+      { id: 'graphite', hex: '#4A5160' },
+    ],
+  },
+  {
+    id: 'toprak',
+    light: {
+      dark: false,
+      background: '#F6F2EB',
+      card: '#FFFFFF',
+      text: '#17130E',
+      muted: '#675E52',
+      subtle: '#E9E0D2',
+      accent: '#D6B183',
+      onAccent: '#3A2610',
+      danger: '#B3261E',
+    },
+    dark: {
+      dark: true,
+      background: '#14110D',
+      card: '#1F1B15',
+      text: '#F6F1E9',
+      muted: '#B5AA9A',
+      subtle: '#352E24',
+      accent: '#DDBC92',
+      onAccent: '#3A2610',
+      danger: '#FF8A7A',
+    },
+    check: {
+      light: { color: '#1B432B', onColor: '#FFFFFF' },
+      dark: { color: '#8FD3A4', onColor: '#0E1A12' },
+    },
+    baseColors: [
+      'dustyPlum', 'slate', 'lake', 'moss',
+      'brick', 'terracotta', 'driedRose', 'stone',
+    ],
+    habitColors: [
+      { id: 'driedRose', hex: '#C2938D' },
+      { id: 'terracotta', hex: '#CC8977' },
+      { id: 'brick', hex: '#CC7554' },
+      { id: 'clay', hex: '#D19B78' },
+      { id: 'leather', hex: '#BF9160' },
+      { id: 'sand', hex: '#D6BA8C' },
+      { id: 'wheat', hex: '#DCC987' },
+      { id: 'mustard', hex: '#C6A94A' },
+      { id: 'olive', hex: '#A3A35A' },
+      { id: 'khaki', hex: '#B5B38E' },
+      { id: 'moss', hex: '#8FA068' },
+      { id: 'sage', hex: '#AEC2A2' },
+      { id: 'pine', hex: '#7FA58A' },
+      { id: 'lake', hex: '#7DADA6' },
+      { id: 'mist', hex: '#9DBCC9' },
+      { id: 'slate', hex: '#8399AF' },
+      { id: 'storm', hex: '#9395C4' },
+      { id: 'dustyPlum', hex: '#AC90B0' },
+      { id: 'stone', hex: '#A89E92' },
+      { id: 'ash', hex: '#B4B7B8' },
+    ],
   },
   {
     id: 'lavanta',
@@ -145,9 +286,35 @@ export const PALETTES: Palette[] = [
       danger: '#FF7B7B',
     },
     check: {
-      light: { color: '#268165', onColor: '#FFFFFF' },
+      light: { color: '#195844', onColor: '#FFFFFF' },
       dark: { color: '#7AD7B2', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'amethyst', 'bellflower', 'waterMint', 'rosemary',
+      'ginger', 'poppy', 'camellia', 'lilacGray',
+    ],
+    habitColors: [
+      { id: 'camellia', hex: '#F6A9CD' },
+      { id: 'geranium', hex: '#F58397' },
+      { id: 'poppy', hex: '#F8907C' },
+      { id: 'ginger', hex: '#F3B680' },
+      { id: 'saffron', hex: '#F2C86C' },
+      { id: 'mimosa', hex: '#EEE495' },
+      { id: 'linden', hex: '#C7DB99' },
+      { id: 'rosemary', hex: '#8BC49E' },
+      { id: 'waterMint', hex: '#9FE1D1' },
+      { id: 'bluebell', hex: '#7CC7E4' },
+      { id: 'hydrangea', hex: '#AFD1FC' },
+      { id: 'bellflower', hex: '#9DB0F8' },
+      { id: 'iris', hex: '#9D98F2' },
+      { id: 'hyacinth', hex: '#C8BEFB' },
+      { id: 'amethyst', hex: '#BD94F0' },
+      { id: 'lilac', hex: '#E0B9F4' },
+      { id: 'damson', hex: '#D190D4' },
+      { id: 'magnolia', hex: '#F3CEE9' },
+      { id: 'lilacGray', hex: '#BAB3C8' },
+      { id: 'incense', hex: '#D5D2DC' },
+    ],
   },
   {
     id: 'limon',
@@ -174,38 +341,35 @@ export const PALETTES: Palette[] = [
       danger: '#FF7B7B',
     },
     check: {
-      light: { color: '#44831E', onColor: '#FFFFFF' },
+      light: { color: '#2F5E14', onColor: '#FFFFFF' },
       dark: { color: '#A4D86C', onColor: '#0E1A12' },
     },
-  },
-  {
-    id: 'gul',
-    light: {
-      dark: false,
-      background: '#FCF2F5',
-      card: '#FFFFFF',
-      text: '#33171F',
-      muted: '#7A5C65',
-      subtle: '#F6DFE6',
-      accent: '#F3AFC4',
-      onAccent: '#4D1428',
-      danger: '#B4233C',
-    },
-    dark: {
-      dark: true,
-      background: '#170F12',
-      card: '#22181C',
-      text: '#FAEFF3',
-      muted: '#BFA3AD',
-      subtle: '#3A2830',
-      accent: '#F5BACD',
-      onAccent: '#4D1428',
-      danger: '#FF8A8A',
-    },
-    check: {
-      light: { color: '#298454', onColor: '#FFFFFF' },
-      dark: { color: '#7FD6A2', onColor: '#0E1A12' },
-    },
+    baseColors: [
+      'fig', 'aegean', 'mintLemon', 'oliveBranch',
+      'orangePeel', 'tomato', 'pinkGrapefruit', 'sandstone',
+    ],
+    habitColors: [
+      { id: 'pinkGrapefruit', hex: '#F9A6B5' },
+      { id: 'sourCherry', hex: '#F18792' },
+      { id: 'tomato', hex: '#FB8371' },
+      { id: 'bloodOrange', hex: '#FCA07C' },
+      { id: 'orangePeel', hex: '#FE9D4A' },
+      { id: 'wildApricot', hex: '#FBC592' },
+      { id: 'mango', hex: '#FFB845' },
+      { id: 'amber', hex: '#DFAA47' },
+      { id: 'sunflower', hex: '#FACB39' },
+      { id: 'lemonPeel', hex: '#F8E54E' },
+      { id: 'banana', hex: '#F9E9A3' },
+      { id: 'pineapple', hex: '#E0CF73' },
+      { id: 'greenLemon', hex: '#BFE255' },
+      { id: 'pear', hex: '#D5E093' },
+      { id: 'oliveBranch', hex: '#A7BB7A' },
+      { id: 'mintLemon', hex: '#91DEBC' },
+      { id: 'aegean', hex: '#80C6E1' },
+      { id: 'fig', hex: '#C89DCA' },
+      { id: 'sandstone', hex: '#CFBA9E' },
+      { id: 'oat', hex: '#E4DAC5' },
+    ],
   },
   {
     id: 'makaron',

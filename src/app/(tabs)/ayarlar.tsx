@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboutLinks } from '../../AboutLinks';
+import { BackupSection } from '../../BackupSection';
 import { CARD_PARTS } from '../../cardParts';
 import { useHabits } from '../../HabitsContext';
 import { LANGUAGES, useT } from '../../i18n';
@@ -97,6 +98,7 @@ export default function SettingsScreen() {
       <Text style={[styles.note, styles.footnote, { color: theme.muted }]}>
         {t('settings.cardPartsNote')}
       </Text>
+      <BackupSection />
       <AboutLinks />
     </ScrollView>
   );

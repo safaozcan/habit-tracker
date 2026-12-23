@@ -1,6 +1,6 @@
 import { getAmountSeries } from '../charts';
 import { getCardColors, getHabitColors, contrast } from '../habitColors';
-import { getTheme, PALETTES } from '../palettes';
+import { PALETTES } from '../palettes';
 import { addAmount, completeDay, getQuickStep } from '../quickAdd';
 import { getAmount, getDailyGoal, getProgress, getRemaining, rejudgeDay, setRecord } from '../records';
 import { planReminders } from '../reminders';
@@ -148,14 +148,12 @@ describe('günlük hedefe doğru dolma', () => {
 
 test('dolan kartın üstündeki yazılar bütün paletlerde okunur', () => {
   for (const palette of PALETTES) {
-    for (const dark of [false, true]) {
-      for (const { hex } of getHabitColors(palette)) {
-        const { theme, fill } = getCardColors(hex, palette, getTheme(palette.id, dark));
-        expect(contrast(fill, theme.text)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(fill, theme.muted)).toBeGreaterThanOrEqual(4.5);
-        // Dolu kısım boş kısımdan ayırt edilmeli.
-        expect(contrast(fill, theme.card)).toBeGreaterThanOrEqual(palette.habitColors ? 1.2 : 1.1);
-      }
+    for (const { hex } of getHabitColors(palette)) {
+      const { theme, fill } = getCardColors(hex, palette);
+      expect(contrast(fill, theme.text)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(fill, theme.muted)).toBeGreaterThanOrEqual(4.5);
+      // Dolu kısım boş kısımdan ayırt edilmeli.
+      expect(contrast(fill, theme.card)).toBeGreaterThanOrEqual(1.2);
     }
   }
 });

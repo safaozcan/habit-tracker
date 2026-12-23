@@ -14,7 +14,7 @@ type Props = { habit: Habit; today: string; theme: Theme; palette: Palette };
 
 /** Ayın günleri; yapılanlar alışkanlığın renginde. days: ayın bütün günleri, sırayla */
 export function DaySquares({ habit, days, today, theme, palette }: Props & { days: string[] }) {
-  const { mark, track } = getCardColors(habit.color, palette, theme);
+  const { mark, track } = getCardColors(habit.color, palette);
   const first = firstDay(habit);
   const last = lastDay(habit, today);
   return (
@@ -40,7 +40,7 @@ export function DaySquares({ habit, days, today, theme, palette }: Props & { day
 
 /** Yılın aylarında yapılan gün sayıları. Ölçek hep aynı: tam yükseklik 31 gün. */
 export function MonthBars({ habit, year, today, theme, palette }: Props & { year: number }) {
-  const { mark, track } = getCardColors(habit.color, palette, theme);
+  const { mark, track } = getCardColors(habit.color, palette);
   return (
     <View style={styles.months}>
       {monthNames().map((name, month) => {
