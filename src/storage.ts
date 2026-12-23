@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CARD_PARTS, type CardPart } from './cardParts';
 import { toKey } from './dates';
 import { LANGUAGES, type LanguageChoice } from './i18n/languages';
+import type { CustomMuscles } from './muscles';
 import { getPalette, type PaletteId } from './palettes';
 import { findPresetId, getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
@@ -66,6 +67,8 @@ export type Habit = Goal & {
   partial?: Record<string, number>;
   /** Detay girilen günler. Yalnızca tek miktar girilenler burada değil, `done` içindedir. */
   details?: Record<string, Details>;
+  /** Kullanıcının kendi eklediği hareketler için seçtiği kas grupları */
+  muscles?: CustomMuscles;
   /** Günlere yazılan notlar. Gün yapılmamış olsa da not yazılabilir. */
   notes?: Record<string, string>;
 };

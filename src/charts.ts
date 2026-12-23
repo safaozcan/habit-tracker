@@ -14,7 +14,7 @@ import { t, tp } from './i18n';
 import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
 import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
-import { getTemplate, type Item, type ListField, type Row } from './templates';
+import { getTemplate } from './templates';
 import { normalizeUnit, unitLabel } from './units';
 
 /** Gün → değer */
@@ -65,6 +65,22 @@ export function getWeeks(start: string, end: string): Bucket[] {
     });
   }
   return weeks;
+}
+
+/** Ayın haftaları, ayın dışına taşan günler olmadan */
+export function getMonthWeeks(year: number, month: number): Bucket[] {
+  const [first, last] = monthRange(year, month);
+  return getWeeks(first, last).map((week) => {
+    const start = week.start < first ? first : week.start;
+    const end = week.end > last ? last : week.end;
+    const single = start === end;
+    return {
+      start,
+      end,
+      axis: single ? String(dayNumber(start)) : `${dayNumber(start)}–${dayNumber(end)}`,
+      name: single ? formatShort(start) : `${formatShort(start)} – ${formatShort(end)}`,
+    };
+  });
 }
 
 export function toBars(buckets: Bucket[], series: Series, combine: 'sum' | 'max'): Bar[] {
@@ -165,38 +181,6 @@ export function getRatio(habit: Habit, start: string, end: string): string | nul
   return ratio.format(sum(top) / sum(bottom));
 }
 
-export type Progress = { name: string; label: string; unit: string; series: Series };
-
-/** Liste öğelerinin günlük en iyi değerleri, örn. her hareketin en ağır seti. Sık yapılan önce. */
-export function getProgress(
-  habit: Habit,
-  field: ListField,
-  start: string,
-  end: string,
-): Progress[] {
-  const rowsByName = new Map<string, [string, Row[]][]>();
-  for (const [day, { values }] of getDetails(habit, start, end)) {
-    for (const item of (values[field.key] as Item[] | undefined) ?? []) {
-      const rows = item[field.rows.key] as Row[];
-      rowsByName.set(item.name, [...(rowsByName.get(item.name) ?? []), [day, rows]]);
-    }
-  }
-  return [...rowsByName]
-    .sort(([, a], [, b]) => b.length - a.length)
-    .flatMap(([name, entries]) => {
-      // İlk ölçü hiç girilmediyse (örn. ağırlıksız hareket) sıradakine bakılır.
-      for (const { key, label, unit } of field.best) {
-        const series: Series = {};
-        for (const [day, rows] of entries) {
-          const best = Math.max(0, ...rows.map((row) => row[key] ?? 0));
-          if (best > 0) series[day] = Math.max(series[day] ?? 0, best);
-        }
-        if (Object.keys(series).length > 0) return [{ name, label, unit, series }];
-      }
-      return [];
-    });
-}
-
 const MAX_GROUPS = 5;
 
 /** Miktarın metin alanına göre dağılımı, örn. kitap başına sayfa. Metin hiç girilmediyse boştur. */
@@ -273,6 +257,17 @@ export function getTicks(max: number): number[] {
   const step = Math.max(Number.isInteger(max) ? 1 : 0.01, factor * power);
   const count = Math.max(1, Math.ceil(max / step - 1e-9));
   return Array.from({ length: count + 1 }, (_, i) => round(i * step));
+}
+
+/** Sıfırdan başlaması gerekmeyen eksen: verilen aralığı kapsayan, eşit aralıklı yuvarlak sayılar */
+export function getRangeTicks(min: number, max: number): number[] {
+  const raw = (max - min || Math.max(max * 0.1, 1)) / 3;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const factor = [1, 2, 5, 10].find((item) => item * power >= raw * 0.999) ?? 10;
+  const step = Math.max(Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.1, factor * power);
+  const first = Math.max(0, Math.floor(min / step + 1e-9) - (min === max ? 1 : 0));
+  const last = Math.max(first + 1, Math.ceil(max / step - 1e-9) + (min === max ? 1 : 0));
+  return Array.from({ length: last - first + 1 }, (_, i) => round((first + i) * step));
 }
 
 /** Eksende yer kaplamasın diye: 12000 → "12 bin" */

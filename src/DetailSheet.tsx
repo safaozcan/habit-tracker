@@ -17,11 +17,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
 import { useT } from './i18n';
+import { CopyDayPicker } from './CopyDayPicker';
 import { ItemCard } from './ItemCard';
+import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
 import type { Habit } from './storage';
 import {
+  getCopyDays,
   getLastList,
   getRecentTexts,
   getTemplate,
@@ -35,10 +38,11 @@ import {
   type Draft,
   type DraftItem,
   type Field,
+  type Item,
   type ListField,
 } from './templates';
 import type { Theme } from './theme';
-import { unitLabel } from './units';
+import { fold, unitLabel } from './units';
 import { habitName } from './habitName';
 
 type Props = {
@@ -46,7 +50,8 @@ type Props = {
   habit: Habit | undefined;
   day: string;
   theme: Theme;
-  onSave: (details: Details) => void;
+  /** @param muscles Bu açılışta kas grubu seçilen hareketler */
+  onSave: (details: Details, muscles?: CustomMuscles) => void;
   onClose: () => void;
 };
 
@@ -85,6 +90,9 @@ export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Pro
   );
 }
 
+/** Sayfa açıldığında alanda yazan metin; seçim değişse de seçenek olarak kalır. */
+const initialText = (initial: string, key: string) => (JSON.parse(initial) as Record<string, string>)[key];
+
 type ContentProps = Omit<Props, 'visible' | 'habit'> & {
   habit: Habit;
   requestCloseRef: { current: () => void };
@@ -101,6 +109,10 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const [initial] = useState(() => JSON.stringify(draft));
   // Adı seçilen öğe: yeni öğede itemId yoktur.
   const [picking, setPicking] = useState<{ field: ListField; itemId?: string } | null>(null);
+  const [copying, setCopying] = useState<ListField | null>(null);
+  const [muscles, setMuscles] = useState<CustomMuscles>({});
+  // Hazır seçeneği olan metin alanında kendi metnini yazan alan
+  const [typing, setTyping] = useState<string | null>(null);
 
   const values = parseDraft(template, draft);
   const unit = (template.fixedUnit ? template.unit : habit.unit) ?? '';
@@ -110,7 +122,11 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
       setPicking(null);
       return;
     }
-    if (JSON.stringify(draft) === initial) {
+    if (copying) {
+      setCopying(null);
+      return;
+    }
+    if (JSON.stringify(draft) === initial && Object.keys(muscles).length === 0) {
       onClose();
       return;
     }
@@ -134,6 +150,35 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     setDraft((current) => ({ ...current, [key]: change(current[key] as DraftItem[]) }));
   const changeItem = (key: string, itemId: string, change: (item: DraftItem) => DraftItem) =>
     changeItems(key, (items) => items.map((item) => (item.id === itemId ? change(item) : item)));
+
+  /** Zaten ekli hareketler ikinci kez eklenmez; tür yalnızca boşsa dolar. */
+  const copyDay = (field: ListField, items: Item[], type: string | undefined) =>
+    setDraft((current) => {
+      const own = current[field.key] as DraftItem[];
+      const names = own.map(({ name }) => name);
+      const added = items.filter(({ name }) => !names.includes(name));
+      return {
+        ...current,
+        ...(type && current.type === '' && { type }),
+        [field.key]: [...own, ...added.map((item) => toDraftItem(field, item))],
+      };
+    });
+
+  if (copying) {
+    return (
+      <CopyDayPicker
+        field={copying}
+        days={getCopyDays(habit.details, template, copying, day)}
+        taken={(draft[copying.key] as DraftItem[]).map(({ name }) => name)}
+        theme={theme}
+        onCancel={() => setCopying(null)}
+        onSelect={({ items, type }) => {
+          copyDay(copying, items, type);
+          setCopying(null);
+        }}
+      />
+    );
+  }
 
   if (picking) {
     const { field, itemId } = picking;
@@ -191,6 +236,63 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
       );
     }
 
+    if (field.kind === 'text' && field.options) {
+      const text = draft[field.key] as string;
+      const used = getRecentTexts(habit.details, template, field.key, day, 10);
+      const saved = initialText(initial, field.key);
+      const options = [...new Set([...field.options, ...used, ...(saved ? [saved] : [])])];
+      const writing = typing === field.key || (text !== '' && !options.includes(text));
+      const chip = (label: string, selected: boolean, onPress: () => void) => (
+        <Pressable
+          key={label}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          style={[styles.chip, { backgroundColor: selected ? theme.accent : theme.subtle }]}
+        >
+          <Text
+            style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        </Pressable>
+      );
+      return (
+        <View key={field.key}>
+          <Text style={[styles.label, { color: theme.muted }]}>{field.label}</Text>
+          <View style={[styles.chips, styles.choices]}>
+            {options.map((option) =>
+              chip(option, !writing && option === text, () => {
+                setTyping(null);
+                setText(field.key, !writing && option === text ? '' : option);
+              }),
+            )}
+            {chip(t('detail.newOption'), writing, () => {
+              setTyping(writing ? null : field.key);
+              setText(field.key, '');
+            })}
+          </View>
+          {writing && (
+            <View style={[styles.box, styles.typing, { backgroundColor: theme.card }]}>
+              <TextInput
+                value={text}
+                onChangeText={(next) => setText(field.key, next)}
+                autoFocus
+                keyboardAppearance={keyboardAppearance}
+                placeholder={field.placeholder}
+                placeholderTextColor={theme.muted}
+                maxLength={30}
+                returnKeyType="done"
+                accessibilityLabel={field.label}
+                style={inputStyle}
+              />
+            </View>
+          )}
+        </View>
+      );
+    }
+
     if (field.kind === 'text') {
       const recent = getRecentTexts(habit.details, template, field.key, day);
       return (
@@ -235,16 +337,15 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     // Zaten eklenmiş hareketler ikinci kez kopyalanmaz.
     const copyable = last?.items.filter((item) => !names.includes(item.name));
     const total = values ? getTotal(template, values) : 0;
+    const canCopyOther = getCopyDays(habit.details, template, field, day).length > 0;
+    const lastType = last && habit.details?.[last.day]?.values.type;
 
     return (
       <View key={field.key} style={styles.items}>
         {last && copyable && copyable.length > 0 && (
           <Pressable
             onPress={() =>
-              changeItems(field.key, (current) => [
-                ...current,
-                ...copyable.map((item) => toDraftItem(field, item)),
-              ])
+              copyDay(field, copyable, typeof lastType === 'string' ? lastType : undefined)
             }
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -263,12 +364,34 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           </Pressable>
         )}
 
+        {canCopyOther && (
+          <Pressable
+            onPress={() => setCopying(field)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.copy,
+              { borderColor: theme.muted },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons name="calendar-outline" size={18} color={theme.text} />
+            <View style={styles.copyTexts}>
+              <Text style={[styles.copyTitle, { color: theme.text }]}>{t('detail.copyOther')}</Text>
+              <Text style={[styles.note, { color: theme.muted }]}>{t('detail.copyOtherHint')}</Text>
+            </View>
+          </Pressable>
+        )}
+
         {items.map((item) => (
           <ItemCard
             key={item.id}
             field={field}
             item={item}
             theme={theme}
+            muscle={muscleOf(item.name, { ...habit.muscles, ...muscles })}
+            onMuscle={(muscle) =>
+              setMuscles((current) => ({ ...current, [fold(item.name)]: muscle }))
+            }
             onChange={(next) => changeItem(field.key, item.id, () => next)}
             onRename={() => setPicking({ field, itemId: item.id })}
             onDelete={() =>
@@ -322,7 +445,10 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           <Text style={[styles.note, { color: theme.muted }]}>{formatLong(day)}</Text>
         </View>
         <Pressable
-          onPress={() => values && onSave({ template: template.id, values })}
+          onPress={() => values && onSave(
+              { template: template.id, values },
+              Object.keys(muscles).length > 0 ? muscles : undefined,
+            )}
           disabled={!values}
           hitSlop={12}
           accessibilityRole="button"
@@ -377,6 +503,8 @@ const styles = StyleSheet.create({
   note: { fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '100%' },
+  choices: { marginTop: 0 },
+  typing: { marginTop: 8 },
   chipText: { fontSize: 15, fontWeight: '600' },
   items: { gap: 12, marginTop: 12 },
   copy: {
