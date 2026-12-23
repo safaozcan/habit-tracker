@@ -2,6 +2,7 @@ import { formatDuration } from '../duration';
 import {
   getBestMonth,
   getBestWeek,
+  getMoods,
   getSessionGroups,
   getSessions,
   getSessionTotals,
@@ -80,4 +81,19 @@ test('konular son çalışılandan eskiye, verimi girilmemişse boş', () => {
 
 test('süre yazımı', () => {
   expect([0, 45, 59.6, 120, 289].map(formatDuration)).toEqual(['0 dk', '45 dk', '1 sa', '2 sa', '4 sa 49 dk']);
+});
+
+test('ruh hâli değişimi yalnızca iki puanı da girilen günlerden', () => {
+  const day = { minutes: 10, day: '2026-12-01' };
+  const sessions = [
+    { ...day, group: 'Nefes', before: 2, rating: 4 },
+    { ...day, before: 3, rating: 3 },
+    { ...day, group: 'Rehberli', rating: 5 },
+    { ...day, group: 'Nefes', before: 1, rating: 5 },
+  ];
+  expect(getMoods(sessions)).toEqual([
+    { name: null, count: 3, before: 2, after: 4 },
+    { name: 'Nefes', count: 2, before: 1.5, after: 4.5 },
+  ]);
+  expect(getMoods([])).toEqual([]);
 });

@@ -18,18 +18,21 @@ import { formatDate, formatMonth, formatShort } from './dates';
 import { formatDuration } from './duration';
 import { dailyTargetOn } from './goals';
 import { GroupBars } from './GroupBars';
-import { useT } from './i18n';
+import { useT, type MessageKey } from './i18n';
 import { LineChart, Sparkline } from './LineChart';
+import { formatChange, formatScore, MoodChart } from './MoodChart';
 import { Segments } from './Segments';
 import {
   average,
   getBestMonth,
   getBestWeek,
+  getMoods,
   getSessionGroups,
   getSessions,
   getSessionTotals,
   minuteFactor,
   type Session,
+  type SessionKeys,
 } from './sessions';
 import { StatTile } from './StatTile';
 import { getTemplate } from './templates';
@@ -38,11 +41,32 @@ import { getPeriods } from './workouts';
 /** Bu süreden uzun çubuklar saatle çizilir. */
 const HOURS_FROM = 180;
 const MAX_GROUPS = 6;
-const KEYS = { group: 'subject', rating: 'focus' };
 
-type Measure = 'minutes' | 'rating';
+type Measure = 'minutes' | 'before' | 'rating';
 
-/** Ders, dil ve müzik çalışmasının özeti, gelişimi, konuları ve rekorları */
+/** Şablona göre değişen alanlar ve yazılar */
+type Config = {
+  keys: SessionKeys;
+  count: MessageKey;
+  groups: MessageKey;
+  groupsNote: MessageKey;
+};
+
+const STUDY: Config = {
+  keys: { group: 'subject', rating: 'focus' },
+  count: 'session.count',
+  groups: 'session.subjects',
+  groupsNote: 'session.subjectsNote',
+};
+
+const MEDITATION: Config = {
+  keys: { group: 'type', rating: 'after', before: 'before' },
+  count: 'mood.sessions',
+  groups: 'mood.types',
+  groupsNote: 'mood.typesNote',
+};
+
+/** Ders, dil, müzik çalışmasının ve meditasyonun özeti, gelişimi, konuları ve rekorları */
 export function SessionCharts({
   habit,
   year,
@@ -54,17 +78,21 @@ export function SessionCharts({
   theme,
 }: OwnChartsProps) {
   const { t } = useT();
+  const { keys, ...texts } = habit.template === 'meditation' ? MEDITATION : STUDY;
   const [selected, setSelected] = useState<Measure>('minutes');
   const [group, setGroup] = useState<string | null>(null);
 
   const factor = minuteFactor(habit.unit);
   const formatUnits = (value: number) => formatDuration(value * factor);
   const { fields } = getTemplate(habit.template);
-  const ratingLabel = fields.flatMap((field) => (field.kind === 'rating' ? [field.label] : []))[0];
+  const labelOf = (key: string | undefined) =>
+    fields.flatMap((field) =>
+      field.kind === 'rating' && field.key === key ? [field.shortLabel ?? field.label] : [],
+    )[0];
   const yearly = month === null;
 
   // --- Tüm zamanlar: rekorlar ve konular ---
-  const all = getSessions(habit, KEYS);
+  const all = getSessions(habit, keys);
   const allAmounts = getAmountSeries(habit, '', '9999');
   const longest = all.reduce<Session | null>(
     (best, session) => (session.minutes > (best?.minutes ?? 0) ? session : best),
@@ -112,8 +140,8 @@ export function SessionCharts({
   );
   const status = (
     <RowsCard
-      title={t('session.subjects')}
-      note={t('session.subjectsNote')}
+      title={t(texts.groups)}
+      note={t(texts.groupsNote)}
       rows={getSessionGroups(all)
         .slice(0, MAX_GROUPS)
         .map(({ name, minutes, last, rating }) => ({
@@ -137,9 +165,9 @@ export function SessionCharts({
   }
 
   const { current, previous } = getPeriods(year, month, today);
-  const sessions = getSessions(habit, KEYS, ...current);
+  const sessions = getSessions(habit, keys, ...current);
   const totals = getSessionTotals(sessions);
-  const before = getSessionTotals(getSessions(habit, KEYS, ...previous));
+  const before = getSessionTotals(getSessions(habit, keys, ...previous));
   const amounts = getAmountSeries(habit, ...current);
   const buckets = getBuckets(year, month);
   const spark = toBars(buckets, amounts, 'sum').flatMap(({ value }) => (value > 0 ? [value] : []));
@@ -148,8 +176,15 @@ export function SessionCharts({
   const groups = getSessionGroups(sessions);
   const shownGroup = groups.some(({ name }) => name === group) ? group : null;
   const filtered = sessions.filter((item) => shownGroup === null || item.group === shownGroup);
-  const rated = filtered.some(({ rating }) => rating !== undefined);
-  const shown = rated ? selected : 'minutes';
+  const measures = (['minutes', 'before', 'rating'] as const).filter((measure) =>
+    filtered.some((item) => item[measure] !== undefined),
+  );
+  const shown = measures.includes(selected) ? selected : 'minutes';
+  const measureLabels: Record<Measure, string> = {
+    minutes: t('session.duration'),
+    before: labelOf(keys.before),
+    rating: labelOf(keys.rating),
+  };
   const format = shown === 'minutes' ? formatDuration : formatRating;
   const points = buckets.flatMap(({ start, end, name }, i) => {
     const items = filtered.filter(({ day }) => day >= start && day <= end);
@@ -200,6 +235,8 @@ export function SessionCharts({
     );
   };
 
+  const moods = getMoods(sessions);
+  const [mood] = moods;
   const textFields = fields.filter((field) => field.kind === 'text');
 
   return (
@@ -215,7 +252,7 @@ export function SessionCharts({
           <Sparkline values={spark} color={color} />
         </StatTile>
         <StatTile
-          label={t('session.count')}
+          label={t(texts.count)}
           value={formatAmount(totals.count)}
           {...describeChange(totals.count, before.count)}
           theme={theme}
@@ -226,9 +263,20 @@ export function SessionCharts({
           {...describeChange(totals.average, before.average)}
           theme={theme}
         />
-        {totals.rating !== null && (
+        {mood && (
           <StatTile
-            label={ratingLabel}
+            label={t('mood.change')}
+            value={formatChange(mood.after - mood.before)}
+            note={t('mood.beforeAfter', {
+              before: formatScore(mood.before),
+              after: formatScore(mood.after),
+            })}
+            theme={theme}
+          />
+        )}
+        {totals.rating !== null && !mood && (
+          <StatTile
+            label={labelOf(keys.rating)}
             value={formatRating(totals.rating)}
             note={describeRating(totals.rating, before.rating)}
             theme={theme}
@@ -246,16 +294,13 @@ export function SessionCharts({
             axis ? [{ at: i / (buckets.length - 1), label: axis }] : [],
           )}
           format={format}
-          ticks={shown === 'rating' ? RATING_TICKS : undefined}
+          ticks={shown === 'minutes' ? undefined : RATING_TICKS}
           color={color}
           theme={theme}
         >
-          {rated && (
+          {measures.length > 1 && (
             <Segments
-              options={[
-                { id: 'minutes', label: t('session.duration') },
-                { id: 'rating', label: ratingLabel },
-              ]}
+              options={measures.map((id) => ({ id, label: measureLabels[id] }))}
               selected={shown}
               theme={theme}
               onSelect={setSelected}
@@ -296,9 +341,10 @@ export function SessionCharts({
           theme={theme}
         />
       ))}
+      <MoodChart moods={moods.slice(0, MAX_GROUPS)} color={color} theme={theme} />
       <GroupBars
         title={t('session.ratingBySubject')}
-        groups={groups
+        groups={(keys.before ? [] : groups)
           .flatMap(({ name, rating }) => (rating === null ? [] : [{ name, value: rating }]))
           .sort((a, b) => b.value - a.value)
           .slice(0, MAX_GROUPS)}

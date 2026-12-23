@@ -67,7 +67,7 @@ const preset = (
 });
 
 export const HABIT_PRESETS: HabitPreset[] = [
-  preset('meditate', 'mind', '🧘', 'minute', purple),
+  preset('meditate', 'mind', '🧘', 'minute', purple, 'meditation'),
   preset('exercise', 'sport', '🏋️', 'minute', orange),
   preset('no-alcohol', 'quit', '🍷', 'times', red),
   preset('wake-up-early', 'sleep', '🌅', 'times', orange),

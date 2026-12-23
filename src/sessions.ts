@@ -12,10 +12,12 @@ export type Session = {
   type?: string;
   /** 1-5 */
   rating?: number;
+  /** Başlamadan önceki puan, 1-5 */
+  before?: number;
 };
 
 /** Grubun ve puanın okunduğu detay alanları */
-export type SessionKeys = { group: string; rating: string };
+export type SessionKeys = { group: string; rating: string; before?: string };
 
 /** Miktarın dakika karşılığı için çarpan */
 export function minuteFactor(unit: string): number {
@@ -28,14 +30,18 @@ export function getSessions(habit: Habit, keys: SessionKeys, start = '', end = '
   return Object.entries(getAmountSeries(habit, start, end)).map(([day, amount]) => {
     const details = habit.details?.[day];
     const values = details?.template === habit.template ? details.values : {};
+    const score = (key: string | undefined) => {
+      const value = key && values[key];
+      return typeof value === 'number' ? value : undefined;
+    };
     const text = (key: string) => (typeof values[key] === 'string' ? values[key] : undefined);
-    const rating = values[keys.rating];
     return {
       day,
       minutes: amount * factor,
       group: text(keys.group),
       type: text('type'),
-      rating: typeof rating === 'number' ? rating : undefined,
+      rating: score(keys.rating),
+      before: score(keys.before),
     };
   });
 }
@@ -99,4 +105,25 @@ export function getSessionGroups(sessions: Session[]): Group[] {
       rating: average(items.map(({ rating }) => rating)),
     }))
     .sort((a, b) => (a.last < b.last ? 1 : -1));
+}
+
+export type Mood = { name: string | null; count: number; before: number; after: number };
+
+/** Ruh hâlinin önceki ve sonraki ortalaması: ilki hepsi (adı null), sonrakiler en çok yapılan türler */
+export function getMoods(sessions: Session[]): Mood[] {
+  const rated = sessions.filter(({ before, rating }) => before !== undefined && rating !== undefined);
+  const mood = (name: string | null, items: Session[]): Mood => ({
+    name,
+    count: items.length,
+    before: average(items.map(({ before }) => before)) ?? 0,
+    after: average(items.map(({ rating }) => rating)) ?? 0,
+  });
+  if (rated.length === 0) return [];
+  const names = [...new Set(rated.flatMap(({ group }) => group ?? []))];
+  return [
+    mood(null, rated),
+    ...names
+      .map((name) => mood(name, rated.filter(({ group }) => group === name)))
+      .sort((a, b) => b.count - a.count),
+  ];
 }

@@ -36,7 +36,7 @@ describe('tür tahmini', () => {
   });
 
   it('ilgisiz adda öneri yapmaz', () => {
-    expect(ids('Meditate')).toEqual([]);
+    expect(ids('Make bed')).toEqual([]);
   });
 });
 
@@ -107,6 +107,7 @@ describe('şablon birimleri ve düğme metinleri', () => {
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
       ['Miktar ekle', 'Miktarı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
     ]);
@@ -242,4 +243,12 @@ describe('uyku alanları', () => {
     expect(['', ':', '7', '7:', '7:5'].map(parseClock)).toEqual([undefined, undefined, '07:00', '07:00', '07:05']);
     expect(parseDraft(sleep, { ...draft, bed: '25:00' })).toBeNull();
   });
+});
+
+test('meditasyonun özeti kısa adlarla yazılır', () => {
+  const values = parseDraft(getTemplate('meditation'), { duration: '15', type: 'Nefes', before: '2', after: '4' });
+  expect(summarize({ template: 'meditation', values: values! }, 'minute')).toBe(
+    '15 dakika · Nefes · Önce 2/5 · Sonra 4/5',
+  );
+  expect(ids('Meditasyon yap')).toEqual(['amount', 'meditation']);
 });
