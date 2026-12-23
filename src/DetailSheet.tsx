@@ -21,6 +21,7 @@ import { CopyDayPicker } from './CopyDayPicker';
 import { ClockInput } from './ClockInput';
 import { formatDuration } from './duration';
 import { ItemCard } from './ItemCard';
+import { useKeyboardScroll } from './keyboardScroll';
 import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
@@ -110,6 +111,7 @@ type ContentProps = Omit<Props, 'visible' | 'habit'> & {
 function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: ContentProps) {
   const { t } = useT();
   const insets = useSafeAreaInsets();
+  const { sheetProps, scrollProps } = useKeyboardScroll();
   const saved = habit.details?.[day];
   const template = getTemplate(saved?.template ?? habit.template);
   const [draft, setDraft] = useState<Draft>(() =>
@@ -505,6 +507,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
 
   return (
     <KeyboardAvoidingView
+      {...sheetProps}
       behavior={Platform.OS === 'android' ? 'height' : undefined}
       style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}
     >
@@ -541,6 +544,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
         </Pressable>
       </View>
       <ScrollView
+        {...scrollProps}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
