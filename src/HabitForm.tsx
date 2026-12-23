@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Keyboard,
@@ -45,6 +45,8 @@ type Props = {
   onSave: (draft: HabitDraft) => void;
   onDelete?: () => void;
   onCancel: () => void;
+  /** Android geri tuşu da kaydedilmemiş değişikliği sorsun diye formun kapatması buraya yazılır. */
+  requestCloseRef: { current: () => void };
 };
 
 export function HabitForm({
@@ -57,6 +59,7 @@ export function HabitForm({
   onSave,
   onDelete,
   onCancel,
+  requestCloseRef,
 }: Props) {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState(
@@ -102,6 +105,23 @@ export function HabitForm({
     initial.savingsGoal ? formatAmount(initial.savingsGoal) : '',
   );
   const [reminder, setReminder] = useState(initial.reminder);
+  // Yalnızca kaydedilecek değerler; açılıp kapanan bölümler değişiklik sayılmaz.
+  const entered = JSON.stringify([
+    name.trim(),
+    emoji,
+    color,
+    unit.trim(),
+    skipAmount,
+    template,
+    weeklyTarget,
+    goalMode,
+    weekdays,
+    dailyTarget,
+    quickAdd,
+    savingsGoal,
+    reminder,
+  ]);
+  const [initiallyEntered] = useState(entered);
   const parsedDailyTarget = parseAmount(dailyTarget);
   // Günlük hedef yoksa kartta "+" çıkmaz, eklenecek miktar da sorulmaz.
   const showsQuickAdd = !skipAmount && !!parsedDailyTarget && getAmountKey(template, unit) !== null;
@@ -178,6 +198,25 @@ export function HabitForm({
     normalizeUnit(trimmedUnit) !== normalizeUnit(habit.unit) &&
     Object.keys({ ...habit.done, ...habit.partial }).length > 0;
 
+  const close = () => {
+    if (entered === initiallyEntered) {
+      onCancel();
+      return;
+    }
+    Alert.alert(
+      t('detail.unsavedTitle'),
+      t('detail.unsavedMessage'),
+      [
+        { text: t('common.keepEditing'), style: 'cancel' },
+        { text: t('common.discard'), style: 'destructive', onPress: onCancel },
+      ],
+      { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
+    );
+  };
+  useEffect(() => {
+    requestCloseRef.current = close;
+  });
+
   const toggleReminder = async (on: boolean) => {
     if (!on) {
       setReminder(undefined);
@@ -216,7 +255,7 @@ export function HabitForm({
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable
-          onPress={onCancel}
+          onPress={close}
           hitSlop={12}
           accessibilityRole="button"
           style={styles.headerSide}

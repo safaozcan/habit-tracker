@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,16 +26,30 @@ type Props = {
   palette: Palette;
   onSave: (draft: HabitDraft) => void;
   onCancel: () => void;
+  /** Android geri tuşunun yapacağı iş: formda listeye döner, listede sayfayı kapatır. */
+  requestCloseRef: { current: () => void };
 };
 
 /** Önce hazır alışkanlık seçtirir, sonra seçimi doldurulmuş formda açar. */
-export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props) {
+export function NewHabit({
+  takenNames,
+  theme,
+  palette,
+  onSave,
+  onCancel,
+  requestCloseRef,
+}: Props) {
   const insets = useSafeAreaInsets();
   // Dil açıkken değişirse hazır adlar yeniden çizilir.
   const { t, tp } = useT();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PresetCategory | null>(null);
   const [initial, setInitial] = useState<Partial<HabitDraft> | null>(null);
+
+  useEffect(() => {
+    // Form açıkken kapatmayı form belirler.
+    if (!initial) requestCloseRef.current = onCancel;
+  });
 
   if (initial) {
     return (
@@ -47,6 +61,7 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
         palette={palette}
         onSave={onSave}
         onCancel={() => setInitial(null)}
+        requestCloseRef={requestCloseRef}
       />
     );
   }
