@@ -8,6 +8,8 @@ type Props = {
   groups: { name: string; value: number }[];
   /** 24 → "24 set" */
   format: (value: number) => string;
+  /** Çubuğun tam dolduğu değer; verilmezse en büyük grup */
+  max?: number;
   color: string;
   theme: Theme;
   /** Başlıkla çubukların arasındaki çizim */
@@ -15,9 +17,9 @@ type Props = {
 };
 
 /** Dağılım: her grup için yatay bir çubuk. Grup yoksa çizilmez. */
-export function GroupBars({ title, groups, format, color, theme, children }: Props) {
+export function GroupBars({ title, groups, format, max: full, color, theme, children }: Props) {
   if (groups.length === 0) return null;
-  const max = Math.max(...groups.map(({ value }) => value));
+  const max = full ?? Math.max(...groups.map(({ value }) => value));
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
       <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">

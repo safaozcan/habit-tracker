@@ -1,7 +1,9 @@
+import type { ComponentType } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { BarChart } from './BarChart';
+import type { OwnChartsProps } from './chartParts';
 import {
   getAmountSeries,
   getBuckets,
@@ -25,10 +27,11 @@ import { GroupBars } from './GroupBars';
 import { useT } from './i18n';
 import { MoveCharts } from './MoveCharts';
 import type { Palette } from './palettes';
+import { SessionCharts } from './SessionCharts';
 import { StatTile } from './StatTile';
 import { getHabitStats } from './stats';
 import type { Habit } from './storage';
-import { getTemplate } from './templates';
+import { getTemplate, type TemplateId } from './templates';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
 import { WorkoutCharts } from './WorkoutCharts';
@@ -41,6 +44,12 @@ type Props = {
   today: string;
   theme: Theme;
   palette: Palette;
+};
+
+const OWN_CHARTS: Partial<Record<TemplateId, ComponentType<OwnChartsProps>>> = {
+  run: MoveCharts,
+  walk: MoveCharts,
+  study: SessionCharts,
 };
 
 const sum = (series: Series) => round(Object.values(series).reduce((a, b) => a + b, 0));
@@ -63,11 +72,12 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const list = habit.skipAmount ? undefined : fields.find((field) => field.kind === 'list');
   const { unit } = habit;
   const { theme, mark: color } = getCardColors(habit.color, palette, appTheme);
-  const moves = !habit.skipAmount && (habit.template === 'run' || habit.template === 'walk');
   const empty = count === 0 && Object.keys(amounts).length === 0;
-  const special = moves ? (
-    <MoveCharts
-      key={`moves-${year}-${month}`}
+  // Kendi grafikleri olan detay türleri
+  const Own = habit.skipAmount ? undefined : OWN_CHARTS[habit.template];
+  const special = Own ? (
+    <Own
+      key={`own-${year}-${month}`}
       habit={habit}
       year={year}
       month={month}
@@ -114,7 +124,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     },
     { label: t('chart.tileStreak'), value: tp('common.days', getLongestStreak(habit, start, end, today)) },
   ];
-  // Antrenmanda, koşuda ve yürüyüşte toplam ve ortalama yerine kendi kutuları vardır.
+  // Kendi grafikleri olan türlerde toplam ve ortalama yerine kendi kutuları vardır.
   if (amountDays.length > 0 && !special) {
     const best = amountDays.reduce((a, b) => (amounts[b] > amounts[a] ? b : a));
     tiles.push(
@@ -164,7 +174,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   };
 
   const fieldCharts = fields.map((field) => {
-    if (habit.skipAmount || moves) return null;
+    if (habit.skipAmount || Own || field.kind === 'rating') return null;
     if (field.kind === 'list') {
       // Haftalık toplam yukarıdadır; günlüğü yalnızca hedefle kıyas için gösterilir.
       return dailyTargets

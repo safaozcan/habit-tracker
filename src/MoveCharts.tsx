@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { BarChart } from './BarChart';
-import { ChipRow, CompareNote, describeChange, RowsCard } from './chartParts';
-import { getAmountSeries, getBuckets, getMonthWeeks, round, toBars, type Target } from './charts';
+import { ChipRow, CompareNote, describeChange, RowsCard, type OwnChartsProps } from './chartParts';
+import { getAmountSeries, getBuckets, getMonthWeeks, round, toBars } from './charts';
 import { formatDate, formatShort } from './dates';
+import { formatDuration } from './duration';
 import { GroupBars } from './GroupBars';
 import { useT } from './i18n';
 import { LineChart, Sparkline } from './LineChart';
@@ -27,30 +28,14 @@ import {
 import { dailyTargetOn } from './goals';
 import { Segments } from './Segments';
 import { StatTile } from './StatTile';
-import type { Habit } from './storage';
 import { formatPace, formatTime } from './templates';
-import type { Theme } from './theme';
 import { unitLabel } from './units';
 import { getPeriods } from './workouts';
-
-type Props = {
-  habit: Habit;
-  year: number;
-  /** 0-11; yılın tamamı için null */
-  month: number | null;
-  today: string;
-  /** Dönemde kayıt yok; yalnızca tüm zamanların rekorları gösterilir. */
-  empty: boolean;
-  /** Ay görünümünde günlük hedefler */
-  dailyTargets?: Target;
-  color: string;
-  theme: Theme;
-};
 
 type Shown = Metric | 'pace';
 
 /** Koşu ve yürüyüşün özeti, gelişimi, rekorları ve türleri */
-export function MoveCharts({ habit, year, month, today, empty, dailyTargets, color, theme }: Props) {
+export function MoveCharts({ habit, year, month, today, empty, dailyTargets, color, theme }: OwnChartsProps) {
   const { t } = useT();
   const [selected, setSelected] = useState<Shown | null>(null);
   const [type, setType] = useState<string | null>(null);
@@ -64,11 +49,6 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
     duration: t('move.duration'),
     steps: t('move.steps'),
     pace: t('move.pace'),
-  };
-  const formatDuration = (minutes: number) => {
-    const whole = Math.round(minutes);
-    if (whole < 60) return t('move.minutes', { minutes: formatAmount(whole) });
-    return t('move.hours', { hours: formatAmount(Math.floor(whole / 60)), minutes: whole % 60 });
   };
   const formatDistance = (value: number) => {
     // Koşuda mesafe alışkanlığın kendi birimiyledir.
