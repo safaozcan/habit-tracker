@@ -22,6 +22,7 @@ import { ItemCard } from './ItemCard';
 import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
+import { RatingInput } from './RatingInput';
 import { TimeInput } from './TimeInput';
 import type { Habit } from './storage';
 import {
@@ -256,6 +257,22 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
               {t('detail.invalidNumber')}
             </Text>
           )}
+        </View>
+      );
+    }
+
+    if (field.kind === 'rating') {
+      return (
+        <View key={field.key}>
+          <Text style={[styles.label, { color: theme.muted }]}>
+            {t('detail.optional', { label: field.label })}
+          </Text>
+          <RatingInput
+            label={field.label}
+            value={Number(draft[field.key])}
+            theme={theme}
+            onChange={(next) => setText(field.key, next ? String(next) : '')}
+          />
         </View>
       );
     }

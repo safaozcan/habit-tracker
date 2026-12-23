@@ -8,7 +8,7 @@ import { unitId, unitLabel, type UnitId } from './units';
  * Yeni tür eklemek için TEMPLATES'e bir kayıt eklemek yeterli; detay ekranı, kart özeti ve
  * geçmiş sayfası alanları buradan okur.
  */
-export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water';
+export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study';
 
 type NumberField = {
   kind: 'number';
@@ -40,6 +40,9 @@ type TextField = {
   options?: string[];
 };
 
+/** 1-5 arası puan; yüzlerle seçilir ve isteğe bağlıdır. */
+type RatingField = { kind: 'rating'; key: string; label: string };
+
 export type ListField = {
   kind: 'list';
   key: string;
@@ -60,7 +63,7 @@ export type ListField = {
   progressLabel: string;
 };
 
-export type Field = NumberField | TextField | ListField;
+export type Field = NumberField | TextField | RatingField | ListField;
 
 export type Row = Record<string, number>;
 /** `name` öğenin adı, diğer anahtar (örn. "sets") alt satırlarıdır. */
@@ -435,6 +438,68 @@ export const TEMPLATES: Template[] = [
       },
     ],
   },
+  {
+    id: 'study',
+    get label() {
+      return t('template.study.label');
+    },
+    get addLabel() {
+      return t('template.study.add');
+    },
+    get editLabel() {
+      return t('template.study.edit');
+    },
+    unit: 'minute',
+    units: ['minute', 'hour'],
+    get keywords() {
+      return keywordsOf('study');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.study.duration.label');
+        },
+      },
+      {
+        kind: 'text',
+        key: 'subject',
+        get label() {
+          return t('template.study.subject.label');
+        },
+        get placeholder() {
+          return t('template.study.subject.placeholder');
+        },
+        get groupLabel() {
+          return t('template.study.subject.groupLabel');
+        },
+      },
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.study.type.label');
+        },
+        get placeholder() {
+          return t('template.study.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.study.type.groupLabel');
+        },
+        get options() {
+          return tl('template.study.type.options');
+        },
+      },
+      {
+        kind: 'rating',
+        key: 'focus',
+        get label() {
+          return t('template.study.focus.label');
+        },
+      },
+    ],
+  },
 ];
 
 export function getTemplate(id: TemplateId): Template {
@@ -514,8 +579,7 @@ function formatNumber(field: NumberField, value: number): string {
 /** Günün `done` içine yazılacak toplamı */
 export function getTotal(template: Template, values: Values, unit: string): number {
   return round(
-    template.
-    fields.reduce((sum, field) => {
+    template.fields.reduce((sum, field) => {
       const value = values[field.key];
       if (field.kind === 'list' && Array.isArray(value)) {
         return value
@@ -536,6 +600,9 @@ export function summarize(details: Details, habitUnit: string): string {
     if (value === undefined) return [];
     if (field.kind === 'number') return [`${formatNumber(field, Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
+    if (field.kind === 'rating') {
+      return [t('rating.short', { label: field.label, value: Number(value) })];
+    }
     const total = getTotal(template, details.values, unit);
     const count = field.itemCount((value as Item[]).length);
     return total > 0 ? [count, `${formatAmount(total)} ${unitLabel(unit, total)}`] : [count];
@@ -621,6 +688,7 @@ export function toDraft(
         return [field.key, ((value as Item[]) ?? []).map((item) => toDraftItem(field, item))];
       if (field.kind === 'number' && typeof value === 'number')
         return [field.key, formatNumber(field, value)];
+      if (field.kind === 'rating') return [field.key, value ? String(value) : ''];
       if (typeof value === 'string') return [field.key, value];
       const legacy = !values && isPrimary(template, field, unit) && amount > 0;
       return [field.key, legacy ? formatAmount(amount) : ''];
@@ -676,6 +744,8 @@ export function parseDraft({ fields }: Template, draft: Draft): Values | null {
       const parsed = parseNumber(field, value as string, false);
       if (parsed === null) return null;
       if (parsed !== undefined) values[field.key] = parsed;
+    } else if (field.kind === 'rating') {
+      if (value) values[field.key] = Number(value);
     } else if ((value as string).trim() !== '') {
       values[field.key] = (value as string).trim();
     }

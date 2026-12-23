@@ -106,6 +106,7 @@ describe('şablon birimleri ve düğme metinleri', () => {
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
       ['Miktar ekle', 'Miktarı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
     ]);
   });
 
@@ -185,5 +186,30 @@ describe('süre ve yürüyüş alanları', () => {
   it('detaysız eski miktar birimin alanına dolar', () => {
     expect(toDraft(walk, undefined, 8000, 'step')).toEqual({ duration: '', distance: '', steps: '8.000' });
     expect(toDraft(walk, undefined, 30, 'dakika')).toEqual({ duration: '30', distance: '', steps: '' });
+  });
+});
+
+describe('ders alanları', () => {
+  const study = getTemplate('study');
+
+  it('verim puanı sayı olarak saklanır ve geri gelir', () => {
+    const draft = { duration: '45', subject: ' Fizik ', type: 'Tekrar', focus: '4' };
+    const values = parseDraft(study, draft);
+    expect(values).toEqual({ duration: 45, subject: 'Fizik', type: 'Tekrar', focus: 4 });
+    expect(toDraft(study, values!, 0, 'minute')).toMatchObject({ subject: 'Fizik', focus: '4' });
+    expect(summarize({ template: 'study', values: values! }, 'minute')).toBe(
+      '45 dakika · Fizik · Tekrar · Verim 4/5',
+    );
+    expect(getTotal(study, values!, 'minute')).toBe(45);
+  });
+
+  it('verim seçilmediyse yazılmaz', () => {
+    expect(parseDraft(study, { duration: '45', subject: '', type: '', focus: '' })).toEqual({ duration: 45 });
+  });
+
+  it('ders ve müzik adlarında önerilir', () => {
+    expect(ids('Ders çalış')).toContain('study');
+    expect(ids('Enstrüman çal')).toContain('study');
+    expect(ids('Su iç')).not.toContain('study');
   });
 });

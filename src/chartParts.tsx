@@ -1,10 +1,28 @@
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { formatAmount } from './amount';
 import { formatDate, formatShort } from './dates';
 import { t, useT } from './i18n';
+import type { Target } from './charts';
+import type { Habit } from './storage';
 import type { Theme } from './theme';
 import { getChange } from './workouts';
+
+/** Kendi grafikleri olan detay türlerinin ortak girdileri */
+export type OwnChartsProps = {
+  habit: Habit;
+  year: number;
+  /** 0-11; yılın tamamı için null */
+  month: number | null;
+  today: string;
+  /** Dönemde kayıt yok; yalnızca tüm zamanların rekorları gösterilir. */
+  empty: boolean;
+  /** Ay görünümünde günlük hedefler */
+  dailyTargets?: Target;
+  color: string;
+  theme: Theme;
+};
 
 /** Özet kutusunun kıyas notu; önceki dönemde değer yoksa boştur. */
 export function describeChange(current: number, previous: number): { note?: string; noteLabel?: string } {
@@ -15,6 +33,21 @@ export function describeChange(current: number, previous: number): { note?: stri
   return percent > 0
     ? { note: t('workout.up', params), noteLabel: t('workout.upLabel', params) }
     : { note: t('workout.down', params), noteLabel: t('workout.downLabel', params) };
+}
+
+/** 4.25 → "4,3 / 5" */
+export function formatRating(value: number): string {
+  return t('rating.value', { value: formatAmount(Math.round(value * 10) / 10) });
+}
+
+/** Puanın önceki döneme göre farkı; önceki dönemde puan yoksa yazılmaz. */
+export function describeRating(now: number, before: number | null): string | undefined {
+  if (before === null) return undefined;
+  const difference = Math.round((now - before) * 10) / 10;
+  if (difference === 0) return t('workout.same');
+  return t(difference > 0 ? 'rating.higher' : 'rating.lower', {
+    value: formatAmount(Math.abs(difference)),
+  });
 }
 
 type CompareNoteProps = { previous: [string, string]; yearly: boolean; theme: Theme };
