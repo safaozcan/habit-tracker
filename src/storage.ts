@@ -99,6 +99,8 @@ const HABITS_KEY = 'habits.v1';
 const BACKUP_KEY = 'habits.v1.backup';
 /** Setler ayrı ayrı girilmeden önceki verinin bir defalık yedeği */
 const SETS_BACKUP_KEY = 'habits.v1.backup2';
+/** Dosyadan geri yüklemeden hemen önceki veri; yanlış dosya seçilirse kayıtlar büsbütün gitmesin. */
+const BEFORE_RESTORE_KEY = 'habits.v1.beforeRestore';
 const THEME_KEY = 'theme.v1';
 const LANGUAGE_KEY = 'language.v1';
 const PALETTE_KEY = 'palette.v1';
@@ -107,7 +109,7 @@ const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
 const DEFAULT_HIDDEN_PARTS: CardPart[] = ['days'];
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
-type StoredHabit = Omit<
+export type StoredHabit = Omit<
   Habit,
   'unit' | 'skipAmount' | 'template' | 'weeklyTarget' | 'createdOn' | 'done'
 > & {
@@ -146,6 +148,11 @@ function upgrade({ quit, hiddenParts, ...habit }: StoredHabit): Habit {
   };
 }
 
+/** Eski sürümlerin kaydını bugünkü biçime çevirir. */
+export function upgradeHabits(stored: StoredHabit[]): Habit[] {
+  return stored.map(upgrade);
+}
+
 async function backUpOnce(key: string, raw: string): Promise<void> {
   if (!(await AsyncStorage.getItem(key))) await AsyncStorage.setItem(key, raw);
 }
@@ -158,7 +165,7 @@ export async function loadHabits(): Promise<Habit[]> {
   if (stored.some(({ details }) => Object.values(details ?? {}).some(hasOldExercises))) {
     await backUpOnce(SETS_BACKUP_KEY, raw);
   }
-  return stored.map(upgrade);
+  return upgradeHabits(stored);
 }
 
 // Yazmalar sıraya alınır; böylece hızlı dokunuşlarda son durum kalıcı olur.
@@ -170,9 +177,14 @@ export function saveHabits(habits: Habit[]): Promise<void> {
   return queue;
 }
 
-/** Tamamen silinen alışkanlığı, dönüşüm öncesi yedeklerden de çıkarır. */
+/** Geri yükleme bu listenin yerine geçmeden önce onu saklar. */
+export async function keepBeforeRestore(habits: Habit[]): Promise<void> {
+  if (habits.length > 0) await AsyncStorage.setItem(BEFORE_RESTORE_KEY, JSON.stringify(habits));
+}
+
+/** Tamamen silinen alışkanlığı, telefondaki eski kopyalardan da çıkarır. */
 export async function removeFromBackups(id: string): Promise<void> {
-  for (const key of [BACKUP_KEY, SETS_BACKUP_KEY]) {
+  for (const key of [BACKUP_KEY, SETS_BACKUP_KEY, BEFORE_RESTORE_KEY]) {
     const raw = await AsyncStorage.getItem(key);
     if (!raw) continue;
     const habits = (JSON.parse(raw) as StoredHabit[]).filter((habit) => habit.id !== id);
