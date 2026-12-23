@@ -1,13 +1,14 @@
 import { getAmount, getTarget, type DayRecord } from './records';
 import type { Habit } from './storage';
-import { getTemplate, type TemplateId } from './templates';
+import { getTemplate, isPrimary, type TemplateId } from './templates';
 import { unitId } from './units';
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
 /** Günün toplamının tek sayı olarak girildiği alan; toplam listeden hesaplanıyorsa null */
-export function getAmountKey(template: TemplateId): string | null {
-  const field = getTemplate(template).fields.find((item) => item.kind === 'number' && item.primary);
+export function getAmountKey(id: TemplateId, unit: string): string | null {
+  const template = getTemplate(id);
+  const field = template.fields.find((item) => isPrimary(template, item, unit));
   return field?.key ?? null;
 }
 
@@ -19,7 +20,7 @@ export function getDefaultStep(unit: string): number {
 /** Karttaki "+" düğmesinin ekleyeceği miktar; günlük hedef yoksa ya da düğme kapalıysa null */
 export function getQuickStep(habit: Habit, day: string): number | null {
   const template = habit.details?.[day]?.template ?? habit.template;
-  if (!getTarget(habit, day) || !getAmountKey(template)) return null;
+  if (!getTarget(habit, day) || !getAmountKey(template, habit.unit)) return null;
   return (habit.quickAdd ?? getDefaultStep(habit.unit)) || null;
 }
 
@@ -27,7 +28,7 @@ export function getQuickStep(habit: Habit, day: string): number | null {
 export function addAmount(habit: Habit, day: string, step: number): DayRecord {
   const amount = round(getAmount(habit, day) + step);
   const details = habit.details?.[day];
-  const key = details && getAmountKey(details.template);
+  const key = details && getAmountKey(details.template, habit.unit);
   if (!details || !key) return { amount };
   return { amount, details: { ...details, values: { ...details.values, [key]: amount } } };
 }
@@ -39,7 +40,7 @@ export function completeDay(habit: Habit, day: string): DayRecord {
   const details = habit.details?.[day];
   const missing = (getTarget(habit, day) ?? 0) - amount;
   // Listeden hesaplanan toplam (örn. setler) tamamlanamaz; girilen kadarıyla yapıldı sayılır.
-  if (missing <= 0 || !getAmountKey(details?.template ?? habit.template)) {
+  if (missing <= 0 || !getAmountKey(details?.template ?? habit.template, habit.unit)) {
     return { amount, details, complete: true };
   }
   return addAmount(habit, day, missing);

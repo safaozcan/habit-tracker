@@ -2,8 +2,13 @@ import { setLanguage, tl } from '../i18n';
 import {
   describeItems,
   getCopyDays,
+  getDayRatio,
+  getFields,
   getRelevantTemplates,
   getTemplate,
+  getTotal,
+  parseDraft,
+  toDraft,
   summarize,
   TEMPLATES,
   type Details,
@@ -99,6 +104,7 @@ describe('şablon birimleri ve düğme metinleri', () => {
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
       ['Miktar ekle', 'Miktarı düzenle'],
     ]);
   });
@@ -139,5 +145,45 @@ describe('gün seçerek kopyalama', () => {
       ['2026-12-20', undefined],
       ['2026-12-15', 'Push'],
     ]);
+  });
+});
+
+describe('süre ve yürüyüş alanları', () => {
+  const run = getTemplate('run');
+  const walk = getTemplate('walk');
+
+  it('saniyeli süre yazıldığı gibi geri gelir', () => {
+    const values = parseDraft(run, { distance: '6', duration: '32:07', type: 'Tempolu' });
+    expect(values).toMatchObject({ distance: 6, type: 'Tempolu' });
+    expect(toDraft(run, values!, 0, 'km').duration).toBe('32:07');
+    expect(summarize({ template: 'run', values: values! }, 'km')).toBe('6 km · 32:07 dk · Tempolu');
+    expect(getDayRatio(run, values!, 'km')).toBe('Ortalama tempo 5:21 dk/km');
+  });
+
+  it('eski ondalıklı süre korunur, saniyesiz süre sade kalır', () => {
+    expect(toDraft(run, { duration: 32.5 }, 0, 'km').duration).toBe('32:30');
+    expect(toDraft(run, { duration: 30 }, 0, 'km').duration).toBe('30');
+    expect(parseDraft(run, { distance: '', duration: '32,5', type: '' })).toEqual({ duration: 32.5 });
+    expect(parseDraft(run, { distance: '', duration: ':45', type: '' })).toEqual({ duration: 0.75 });
+  });
+
+  it('hatalı süre kaydedilmez', () => {
+    for (const duration of ['32:60', '32,5:10', '1:2:3', 'x']) {
+      expect(parseDraft(run, { distance: '', duration, type: '' })).toBeNull();
+    }
+  });
+
+  it('yürüyüşün toplamı ve ilk alanı alışkanlığın birimidir', () => {
+    const values = { duration: 87, distance: 7.5, steps: 10300 };
+    expect(getTotal(walk, values, 'minute')).toBe(87);
+    expect(getTotal(walk, values, 'km')).toBe(7.5);
+    expect(getTotal(walk, values, 'adım')).toBe(10300);
+    expect(getFields(walk, 'step').map(({ key }) => key)).toEqual(['steps', 'duration', 'distance']);
+    expect(summarize({ template: 'walk', values }, 'step')).toBe('10.300 adım · 87 dk · 7,5 km');
+  });
+
+  it('detaysız eski miktar birimin alanına dolar', () => {
+    expect(toDraft(walk, undefined, 8000, 'step')).toEqual({ duration: '', distance: '', steps: '8.000' });
+    expect(toDraft(walk, undefined, 30, 'dakika')).toEqual({ duration: '30', distance: '', steps: '' });
   });
 });

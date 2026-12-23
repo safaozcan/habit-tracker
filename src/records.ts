@@ -62,7 +62,7 @@ export function getDetailAmount(habit: Habit, day: string, details: Details): nu
   if (template.fixedUnit && !hasItems(details) && !hasItems(habit.details?.[day])) {
     return getAmount(habit, day);
   }
-  return getTotal(template, details.values);
+  return getTotal(template, details.values, habit.unit);
 }
 
 /** Günlük hedefi değişen alışkanlığın o günkü kaydını yeni hedefe göre yeniden değerlendirir. */

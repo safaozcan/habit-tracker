@@ -22,14 +22,18 @@ import { ItemCard } from './ItemCard';
 import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
+import { TimeInput } from './TimeInput';
 import type { Habit } from './storage';
 import {
   getCopyDays,
+  getDayRatio,
+  getFields,
   getLastList,
   getRecentTexts,
   getTemplate,
   getTotal,
   getUsedItems,
+  isPrimary,
   isNumberValid,
   parseDraft,
   toDraft,
@@ -104,7 +108,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const saved = habit.details?.[day];
   const template = getTemplate(saved?.template ?? habit.template);
   const [draft, setDraft] = useState<Draft>(() =>
-    toDraft(template, saved?.values, getAmount(habit, day)),
+    toDraft(template, saved?.values, getAmount(habit, day), habit.unit),
   );
   const [initial] = useState(() => JSON.stringify(draft));
   // Adı seçilen öğe: yeni öğede itemId yoktur.
@@ -150,6 +154,8 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     setDraft((current) => ({ ...current, [key]: change(current[key] as DraftItem[]) }));
   const changeItem = (key: string, itemId: string, change: (item: DraftItem) => DraftItem) =>
     changeItems(key, (items) => items.map((item) => (item.id === itemId ? change(item) : item)));
+
+  const ratio = values && getDayRatio(template, values, unit);
 
   /** Zaten ekli hareketler ikinci kez eklenmez; tür yalnızca boşsa dolar. */
   const copyDay = (field: ListField, items: Item[], type: string | undefined) =>
@@ -209,9 +215,27 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const renderField = (field: Field) => {
     if (field.kind === 'number') {
       const text = draft[field.key] as string;
+      const optional = field.primaryUnit && !isPrimary(template, field, unit);
+      const label = optional ? t('detail.optional', { label: field.label }) : field.label;
+      if (field.time) {
+        return (
+          <View key={field.key}>
+            <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
+            <TimeInput
+              label={field.label}
+              value={text}
+              theme={theme}
+              onChange={(next) => setText(field.key, next)}
+            />
+            {!isNumberValid(field, text, false) && (
+              <Text style={[styles.hint, { color: theme.danger }]}>{t('detail.invalidTime')}</Text>
+            )}
+          </View>
+        );
+      }
       return (
         <View key={field.key}>
-          <Text style={[styles.label, { color: theme.muted }]}>{field.label}</Text>
+          <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
           <View style={[styles.box, { backgroundColor: theme.card }]}>
             <TextInput
               value={text}
@@ -336,7 +360,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     const last = getLastList(habit.details, template, field, day);
     // Zaten eklenmiş hareketler ikinci kez kopyalanmaz.
     const copyable = last?.items.filter((item) => !names.includes(item.name));
-    const total = values ? getTotal(template, values) : 0;
+    const total = values ? getTotal(template, values, unit) : 0;
     const canCopyOther = getCopyDays(habit.details, template, field, day).length > 0;
     const lastType = last && habit.details?.[last.day]?.values.type;
 
@@ -466,7 +490,13 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
-        {template.fields.map(renderField)}
+        {getFields(template, unit).map(renderField)}
+        {ratio && (
+          <View accessible style={[styles.calculated, { backgroundColor: theme.subtle }]}>
+            <Text style={[styles.note, { color: theme.muted }]}>{t('detail.calculated')}</Text>
+            <Text style={[styles.title, { color: theme.text }]}>{ratio}</Text>
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -506,6 +536,7 @@ const styles = StyleSheet.create({
   choices: { marginTop: 0 },
   typing: { marginTop: 8 },
   chipText: { fontSize: 15, fontWeight: '600' },
+  calculated: { borderRadius: 16, padding: 16, gap: 2, marginTop: 20 },
   items: { gap: 12, marginTop: 12 },
   copy: {
     flexDirection: 'row',

@@ -14,8 +14,7 @@ import { t, tp } from './i18n';
 import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
 import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
-import { getTemplate } from './templates';
-import { normalizeUnit, unitLabel } from './units';
+import { unitLabel } from './units';
 
 /** Gün → değer */
 export type Series = Record<string, number>;
@@ -167,18 +166,6 @@ export function getFieldSeries(habit: Habit, key: string, start: string, end: st
       typeof values[key] === 'number' ? [[day, values[key]]] : [],
     ),
   );
-}
-
-/** İki alanın oranı, örn. ortalama tempo. Yalnızca ikisinin de girildiği günler katılır. */
-export function getRatio(habit: Habit, start: string, end: string): string | null {
-  const { ratio, unit } = getTemplate(habit.template);
-  if (!ratio || habit.skipAmount || normalizeUnit(habit.unit) !== normalizeUnit(unit ?? '')) return null;
-  const top = getFieldSeries(habit, ratio.of, start, end);
-  const bottom = getFieldSeries(habit, ratio.per, start, end);
-  const days = Object.keys(top).filter((day) => bottom[day] > 0);
-  if (days.length === 0) return null;
-  const sum = (series: Series) => days.reduce((total, day) => total + series[day], 0);
-  return ratio.format(sum(top) / sum(bottom));
 }
 
 const MAX_GROUPS = 5;

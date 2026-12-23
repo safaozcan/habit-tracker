@@ -11,7 +11,6 @@ import {
   getGroups,
   getLongestStreak,
   getRange,
-  getRatio,
   getWeekdayBars,
   getWeeks,
   getWeekTargets,
@@ -24,6 +23,7 @@ import { formatShort } from './dates';
 import { getCardColors } from './habitColors';
 import { GroupBars } from './GroupBars';
 import { useT } from './i18n';
+import { MoveCharts } from './MoveCharts';
 import type { Palette } from './palettes';
 import { StatTile } from './StatTile';
 import { getHabitStats } from './stats';
@@ -59,12 +59,25 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
 
   const amounts = getAmountSeries(habit, start, end);
 
-  const { fields, ratio } = getTemplate(habit.template);
+  const { fields } = getTemplate(habit.template);
   const list = habit.skipAmount ? undefined : fields.find((field) => field.kind === 'list');
   const { unit } = habit;
   const { theme, mark: color } = getCardColors(habit.color, palette, appTheme);
+  const moves = !habit.skipAmount && (habit.template === 'run' || habit.template === 'walk');
   const empty = count === 0 && Object.keys(amounts).length === 0;
-  const workouts = list && (
+  const special = moves ? (
+    <MoveCharts
+      key={`moves-${year}-${month}`}
+      habit={habit}
+      year={year}
+      month={month}
+      today={today}
+      empty={empty}
+      dailyTargets={month === null ? undefined : getDailyTargets(habit, buckets)}
+      color={color}
+      theme={theme}
+    />
+  ) : list && (
     <WorkoutCharts
       key={`workouts-${year}-${month}`}
       habit={habit}
@@ -82,7 +95,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     return (
       <View style={styles.content}>
         <Text style={[styles.empty, { color: appTheme.muted }]}>{t('chart.empty')}</Text>
-        {workouts}
+        {special}
       </View>
     );
   }
@@ -90,7 +103,6 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const amountDays = Object.keys(amounts);
   const total = sum(amounts);
   const planned = getHabitStats(habit, start, end, today)?.planned;
-  const tempo = getRatio(habit, start, end);
   // Yeni dönemde çubuk seçimi sıfırlansın.
   const period = `${year}-${month}`;
 
@@ -102,8 +114,8 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
     },
     { label: t('chart.tileStreak'), value: tp('common.days', getLongestStreak(habit, start, end, today)) },
   ];
-  // Antrenmanda toplam ve ortalama yerine kendi kutuları vardır.
-  if (amountDays.length > 0 && !list) {
+  // Antrenmanda, koşuda ve yürüyüşte toplam ve ortalama yerine kendi kutuları vardır.
+  if (amountDays.length > 0 && !special) {
     const best = amountDays.reduce((a, b) => (amounts[b] > amounts[a] ? b : a));
     tiles.push(
       {
@@ -118,7 +130,6 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
       },
     );
   }
-  if (ratio && tempo) tiles.push({ label: ratio.label, value: tempo });
 
   const weeks = month === null ? null : getWeeks(buckets[0].start, buckets[buckets.length - 1].end);
   // Ayın ilk ve son haftası komşu aya taşabilir; hedefle kıyas için o günler de sayılır.
@@ -153,7 +164,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   };
 
   const fieldCharts = fields.map((field) => {
-    if (habit.skipAmount) return null;
+    if (habit.skipAmount || moves) return null;
     if (field.kind === 'list') {
       // Haftalık toplam yukarıdadır; günlüğü yalnızca hedefle kıyas için gösterilir.
       return dailyTargets
@@ -184,8 +195,8 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
 
   return (
     <View style={styles.content}>
-      {workouts}
-      {list && fieldCharts}
+      {special}
+      {special && fieldCharts}
       <View style={styles.tiles}>
         {tiles.map((tile) => (
           <StatTile key={tile.label} {...tile} theme={theme} />
@@ -215,7 +226,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
         />
       )}
 
-      {!list && fieldCharts}
+      {!special && fieldCharts}
 
       <BarChart
         key={`weekdays-${period}`}
