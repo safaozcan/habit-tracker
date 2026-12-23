@@ -14,6 +14,8 @@ type NumberField = {
   kind: 'number';
   key: string;
   label: string;
+  /** Grafiğin başlığı; boşsa `label` */
+  chartLabel?: string;
   /** Boşsa alışkanlığın kendi birimi kullanılır. */
   unit?: string;
   integer?: boolean;
@@ -52,8 +54,6 @@ export type ListField = {
   totalLabel: string;
   /** Öğe bazında gelişim grafiğinin başlığı */
   progressLabel: string;
-  /** Gelişim grafiğinin ölçüsü; ilki hiç girilmediyse sıradaki kullanılır. */
-  best: { key: string; label: string; unit: string }[];
 };
 
 export type Field = NumberField | TextField | ListField;
@@ -158,6 +158,9 @@ export const TEMPLATES: Template[] = [
         get label() {
           return t('template.strength.duration.label');
         },
+        get chartLabel() {
+          return t('template.strength.duration.chartLabel');
+        },
         get unit() {
           return t('template.strength.duration.unit');
         },
@@ -209,24 +212,6 @@ export const TEMPLATES: Template[] = [
         get progressLabel() {
           return t('template.strength.exercises.progressLabel');
         },
-        best: [
-          {
-            key: 'weight',
-            get label() {
-              return t('template.strength.exercises.best.weight.label');
-            },
-            unit: 'kg',
-          },
-          {
-            key: 'reps',
-            get label() {
-              return t('template.strength.exercises.best.reps.label');
-            },
-            get unit() {
-              return t('template.strength.repsUnit');
-            },
-          },
-        ],
         rowTotal: ({ reps, weight = 0 }) => reps * weight,
         describeRows: (rows) => {
           const [first] = rows;

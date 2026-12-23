@@ -149,7 +149,7 @@ export function BarChart({ title, summary, bars, format, color, theme, target, c
   );
 }
 
-const AXIS_WIDTH = 40;
+const AXIS_WIDTH = 44;
 
 const styles = StyleSheet.create({
   card: { borderRadius: 20, padding: 16, gap: 8 },

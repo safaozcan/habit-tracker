@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
   side: { minWidth: 72 },
   back: { fontSize: 16 },
   title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
-  chipScroll: { flexGrow: 0, marginBottom: 4 },
+  chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 4 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   strong: { fontSize: 14, fontWeight: '600' },

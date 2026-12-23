@@ -1,6 +1,6 @@
 # Ağırlık detayları ve grafikleri: uygulama planı
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Ağırlık antrenmanına tür, süre, kas grubu ve gün seçerek kopyalama eklemek; grafikleri zenginleştirmek.
 
@@ -38,10 +38,10 @@
 - `TextField.options?: string[]`; `strength` alanları sırayla `type`, `duration`, `exercises`
 - `getDetailAmount(habit, day, details): number` (`records.ts`), `saveDetails(id, day, details, muscles?)`
 
-- [ ] Testler: 26 hazır hareketin hepsinin iki dilde de grubu var ve aynı; kullanıcının seçimi `muscleOf` ile bulunur;
+- [x] Testler: 26 hazır hareketin hepsinin iki dilde de grubu var ve aynı; kullanıcının seçimi `muscleOf` ile bulunur;
   bilinmeyen harekette `undefined`; eski 4000 kg kaydına yalnız tür eklenince `getDetailAmount` 4000, sonra süre
   eklenince yine 4000, hareketler silinince 0. Çalıştır, başarısız olduğunu gör.
-- [ ] Uygula, testler geçsin, commit.
+- [x] Uygula, testler geçsin, commit.
 
 ### Görev 2: Gün seçerek kopyalama
 
@@ -49,8 +49,8 @@
 
 **Produces:** `getCopyDays(all, template, field, day): { day: string; type?: string; items: Item[] }[]`, yeniden eskiye
 
-- [ ] Test: düzenlenen gün ve hareketsiz günler listede yok, sıra yeniden eskiye, tür dolu gelir.
-- [ ] Uygula: zaten ekli hareket eklenmez, tür yalnızca boşsa dolar. Testler geçsin, commit.
+- [x] Test: düzenlenen gün ve hareketsiz günler listede yok, sıra yeniden eskiye, tür dolu gelir.
+- [x] Uygula: zaten ekli hareket eklenmez, tür yalnızca boşsa dolar. Testler geçsin, commit.
 
 ### Görev 3: Hesaplar
 
@@ -65,10 +65,10 @@
   `getTypeCounts(workouts)`, `compareLastSameType(workouts)`
 - `getMonthWeeks(year, month): Bucket[]`, `getRangeTicks(min, max): number[]`, `smoothPath(points): string`
 
-- [ ] Testler: 80×5 → 93,3; 1 tekrar → ağırlığın kendisi; 13 tekrar → `null`; 31 Mart 2026 kıyası 1–28 Şubat;
+- [x] Testler: 80×5 → 93,3; 1 tekrar → ağırlığın kendisi; 13 tekrar → `null`; 31 Mart 2026 kıyası 1–28 Şubat;
   29 Şubat 2028 yıl kıyası 28 Şubat 2027'de biter; eşit ağırlıkta çok tekrar rekordur; Review Focus maddeleri;
   Aralık 2026 haftaları 1–6 ... 28–31; eğri noktaların aralığını aşmaz.
-- [ ] Uygula, testler geçsin, commit.
+- [x] Uygula, testler geçsin, commit.
 
 ### Görev 4: Grafikler
 
@@ -76,6 +76,6 @@
 
 **Consumes:** Görev 1 ve 3'ün bütün işlevleri.
 
-- [ ] Belgedeki 1–8 sırasıyla kur: özet kutuları, gelişim, haftalık kilo, rekorlar, kas grupları, türler, süre, bugünkü grafikler.
-- [ ] Web derlemesinde açık ve koyu temada, iki dilde, tek kayıtla ve boş dönemde ekranlara bak.
-- [ ] Bütün testler, lint, tip denetimi; commit, PR.
+- [x] Belgedeki 1–8 sırasıyla kur: özet kutuları, gelişim, haftalık kilo, rekorlar, kas grupları, türler, süre, bugünkü grafikler.
+- [x] Web derlemesinde açık ve koyu temada, iki dilde, tek kayıtla ve boş dönemde ekranlara bak.
+- [x] Bütün testler, lint, tip denetimi; commit, PR.

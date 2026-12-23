@@ -292,6 +292,7 @@
     "Legs"
   ],
   "template.strength.duration.label": "Duration (optional)",
+  "template.strength.duration.chartLabel": "Workout duration",
   "template.strength.duration.unit": "min",
   "template.strength.exercises.itemLabel": {
     "one": "exercise",
@@ -332,8 +333,6 @@
   "template.strength.exercises.copyLabel": "Copy last workout",
   "template.strength.exercises.totalLabel": "Total weight lifted",
   "template.strength.exercises.progressLabel": "Progress by exercise",
-  "template.strength.exercises.best.weight.label": "Heaviest set",
-  "template.strength.exercises.best.reps.label": "Most in one set",
   "template.strength.repsUnit": "reps",
   "template.run.label": "Running",
   "template.run.add": "Add details",
@@ -585,8 +584,6 @@
   "chart.tileAverage": "Daily average",
   "chart.tileAverageNote": "on days with an amount",
   "chart.tileHighest": "Highest",
-  "chart.progressRange": "{label}: first {first}, last {last}",
-  "chart.progressSingle": "{label}: {value}",
   "chart.weeksTitle": "Days done by week",
   "chart.weeksHint": "Tap a bar for details",
   "chart.monthsTitle": "Days done by month",
@@ -781,5 +778,47 @@
   "data.saveFailedMessage": "The last change couldn't be saved to your phone. Please try again.",
   "data.loadFailedTitle": "Couldn't load your data",
   "data.loadFailedMessage": "Your records haven't been deleted. Tap below to try again.",
-  "data.retry": "Try again"
+  "data.retry": "Try again",
+  "workout.compareNote": "Arrows compare with {start} – {end}",
+  "workout.up": "↑ {percent}%",
+  "workout.down": "↓ {percent}%",
+  "workout.same": "No change",
+  "workout.upLabel": "up {percent} percent from the previous period",
+  "workout.downLabel": "down {percent} percent from the previous period",
+  "workout.volume": "Total lifted",
+  "workout.workouts": "Workouts",
+  "workout.sets": "Sets",
+  "workout.reps": "Reps",
+  "workout.measure.weight": "Heaviest",
+  "workout.measure.max": "Est. 1RM",
+  "workout.measure.volume": "Volume",
+  "workout.measure.reps": "Most in one set",
+  "workout.maxHint": "An estimate of the most you could lift for one rep, based on sets of up to 12 reps.",
+  "workout.range": "First {first}, last {last}",
+  "workout.weeksTitle": "Weight lifted by week",
+  "workout.monthsTitle": "Weight lifted by month",
+  "workout.recordsTitle": "🏆 Records",
+  "workout.recordsNote": "All time",
+  "workout.showAll": "Show all",
+  "workout.showLess": "Show less",
+  "workout.record": "{weight} × {reps}",
+  "workout.musclesTitle": "Sets by muscle group",
+  "workout.now": "This period",
+  "workout.before": "Previous period",
+  "workout.typesTitle": "Workout types",
+  "workout.compareTitle": "Last {type} vs previous {type}",
+  "workout.compareDays": "{previous} → {last}",
+  "workout.muscleValue": "{name}: {value}, previously {previous}",
+  "workout.repsCount": {
+    "one": "{count} rep",
+    "other": "{count} reps"
+  },
+  "workout.setsCount": {
+    "one": "{count} set",
+    "other": "{count} sets"
+  },
+  "workout.count": {
+    "one": "{count} workout",
+    "other": "{count} workouts"
+  }
 }
