@@ -9,7 +9,7 @@ import { unitId, unitLabel, type UnitId } from './units';
  * Yeni tür eklemek için TEMPLATES'e bir kayıt eklemek yeterli; detay ekranı, kart özeti ve
  * geçmiş sayfası alanları buradan okur.
  */
-export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study' | 'sleep' | 'meditation';
+export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study' | 'sleep' | 'meditation' | 'savings';
 
 type NumberField = {
   kind: 'number';
@@ -618,6 +618,47 @@ export const TEMPLATES: Template[] = [
         },
         get shortLabel() {
           return t('mood.after');
+        },
+      },
+    ],
+  },
+  {
+    id: 'savings',
+    get label() {
+      return t('template.savings.label');
+    },
+    get addLabel() {
+      return t('template.savings.add');
+    },
+    get editLabel() {
+      return t('template.savings.edit');
+    },
+    get keywords() {
+      return keywordsOf('savings');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'amount',
+        get label() {
+          return t('template.savings.amount.label');
+        },
+        primary: true,
+      },
+      {
+        kind: 'text',
+        key: 'source',
+        get label() {
+          return t('template.savings.source.label');
+        },
+        get placeholder() {
+          return t('template.savings.source.placeholder');
+        },
+        get groupLabel() {
+          return t('template.savings.source.groupLabel');
+        },
+        get options() {
+          return tl('template.savings.source.options');
         },
       },
     ],
