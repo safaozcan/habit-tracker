@@ -4,6 +4,8 @@
 // üst, alt: görüntüden kesilecek durum çubuğu ve alt çizgi, görüntünün yüksekliğine oranla.
 // Çizimi Microsoft Edge ya da Chrome yapar; yeri farklıysa EDGE değişkeniyle verilir.
 
+/* global __dirname */
+
 const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
