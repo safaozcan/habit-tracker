@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { formatDate, formatShort } from './dates';
 import { t, useT } from './i18n';
 import type { Target } from './charts';
 import type { Habit } from './storage';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 import { getChange } from './workouts';
 
@@ -21,18 +22,38 @@ export type OwnChartsProps = {
   /** Ay görünümünde günlük hedefler */
   dailyTargets?: Target;
   color: string;
+  /** Kartların renkleri */
   theme: Theme;
+  /** Kartların dışında, sayfanın zemininde duran yazılar için */
+  pageTheme: Theme;
 };
 
-/** Özet kutusunun kıyas notu; önceki dönemde değer yoksa boştur. */
+/** Özet kutusunun kıyas notu; önceki dönemde değer yoksa ya da değer düştüyse boştur. */
 export function describeChange(current: number, previous: number): { note?: string; noteLabel?: string } {
   const percent = getChange(current, previous);
-  if (percent === null) return {};
+  if (percent === null || percent < 0) return {};
   if (percent === 0) return { note: t('workout.same') };
-  const params = { percent: Math.abs(percent) };
-  return percent > 0
-    ? { note: t('workout.up', params), noteLabel: t('workout.upLabel', params) }
-    : { note: t('workout.down', params), noteLabel: t('workout.downLabel', params) };
+  return { note: t('workout.up', { percent }), noteLabel: t('workout.upLabel', { percent }) };
+}
+
+/** Gelişim çizgisinin özeti: ilk ve son değer; son değer ilkinin gerisindeyse dönemin en iyisi */
+export function describeProgress(
+  values: number[],
+  format: (value: number) => string,
+  lowerIsBetter = false,
+): string {
+  if (values.length === 0) return '';
+  const [first, last] = [values[0], values[values.length - 1]];
+  if (values.length === 1) return format(first);
+  if (lowerIsBetter ? last <= first : last >= first) {
+    return t('workout.range', { first: format(first), last: format(last) });
+  }
+  return t('chart.best', { value: format(lowerIsBetter ? Math.min(...values) : Math.max(...values)) });
+}
+
+/** Günlük hedefe ulaşılan gün sayısı; hiç yoksa grafiğin nasıl okunacağı */
+export function describeReached(reached: number, total: number): string {
+  return reached > 0 ? t('move.targetDays', { reached, total }) : t('chart.weeksHint');
 }
 
 /** Puan grafiğinin ekseni */
@@ -43,14 +64,12 @@ export function formatRating(value: number): string {
   return t('rating.value', { value: formatAmount(Math.round(value * 10) / 10) });
 }
 
-/** Puanın önceki döneme göre farkı; önceki dönemde puan yoksa yazılmaz. */
+/** Puanın önceki döneme göre artışı; önceki dönemde puan yoksa ya da puan düştüyse yazılmaz. */
 export function describeRating(now: number, before: number | null): string | undefined {
   if (before === null) return undefined;
   const difference = Math.round((now - before) * 10) / 10;
-  if (difference === 0) return t('workout.same');
-  return t(difference > 0 ? 'rating.higher' : 'rating.lower', {
-    value: formatAmount(Math.abs(difference)),
-  });
+  if (difference < 0) return undefined;
+  return difference === 0 ? t('workout.same') : t('rating.higher', { value: formatAmount(difference) });
 }
 
 type CompareNoteProps = { previous: [string, string]; yearly: boolean; theme: Theme };
@@ -85,7 +104,7 @@ export function ChipRow<T extends string | null>({ options, selected, theme, onS
       {options.map(({ id, label }) => {
         const active = id === selected;
         return (
-          <Pressable
+          <Tap
             key={id ?? ''}
             onPress={() => onSelect(id)}
             accessibilityRole="button"
@@ -93,7 +112,7 @@ export function ChipRow<T extends string | null>({ options, selected, theme, onS
             style={[styles.chip, { backgroundColor: active ? theme.accent : theme.subtle }]}
           >
             <Text style={[styles.chipText, { color: active ? theme.onAccent : theme.text }]}>{label}</Text>
-          </Pressable>
+          </Tap>
         );
       })}
     </ScrollView>
@@ -111,6 +130,8 @@ type RowsCardProps = {
 
 /** Rekorlar ve kıyaslar: solda ad, sağda değer ve altında notu. Satır yoksa çizilmez. */
 export function RowsCard({ title, note, rows, theme, children }: RowsCardProps) {
+  // Büyük yazıda ad ile değer yan yana sığmaz; değer adın altına iner.
+  const stacked = useWindowDimensions().fontScale > 1.3;
   if (rows.length === 0) return null;
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
@@ -121,9 +142,9 @@ export function RowsCard({ title, note, rows, theme, children }: RowsCardProps) 
         <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>
       </View>
       {rows.map((row) => (
-        <View key={row.name} accessible style={[styles.row, { borderTopColor: theme.subtle }]}>
-          <Text style={[styles.name, { color: theme.text }]}>{row.name}</Text>
-          <View style={styles.texts}>
+        <View key={row.name} accessible style={[styles.row, stacked && styles.stacked, { borderTopColor: theme.subtle }]}>
+          <Text style={[styles.name, stacked && styles.fit, { color: theme.text }]}>{row.name}</Text>
+          <View style={[styles.texts, stacked && styles.start]}>
             <Text style={[styles.value, { color: theme.text }]}>{row.value}</Text>
             <Text style={[styles.note, { color: theme.muted }]}>{row.note}</Text>
           </View>
@@ -140,7 +161,10 @@ const styles = StyleSheet.create({
   note: { fontSize: 13 },
   center: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, paddingTop: 12 },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
   texts: { alignItems: 'flex-end', flexShrink: 1 },
+  start: { alignItems: 'flex-start' },
+  fit: { flex: 0 },
   name: { flex: 1, fontSize: 15 },
   value: { fontSize: 15, fontWeight: '700' },
   // Seçenekler kartın kenarına kadar kayabilsin.

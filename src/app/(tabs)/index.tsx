@@ -1,8 +1,8 @@
 import { router, useNavigation } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Sortable from 'react-native-sortables';
 
 import { addDays, dayLong, formatLong, formatShort, isDone } from '../../dates';
@@ -16,6 +16,8 @@ import { OtherHabits } from '../../OtherHabits';
 import { habitName } from '../../habitName';
 import { isSameName } from '../../presets';
 import { confirmUnmark } from '../../records';
+import { Sheet } from '../../Sheet';
+import { StatusBarCover } from '../../StatusBarCover';
 import type { Habit, HabitDraft } from '../../storage';
 import { normalizeUnit, unitLabel } from '../../units';
 
@@ -230,23 +232,18 @@ export default function TodayScreen() {
         )}
       </Animated.ScrollView>
 
-      <Modal
-        visible={adding}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => requestCloseRef.current()}
-      >
-        <SafeAreaProvider>
-          <NewHabit
-            takenNames={habits.map(habitName)}
-            theme={theme}
-            palette={palette}
-            onSave={saveNew}
-            onCancel={closeForm}
-            requestCloseRef={requestCloseRef}
-          />
-        </SafeAreaProvider>
-      </Modal>
+      <StatusBarCover theme={theme} />
+
+      <Sheet visible={adding} onRequestClose={() => requestCloseRef.current()}>
+        <NewHabit
+          takenNames={habits.map(habitName)}
+          theme={theme}
+          palette={palette}
+          onSave={saveNew}
+          onCancel={closeForm}
+          requestCloseRef={requestCloseRef}
+        />
+      </Sheet>
     </View>
   );
 }

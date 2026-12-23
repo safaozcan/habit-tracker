@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   addDays,
@@ -23,7 +23,10 @@ import { getCardColors } from '../../habitColors';
 import { NoteSheet } from '../../NoteSheet';
 import { confirmUnmark, getDailyGoal, getDaySummary, getRemaining } from '../../records';
 import { Segments } from '../../Segments';
+import { Sheet } from '../../Sheet';
 import { firstDay, lastDay, monthRange } from '../../stats';
+import { StatusBarCover } from '../../StatusBarCover';
+import { Tap } from '../../Tap';
 import { describeItems, getTemplate } from '../../templates';
 import { habitName } from '../../habitName';
 
@@ -62,9 +65,9 @@ export default function HistoryScreen() {
     return (
       <View style={[styles.missing, { backgroundColor: theme.background }]}>
         <Text style={[styles.text, { color: theme.muted }]}>{t('history.notFound')}</Text>
-        <Pressable onPress={goBack} accessibilityRole="button" hitSlop={12}>
+        <Tap onPress={goBack} accessibilityRole="button" hitSlop={12}>
           <Text style={[styles.text, styles.bold, { color: theme.text }]}>{t('history.goBack')}</Text>
-        </Pressable>
+        </Tap>
       </View>
     );
   }
@@ -93,7 +96,7 @@ export default function HistoryScreen() {
   const closeEditing = () => setEditing((current) => ({ ...current, visible: false }));
 
   const arrow = (direction: -1 | 1, enabled: boolean) => (
-    <Pressable
+    <Tap
       onPress={() => {
         setMonth(index + direction * (yearly ? 12 : 1));
         setSelected(null);
@@ -118,19 +121,17 @@ export default function HistoryScreen() {
         size={20}
         color={theme.text}
       />
-    </Pressable>
+    </Tap>
   );
 
   const hasPartial = (day: string) => habit.partial?.[day] !== undefined;
 
-  /** Yapılmamış günün durumu */
-  const missedText = (day: string) => {
-    if (hasPartial(day)) {
-      return (day === today && getRemaining(habit, day)) || t('history.goalNotReached');
-    }
+  /** İşaretlenmemiş günün durumu; eksiği değil, günün kendisini anlatır. */
+  const openText = (day: string) => {
+    if (hasPartial(day)) return (day === today && getRemaining(habit, day)) || t('history.started');
     if (isPaused(habit, day)) return t('history.paused');
-    if (!isExpected(habit, day)) return t('history.notPlanned');
-    return day === today ? t('history.notYet') : t('daySheet.missed');
+    if (!isExpected(habit, day)) return t('history.free');
+    return t(day === today ? 'history.waiting' : 'history.open');
   };
 
   const renderRecord = (day: string) => {
@@ -141,7 +142,7 @@ export default function HistoryScreen() {
       <>
         <Text style={[styles.recordDate, { color: theme.text }]}>{formatLong(day)}</Text>
         <Text style={[styles.text, { color: theme.muted }]}>
-          {done ? (getDaySummary(habit, day) ?? t('daySheet.done')) : missedText(day)}
+          {done ? (getDaySummary(habit, day) ?? t('daySheet.done')) : openText(day)}
         </Text>
         {goal && (
           <Text style={[styles.text, { color: theme.muted }]}>
@@ -166,15 +167,14 @@ export default function HistoryScreen() {
     onPress: () => void,
     kind: 'primary' | 'normal' | 'danger' = 'normal',
   ) => (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={[
         styles.button,
         kind === 'normal' && { backgroundColor: theme.subtle },
         kind === 'primary' && [styles.wide, { backgroundColor: theme.accent }],
         kind === 'danger' && styles.wide,
-        pressed && styles.pressed,
       ]}
     >
       <Text
@@ -185,7 +185,7 @@ export default function HistoryScreen() {
       >
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 
   const renderActions = (day: string) => {
@@ -229,7 +229,7 @@ export default function HistoryScreen() {
         ]}
       >
         <View style={styles.row}>
-          <Pressable
+          <Tap
             onPress={goBack}
             hitSlop={8}
             accessibilityRole="button"
@@ -237,7 +237,7 @@ export default function HistoryScreen() {
             style={[styles.round, { backgroundColor: theme.card }]}
           >
             <Ionicons name="arrow-back" size={20} color={theme.text} />
-          </Pressable>
+          </Tap>
           <Text
             style={[styles.title, { color: theme.text }]}
             accessibilityRole="header"
@@ -246,19 +246,15 @@ export default function HistoryScreen() {
             {habit.emoji} {habitName(habit)}
           </Text>
           {!readOnly && (
-            <Pressable
+            <Tap
               onPress={() => setFormVisible(true)}
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={t('history.editHabit', { name: habitName(habit) })}
-              style={({ pressed }) => [
-                styles.round,
-                { backgroundColor: theme.card },
-                pressed && styles.pressed,
-              ]}
+              style={[styles.round, { backgroundColor: theme.card }]}
             >
               <Ionicons name="pencil" size={18} color={theme.text} />
-            </Pressable>
+            </Tap>
           )}
         </View>
 
@@ -317,7 +313,7 @@ export default function HistoryScreen() {
                 const done = isDone(habit.done, day);
                 const enabled = canSelect(day);
                 return (
-                  <Pressable
+                  <Tap
                     key={day}
                     onPress={() => setSelected(day)}
                     disabled={!enabled}
@@ -325,7 +321,7 @@ export default function HistoryScreen() {
                     accessibilityState={{ selected: day === selected, disabled: !enabled }}
                     accessibilityLabel={t('history.dayLabel', {
                       date: formatLong(day),
-                      status: (done ? t('daySheet.done') : missedText(day)).toLocaleLowerCase(
+                      status: (done ? t('daySheet.done') : openText(day)).toLocaleLowerCase(
                         getLanguageTag(),
                       ),
                     })}
@@ -340,7 +336,7 @@ export default function HistoryScreen() {
                     >
                       <DayCircle habit={habit} day={day} size={34} colors={card} enabled={enabled} />
                     </View>
-                  </Pressable>
+                  </Tap>
                 );
               })}
             </View>
@@ -364,6 +360,7 @@ export default function HistoryScreen() {
           </>
         )}
       </ScrollView>
+      <StatusBarCover theme={theme} />
 
       <NoteSheet
         visible={noting.visible}
@@ -390,33 +387,26 @@ export default function HistoryScreen() {
         onClose={closeEditing}
       />
 
-      <Modal
-        visible={formVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => requestCloseRef.current()}
-      >
-        <SafeAreaProvider>
-          <HabitForm
-            habit={habit}
-            hasPastDays={first < today}
-            takenNames={habits.filter((item) => item.id !== id).map((item) => item.name)}
-            theme={theme}
-            palette={palette}
-            onSave={(draft) => {
-              updateHabit(habit.id, draft);
-              setFormVisible(false);
-            }}
-            onDelete={() => {
-              setFormVisible(false);
-              deleteHabit(habit.id);
-              goBack();
-            }}
-            onCancel={() => setFormVisible(false)}
-            requestCloseRef={requestCloseRef}
-          />
-        </SafeAreaProvider>
-      </Modal>
+      <Sheet visible={formVisible} onRequestClose={() => requestCloseRef.current()}>
+        <HabitForm
+          habit={habit}
+          hasPastDays={first < today}
+          takenNames={habits.filter((item) => item.id !== id).map(habitName)}
+          theme={theme}
+          palette={palette}
+          onSave={(draft) => {
+            updateHabit(habit.id, draft);
+            setFormVisible(false);
+          }}
+          onDelete={() => {
+            setFormVisible(false);
+            deleteHabit(habit.id);
+            goBack();
+          }}
+          onCancel={() => setFormVisible(false)}
+          requestCloseRef={requestCloseRef}
+        />
+      </Sheet>
     </>
   );
 }
@@ -433,7 +423,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabled: { opacity: 0.35 },
-  pressed: { opacity: 0.6 },
   title: { flex: 1, fontSize: 24, fontWeight: '800' },
   month: { flex: 1, textAlign: 'center', fontSize: 18, fontWeight: '700' },
   card: { borderRadius: 20, padding: 16, gap: 4 },

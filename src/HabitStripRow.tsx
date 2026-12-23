@@ -40,17 +40,23 @@ export function HabitStripRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={tp('strip.rowLabel', stats.count, { name: habitName(habit), percent })}
+        accessibilityLabel={
+          percent > 0
+            ? tp('strip.rowLabel', stats.count, { name: habitName(habit), percent })
+            : t('strip.openLabel', { name: habitName(habit) })
+        }
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         <Text style={styles.emoji}>{habit.emoji}</Text>
         <View style={styles.middle}>
-          <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+          <Text style={[styles.name, { color: theme.text }]} numberOfLines={3}>
             {habitName(habit)}
           </Text>
           {children}
         </View>
-        <Text style={[styles.percent, { color: theme.text }]}>{t('common.percent', { value: percent })}</Text>
+        <Text style={[styles.percent, { color: theme.text }]}>
+          {percent > 0 ? t('common.percent', { value: percent }) : ''}
+        </Text>
       </Pressable>
 
       {habit.deletedOn && (
@@ -82,7 +88,7 @@ const styles = StyleSheet.create({
   // Şeritler satırlar arasında hizalı kalsın.
   percent: { minWidth: 48, textAlign: 'right', fontSize: 16, fontWeight: '800' },
   deleted: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1 },
-  note: { flex: 1, fontSize: 13 },
+  note: { flex: 1, fontSize: 13, paddingVertical: 8 },
   hide: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' },
   hideText: { fontSize: 14, fontWeight: '700' },
 });

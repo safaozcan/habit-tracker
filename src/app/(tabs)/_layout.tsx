@@ -49,6 +49,7 @@ export default function TabLayout() {
         name="ozet"
         options={{
           title: t('tabs.summary'),
+          tabBarAccessibilityLabel: t('tabs.summary'),
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? 'bar-chart' : 'bar-chart-outline'}
@@ -62,6 +63,7 @@ export default function TabLayout() {
         name="ayarlar"
         options={{
           title: t('tabs.settings'),
+          tabBarAccessibilityLabel: t('tabs.settings'),
           tabBarIcon: ({ focused }) => (
             <Ionicons
               name={focused ? 'settings' : 'settings-outline'}

@@ -258,6 +258,23 @@ export function getRangeTicks(min: number, max: number): number[] {
 }
 
 /** Eksende yer kaplamasın diye: 12000 → "12 bin" */
+/** Yan yana iki eksen yazısının (örn. "Oca" ve "Şub") birbirine değmeden durabildiği aralık */
+const MIN_LABEL_GAP = 20;
+
+/** Eksen yazıları sığmayınca kaçta birinin yazılacağı. gap: iki yazının ortası arasındaki uzaklık */
+export function getLabelStep(gap: number, fontScale: number): number {
+  // Eksen yazıları en çok bu kadar büyür.
+  return Math.max(1, Math.ceil((MIN_LABEL_GAP * Math.min(Math.max(fontScale, 1), 1.1)) / gap));
+}
+
+/** Sütunların altındaki yazılardan sığanlar; ötekiler boş döner. */
+export function thinLabels(labels: string[], slotWidth: number, fontScale: number): string[] {
+  const filled = labels.flatMap((label, i) => (label === '' ? [] : [i]));
+  if (filled.length < 2) return labels;
+  const step = getLabelStep((filled[1] - filled[0]) * slotWidth, fontScale);
+  return labels.map((label, i) => (filled.indexOf(i) % step === 0 ? label : ''));
+}
+
 export function formatTick(value: number): string {
   return value >= 10_000 ? t('chart.thousand', { value: formatAmount(round(value / 1000)) }) : formatAmount(value);
 }

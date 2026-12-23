@@ -10,11 +10,10 @@ const DOT = 14;
 /** 3.75 → "3,8" */
 export const formatScore = (value: number) => formatAmount(Math.round(value * 10) / 10);
 
-/** 1.25 → "+1,3"; değişmediyse "0" */
-export function formatChange(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
-  return `${sign}${formatAmount(Math.abs(rounded))}`;
+/** Ruh hâlindeki artış: "+1,3"; artmadıysa null */
+export function formatRise({ before, after }: Mood): string | null {
+  const rise = Math.round((after - before) * 10) / 10;
+  return rise > 0 ? `+${formatAmount(rise)}` : null;
 }
 
 type Props = { moods: Mood[]; color: string; theme: Theme };
@@ -44,8 +43,10 @@ export function MoodChart({ moods, color, theme }: Props) {
         </Text>
         <Text style={[styles.note, { color: theme.muted }]}>{tp('mood.note', moods[0].count)}</Text>
       </View>
-      {moods.map(({ name, before, after }) => {
+      {moods.map((mood) => {
+        const { name, before, after } = mood;
         const label = name ?? t('mood.all');
+        const rise = formatRise(mood);
         return (
           <View
             key={name ?? ''}
@@ -61,9 +62,7 @@ export function MoodChart({ moods, color, theme }: Props) {
               <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
                 {label}
               </Text>
-              <Text style={[styles.value, { color: theme.text }]}>
-                {formatChange(after - before)}
-              </Text>
+              {rise && <Text style={[styles.value, { color: theme.text }]}>{rise}</Text>}
             </View>
             <View style={styles.track}>
               <View style={[styles.rail, { backgroundColor: theme.subtle }]} />

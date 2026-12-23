@@ -234,6 +234,8 @@ export function HabitsProvider({ children }: PropsWithChildren) {
 
   const selectLanguage = (choice: LanguageChoice) => {
     setLanguageChoice(choice);
+    // Yedek yüklenince çıkan pencere de yeni dilde olsun diye ekranların çizilmesi beklenmez.
+    setLanguage(resolveLanguage(choice, deviceCodes));
     saveLanguageChoice(choice).catch(() => {});
   };
 

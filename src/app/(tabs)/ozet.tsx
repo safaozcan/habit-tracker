@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatMonthYear, monthName } from '../../dates';
+import { formatMonthYear } from '../../dates';
 import { DaySheet } from '../../DaySheet';
 import { useHabits } from '../../HabitsContext';
 import { HabitStripRow } from '../../HabitStripRow';
@@ -15,6 +15,7 @@ import { MonthCalendar } from '../../MonthCalendar';
 import {
   getActiveDays,
   getDayRates,
+  getHeadline,
   getInsights,
   getMonthComparison,
   getMonthSummaries,
@@ -29,7 +30,9 @@ import {
   yearRange,
 } from '../../stats';
 import { Segments } from '../../Segments';
+import { StatusBarCover } from '../../StatusBarCover';
 import type { Habit } from '../../storage';
+import { Tap } from '../../Tap';
 import { YearGrid } from '../../YearGrid';
 import { YearTrend } from '../../YearTrend';
 import { habitName } from '../../habitName';
@@ -81,14 +84,15 @@ export default function SummaryScreen() {
     if (items.length === 0) return null;
     const percent = getOverallPercent(items.map((item) => item.stats));
     const rates = getDayRates(habits, start, end, today);
+    const activeDays = getActiveDays(rates);
     if (mode === 'year') {
       const isFirstWeek = start <= today && today <= `${year}-01-07`;
       return {
         mode,
-        percent,
         rates,
         months: getMonthSummaries(habits, rates, year, today),
-        activeDays: getActiveDays(rates),
+        headline: getHeadline({ year, month: null, percent, activeDays, isCurrent }),
+        activeText: activeDays > 0 ? tp('summary.activeDays', activeDays) : null,
         comparison: getYearComparison(habits, year, today, percent),
         // Birkaç günlük veriden sonuç çıkarılmaz.
         insights: isFirstWeek ? null : getYearInsights(habits, items, rates, year, today),
@@ -96,16 +100,16 @@ export default function SummaryScreen() {
     }
     return {
       mode,
-      percent,
       rates,
       days: rates.map(({ day }) => day),
+      headline: getHeadline({ year, month, percent, activeDays, isCurrent }),
       comparison: getMonthComparison(habits, year, month, today, percent),
       // Tek günlük veriden sonuç çıkarılmaz.
       insights: start === today ? null : getInsights(items, rates, start, end, today),
     };
     // Karşılaştırma ve içgörü metinleri hesapta üretilir; dil değişince yeniden kurulmalı.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, habits, items, year, month, start, end, today, language]);
+  }, [mode, habits, items, year, month, start, end, today, isCurrent, language]);
 
   const openMonth = (selectedMonth: number) => {
     setSelected(year * 12 + selectedMonth);
@@ -113,7 +117,7 @@ export default function SummaryScreen() {
   };
 
   const arrow = (direction: -1 | 1, enabled: boolean) => (
-    <Pressable
+    <Tap
       onPress={() => setSelected(index + direction * step)}
       disabled={!enabled}
       hitSlop={8}
@@ -127,15 +131,8 @@ export default function SummaryScreen() {
         size={20}
         color={theme.text}
       />
-    </Pressable>
+    </Tap>
   );
-
-  const sentence = (percent: number) =>
-    mode === 'year'
-      ? t('summary.hitYear', { year, percent })
-      : isCurrent
-        ? t('summary.hitCurrentMonth', { percent })
-        : t('summary.hitMonth', { month: monthName(month), percent });
 
   const header = (
     <View style={styles.header}>
@@ -164,9 +161,9 @@ export default function SummaryScreen() {
       {summary && (
         <>
           <View style={styles.sentence}>
-            <Text style={[styles.sentenceText, { color: theme.text }]}>
-              {sentence(summary.percent)}
-            </Text>
+            {summary.headline && (
+              <Text style={[styles.sentenceText, { color: theme.text }]}>{summary.headline}</Text>
+            )}
             {summary.comparison && (
               <Text style={[styles.comparison, { color: theme.text }]}>
                 {summary.comparison.text}
@@ -175,10 +172,8 @@ export default function SummaryScreen() {
             {summary.comparison?.note && (
               <Text style={[styles.note, { color: theme.muted }]}>{summary.comparison.note}</Text>
             )}
-            {summary.mode === 'year' && summary.activeDays > 0 && (
-              <Text style={[styles.comparison, { color: theme.text }]}>
-                {tp('summary.activeDays', summary.activeDays)}
-              </Text>
+            {summary.mode === 'year' && summary.activeText !== summary.headline && (
+              <Text style={[styles.comparison, { color: theme.text }]}>{summary.activeText}</Text>
             )}
           </View>
           {summary.mode === 'year' ? (
@@ -225,7 +220,7 @@ export default function SummaryScreen() {
 
   const footer = hiddenHabits.length > 0 && (
     <View style={styles.hidden}>
-      <Pressable
+      <Tap
         onPress={() => setShowHidden(!showHidden)}
         accessibilityRole="button"
         accessibilityState={{ expanded: showHidden }}
@@ -235,30 +230,30 @@ export default function SummaryScreen() {
           {t('summary.hiddenTitle', { count: hiddenHabits.length })}
         </Text>
         <Ionicons name={showHidden ? 'chevron-up' : 'chevron-down'} size={16} color={theme.muted} />
-      </Pressable>
+      </Tap>
       {showHidden &&
         hiddenHabits.map((habit) => (
           <View key={habit.id} style={[styles.hiddenRow, { backgroundColor: theme.card }]}>
-            <Text style={[styles.hiddenName, { color: theme.text }]} numberOfLines={1}>
+            <Text style={[styles.hiddenName, { color: theme.text }]} numberOfLines={2}>
               {habit.emoji} {habitName(habit)}
             </Text>
             <View style={styles.hiddenActions}>
-              <Pressable
+              <Tap
                 onPress={() => setHidden(habit.id, false)}
                 hitSlop={HIDDEN_SLOP}
                 accessibilityRole="button"
                 accessibilityLabel={t('summary.showLabel', { name: habitName(habit) })}
               >
                 <Text style={[styles.show, { color: theme.text }]}>{t('summary.show')}</Text>
-              </Pressable>
-              <Pressable
+              </Tap>
+              <Tap
                 onPress={() => confirmRemove(habit)}
                 hitSlop={HIDDEN_SLOP}
                 accessibilityRole="button"
                 accessibilityLabel={t('summary.deleteLabel', { name: habitName(habit) })}
               >
                 <Text style={[styles.show, { color: theme.danger }]}>{t('summary.deleteForever')}</Text>
-              </Pressable>
+              </Tap>
             </View>
           </View>
         ))}
@@ -315,6 +310,7 @@ export default function SummaryScreen() {
         style={{ backgroundColor: theme.background }}
         contentContainerStyle={[styles.list, { paddingTop: insets.top + 16 }]}
       />
+      <StatusBarCover theme={theme} />
       <DaySheet
         visible={sheet.visible}
         habits={habits}

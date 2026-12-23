@@ -2,7 +2,13 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { BarChart } from './BarChart';
-import { CompareNote, describeChange, RowsCard, type OwnChartsProps } from './chartParts';
+import {
+  CompareNote,
+  describeChange,
+  describeReached,
+  RowsCard,
+  type OwnChartsProps,
+} from './chartParts';
 import { getAmountSeries, getBuckets, getGroups, getMonthWeeks, round, toBars } from './charts';
 import { formatDate, formatMonth, formatShort } from './dates';
 import { dailyTargetOn } from './goals';
@@ -16,8 +22,12 @@ import type { Theme } from './theme';
 import { unitLabel } from './units';
 import { getPeriods } from './workouts';
 
+/** Bundan uzaktaki bitiş tahmini yazılmaz. */
+const MAX_FORECAST_YEARS = 2;
+
 type GoalCardProps = {
   goal: number;
+  today: string;
   progress: ReturnType<typeof getProgress>;
   format: (value: number) => string;
   color: string;
@@ -25,14 +35,16 @@ type GoalCardProps = {
 };
 
 /** Toplam hedefin ne kadarının dolduğu ve bu hızla ne zaman biteceği */
-function GoalCard({ goal, progress, format, color, theme }: GoalCardProps) {
+function GoalCard({ goal, today, progress, format, color, theme }: GoalCardProps) {
   const { t } = useT();
   const { total, ratio, reached, finish } = progress;
+  const isNear =
+    !!finish && Number(finish.slice(0, 4)) - Number(today.slice(0, 4)) <= MAX_FORECAST_YEARS;
   const forecast = reached
     ? t('savings.reached', { date: formatDate(reached) })
-    : finish
+    : isNear
       ? t('savings.finish', { month: formatMonth(finish) })
-      : t('savings.noForecast');
+      : t('savings.keepGoing');
   return (
     <View accessible style={[styles.card, { backgroundColor: theme.card }]}>
       <View style={styles.row}>
@@ -69,6 +81,7 @@ export function SavingsCharts({
   dailyTargets,
   color,
   theme,
+  pageTheme,
 }: OwnChartsProps) {
   const { t } = useT();
   const format = (value: number) =>
@@ -85,6 +98,7 @@ export function SavingsCharts({
   const goal = habit.savingsGoal ? (
     <GoalCard
       goal={habit.savingsGoal}
+      today={today}
       progress={getProgress(all, habit.savingsGoal, today)}
       format={format}
       color={color}
@@ -143,6 +157,12 @@ export function SavingsCharts({
   const average = count > 0 ? total / count : 0;
   const averageBefore = countBefore > 0 ? totalBefore / countBefore : 0;
 
+  const compares = [
+    describeChange(total, totalBefore),
+    describeChange(count, countBefore),
+    describeChange(average, averageBefore),
+  ].some(({ note }) => note);
+
   const growth = getGrowth(all, buckets, today);
   const reached = Object.keys(amounts).filter((day) => {
     const target = dailyTargetOn(habit, day);
@@ -152,7 +172,7 @@ export function SavingsCharts({
   return (
     <>
       {goal}
-      {countBefore > 0 && <CompareNote previous={previous} yearly={yearly} theme={theme} />}
+      {compares && <CompareNote previous={previous} yearly={yearly} theme={pageTheme} />}
       <View style={styles.tiles}>
         <StatTile
           label={t('savings.period')}
@@ -215,7 +235,7 @@ export function SavingsCharts({
       {total > 0 && dailyTargets && (
         <BarChart
           title={t('savings.days')}
-          summary={t('move.targetDays', { reached, total: count })}
+          summary={describeReached(reached, count)}
           bars={toBars(buckets, amounts, 'sum')}
           target={dailyTargets}
           format={format}

@@ -15,7 +15,9 @@ import {
   searchPresets,
   type PresetCategory,
 } from './presets';
+import { SheetHeader } from './SheetHeader';
 import type { HabitDraft } from './storage';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
 
@@ -86,15 +88,11 @@ export function NewHabit({
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.cancel, { color: theme.muted }]}>{t('common.cancel')}</Text>
-        </Pressable>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {t('newHabit.title')}
-        </Text>
-        <View style={styles.side} />
-      </View>
+      <SheetHeader
+        title={t('newHabit.title')}
+        theme={theme}
+        left={{ label: t('common.cancel'), onPress: onCancel }}
+      />
 
       <TextInput
         value={query}
@@ -121,7 +119,7 @@ export function NewHabit({
           {chips.map(({ id, label }) => {
             const selected = id === category;
             return (
-              <Pressable
+              <Tap
                 key={label}
                 onPress={() => setCategory(id)}
                 accessibilityRole="button"
@@ -135,7 +133,7 @@ export function NewHabit({
                 <Text style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}>
                   {label}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </ScrollView>
@@ -164,7 +162,7 @@ export function NewHabit({
               customTaken && styles.disabled,
             ]}
           >
-            <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={1}>
+            <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={2}>
               {customTaken
                 ? t('newHabit.alreadyAdded', { name: customName })
                 : customName
@@ -235,15 +233,6 @@ export function NewHabit({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  side: { minWidth: 72 },
-  cancel: { fontSize: 16 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
   search: {
     borderRadius: 16,
     paddingHorizontal: 16,
@@ -266,7 +255,7 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 15, fontWeight: '600' },
   list: { paddingHorizontal: 20, gap: 8 },
   custom: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, alignItems: 'center' },
-  customText: { fontSize: 16, fontWeight: '700' },
+  customText: { fontSize: 16, fontWeight: '700', textAlign: 'center' },
   section: { fontSize: 14, fontWeight: '600', marginTop: 16, marginLeft: 4 },
   pressed: { opacity: 0.6 },
   disabled: { opacity: 0.45 },

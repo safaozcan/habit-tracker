@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong, formatMonth } from './dates';
 import { useT } from './i18n';
+import { SheetHeader } from './SheetHeader';
+import { Tap } from './Tap';
 import type { CopyDay, ListField, Row } from './templates';
 import type { Theme } from './theme';
 
@@ -34,15 +36,11 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.back, { color: theme.muted }]}>{t('common.back')}</Text>
-        </Pressable>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {t('copyDay.title')}
-        </Text>
-        <View style={styles.side} />
-      </View>
+      <SheetHeader
+        title={t('copyDay.title')}
+        theme={theme}
+        left={{ label: t('common.back'), onPress: onCancel }}
+      />
 
       {types.length > 1 && (
         <ScrollView
@@ -54,7 +52,7 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
           {chips.map(({ id, label }) => {
             const selected = id === type;
             return (
-              <Pressable
+              <Tap
                 key={id ?? ''}
                 onPress={() => setType(id)}
                 accessibilityRole="button"
@@ -64,7 +62,7 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
                 <Text style={[styles.strong, { color: selected ? theme.onAccent : theme.text }]}>
                   {label}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </ScrollView>
@@ -93,7 +91,7 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
                   { backgroundColor: theme.card, borderColor: open ? theme.text : theme.card },
                 ]}
               >
-                <Pressable
+                <Tap
                   onPress={() => setOpenDay(open ? null : item.day)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
@@ -123,7 +121,7 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
                       {item.items.map(({ name }) => name).join(', ')}
                     </Text>
                   )}
-                </Pressable>
+                </Tap>
                 {open && (
                   <>
                     <Pressable
@@ -158,10 +156,6 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 16 },
-  side: { minWidth: 72 },
-  back: { fontSize: 16 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
   chipScroll: { flexGrow: 0, flexShrink: 0, marginBottom: 4 },
   chips: { gap: 8, paddingHorizontal: 20 },
   chip: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },

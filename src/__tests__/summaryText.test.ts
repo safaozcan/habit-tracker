@@ -48,7 +48,7 @@ describe('İngilizce çıktı', () => {
       'December 12: 2 of 3 habits done',
     );
     expect(describeDay({ day: '2026-12-12', done: 0, tracked: 1 }, TODAY)).toBe(
-      'December 12: 1 habit not done',
+      'December 12: 1 habit planned',
     );
     const month: MonthSummary = { month: 2, percent: 74, tracked: 31, active: 22, isFuture: false };
     expect(describeMonth(month)).toBe('March: at least one habit on 22 of 31 days, 74% of goals');

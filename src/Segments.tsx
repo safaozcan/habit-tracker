@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 
 type Props<T extends string> = {
@@ -14,7 +15,7 @@ export function Segments<T extends string>({ options, selected, theme, onSelect 
   return (
     <View style={[styles.segments, { backgroundColor: theme.subtle }]} accessibilityRole="tablist">
       {options.map(({ id, label }) => (
-        <Pressable
+        <Tap
           key={id}
           onPress={() => onSelect(id)}
           accessibilityRole="tab"
@@ -24,7 +25,7 @@ export function Segments<T extends string>({ options, selected, theme, onSelect 
           <Text style={[styles.text, { color: id === selected ? theme.text : theme.muted }]}>
             {label}
           </Text>
-        </Pressable>
+        </Tap>
       ))}
     </View>
   );

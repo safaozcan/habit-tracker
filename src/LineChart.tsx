@@ -1,8 +1,8 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { formatTick, getRangeTicks } from './charts';
+import { formatTick, getLabelStep, getRangeTicks } from './charts';
 import { smoothPath, type Point } from './curve';
 import { useT } from './i18n';
 import type { Theme } from './theme';
@@ -108,6 +108,10 @@ export function LineChart({
     const ratio = (value - bottom) / (top - bottom);
     return (inverted ? ratio : 1 - ratio) * HEIGHT;
   };
+  const { fontScale } = useWindowDimensions();
+  const labelStep =
+    axis.length > 1 ? getLabelStep(toX(axis[1].at) - toX(axis[0].at), fontScale) : 1;
+  const labels = axis.filter((_, i) => i % labelStep === 0);
   const places = points.map(({ at, value }) => ({ x: toX(at), y: toY(value) }));
   const text =
     selected === null
@@ -199,7 +203,7 @@ export function LineChart({
       </View>
       <View style={styles.axis}>
         {width > 0 &&
-          axis.map(({ at, label }) => (
+          labels.map(({ at, label }) => (
             <Text
               key={at}
               maxFontSizeMultiplier={1.1}
@@ -221,10 +225,11 @@ const styles = StyleSheet.create({
   small: { fontSize: 11, lineHeight: 14 },
   chart: { flexDirection: 'row', marginTop: 12 },
   ticks: { width: AXIS_WIDTH, height: HEIGHT },
-  tick: { position: 'absolute', left: 0, right: 8, textAlign: 'right' },
+  // "51,5 bin" gibi uzun sayılar kartın iç boşluğuna taşar, kesilmez.
+  tick: { position: 'absolute', left: -10, right: 8, textAlign: 'right' },
   plot: { flex: 1, height: HEIGHT },
   overflow: { overflow: 'visible' },
-  axis: { height: 15, marginLeft: AXIS_WIDTH },
+  axis: { height: 18, marginLeft: AXIS_WIDTH },
   axisText: { position: 'absolute', width: 44, textAlign: 'center' },
   sparkline: { height: 32, marginTop: 6 },
 });
