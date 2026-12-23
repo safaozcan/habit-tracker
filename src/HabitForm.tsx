@@ -70,7 +70,7 @@ export function HabitForm({
   const [color, setColor] = useState(
     initial.color ? resolveHabitColor(initial.color, palette) : colors[0].hex,
   );
-  const { mark, badge } = getCardColors(color, palette, theme);
+  const { mark, badge } = getCardColors(color, palette);
 
   const [choosingLook, setChoosingLook] = useState(false);
 

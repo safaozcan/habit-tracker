@@ -76,7 +76,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   const { fields } = getTemplate(habit.template);
   const list = habit.skipAmount ? undefined : fields.find((field) => field.kind === 'list');
   const { unit } = habit;
-  const { theme, mark: color } = getCardColors(habit.color, palette, appTheme);
+  const { theme, mark: color } = getCardColors(habit.color, palette);
   const empty = count === 0 && Object.keys(amounts).length === 0;
   // Kendi grafikleri olan detay türleri
   const Own = habit.skipAmount ? undefined : OWN_CHARTS[habit.template];

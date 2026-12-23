@@ -32,7 +32,7 @@ export function HabitStripRow({
   children,
 }: Props) {
   const { t, tp } = useT();
-  const { theme } = getCardColors(habit.color, palette, appTheme);
+  const { theme } = getCardColors(habit.color, palette);
   const percent = getPercent(stats);
 
   return (

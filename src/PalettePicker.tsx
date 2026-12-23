@@ -17,10 +17,9 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
   return (
     <View style={styles.grid} accessibilityRole="radiogroup">
       {PALETTES.map((palette) => {
-        const { id, light, dark, habitColors } = palette;
+        const { id, habitColors } = palette;
         const name = paletteName(palette);
         const active = id === selected;
-        const colors = habitColors?.map(({ hex }) => hex) ?? [light.accent, dark.accent];
         return (
           <Pressable
             key={id}
@@ -43,9 +42,9 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
               </View>
             </View>
             <View style={styles.dots}>
-              {colors.map((hex, i) => (
+              {habitColors.map(({ hex }) => (
                 <View
-                  key={i}
+                  key={hex}
                   style={[styles.dot, { backgroundColor: hex, borderColor: theme.text + '26' }]}
                 />
               ))}
@@ -70,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  // Her satırda 5 renk: 5 × 20 + 4 × 5. Geniş telefonda son satır yarım kalmasın.
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, width: 120 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1 },
 });

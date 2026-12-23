@@ -68,7 +68,7 @@ export default function HistoryScreen() {
     );
   }
 
-  const card = getCardColors(habit.color, palette, theme);
+  const card = getCardColors(habit.color, palette);
   const first = firstDay(habit);
   const last = lastDay(habit, today);
   const readOnly = habit.deletedOn !== undefined;
