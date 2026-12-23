@@ -7,12 +7,15 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
+      "bundleIdentifier": "com.safaozcan.habittracker",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
+      "package": "com.safaozcan.habittracker",
       "adaptiveIcon": {
         "backgroundColor": "#0F3D2E",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -61,6 +64,12 @@
     "experiments": {
       "typedRoutes": true
     },
+    "extra": {
+      "eas": {
+        "projectId": "aa32f063-c2a4-4811-8f9c-ee66d69bdfcd"
+      }
+    },
+    "owner": "safaozcan35",
     "locales": {
       "tr": "./assets/locales/tr.json",
       "en": "./assets/locales/en.json"
