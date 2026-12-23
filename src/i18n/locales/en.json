@@ -283,6 +283,16 @@
   "template.strength.add": "Add details",
   "template.strength.edit": "Edit details",
   "template.strength.keywords": "weight* workout* exercise* sport* gym fitness* strength lifting push pull legs chest* muscle*",
+  "template.strength.type.label": "Workout type (optional)",
+  "template.strength.type.placeholder": "E.g. Upper body",
+  "template.strength.type.groupLabel": "Weight lifted by type",
+  "template.strength.type.options": [
+    "Push",
+    "Pull",
+    "Legs"
+  ],
+  "template.strength.duration.label": "Duration (optional)",
+  "template.strength.duration.unit": "min",
   "template.strength.exercises.itemLabel": {
     "one": "exercise",
     "other": "exercises"
@@ -421,6 +431,26 @@
   "detail.addItem": "+ Add {item}",
   "detail.invalidNumber": "Enter a valid number (up to 2 decimals, e.g. 2.5).",
   "detail.total": "Total {amount}",
+  "detail.newOption": "+ New",
+  "detail.copyOther": "Copy another day",
+  "detail.copyOtherHint": "Pick from a list",
+  "copyDay.title": "Day to copy",
+  "copyDay.all": "All",
+  "copyDay.copy": {
+    "one": "Copy {count} exercise",
+    "other": "Copy {count} exercises"
+  },
+  "copyDay.nothing": "All of these exercises are already added",
+  "copyDay.hint": "Sets, reps and weights come along. You can change them after copying.",
+  "item.muscleChoose": "Choose muscle group",
+  "item.muscleLabel": "{name}, muscle group: {muscle}",
+  "muscle.chest": "Chest",
+  "muscle.back": "Back",
+  "muscle.shoulders": "Shoulders",
+  "muscle.arms": "Arms",
+  "muscle.legs": "Legs",
+  "muscle.core": "Core",
+  "muscle.other": "Other",
   "item.decrease": "{name}, remove a {row}",
   "item.increase": "{name}, add a {row}",
   "item.change": "{name}, change",

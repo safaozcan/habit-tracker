@@ -1,6 +1,7 @@
 import { setLanguage, tl } from '../i18n';
 import {
   describeItems,
+  getCopyDays,
   getRelevantTemplates,
   getTemplate,
   summarize,
@@ -13,7 +14,7 @@ import {
 afterEach(() => setLanguage('tr'));
 
 const ids = (name: string) => getRelevantTemplates(name, 'amount').map((template) => template.id);
-const listField = () => getTemplate('strength').fields[0] as ListField;
+const listField = () => getTemplate('strength').fields.find(({ kind }) => kind === 'list') as ListField;
 const fieldByKey = (id: 'run' | 'reading', key: string): Field =>
   getTemplate(id).fields.find((field) => field.key === key) as Field;
 
@@ -110,5 +111,33 @@ describe('şablon birimleri ve düğme metinleri', () => {
 
   it('anahtar kelime listesinde boş öğe yok', () => {
     for (const item of TEMPLATES) expect(item.keywords.filter((word) => word === '')).toEqual([]);
+  });
+});
+
+describe('gün seçerek kopyalama', () => {
+  const strength = (type?: string, names: string[] = []): Details => ({
+    template: 'strength',
+    values: {
+      ...(type && { type }),
+      ...(names.length > 0 && { exercises: names.map((name) => ({ name, sets: [{ reps: 5 }] })) }),
+    },
+  });
+
+  it('düzenlenen günü ve hareketsiz günleri atlar, yeniden eskiye sıralar', () => {
+    const days = getCopyDays(
+      {
+        '2026-12-15': strength('Push', ['Dips']),
+        '2026-12-20': strength(undefined, ['Squat']),
+        '2026-12-21': strength('Pull'),
+        '2026-12-22': strength('Pull', ['Deadlift']),
+      },
+      getTemplate('strength'),
+      listField(),
+      '2026-12-22',
+    );
+    expect(days.map(({ day, type }) => [day, type])).toEqual([
+      ['2026-12-20', undefined],
+      ['2026-12-15', 'Push'],
+    ]);
   });
 });

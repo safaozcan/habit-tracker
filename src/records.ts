@@ -5,7 +5,7 @@ import { formatLong } from './dates';
 import { t } from './i18n';
 import { dailyTargetOn } from './goals';
 import type { Habit } from './storage';
-import { summarize, type Details } from './templates';
+import { getTemplate, getTotal, summarize, type Details } from './templates';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
 
@@ -50,6 +50,19 @@ export function setRecord(habit: Habit, day: string, record: DayRecord | null): 
     details,
     partial: Object.keys(partial).length > 0 ? partial : undefined,
   };
+}
+
+const hasItems = (details: Details | undefined) =>
+  !!details && Object.values(details.values).some((value) => Array.isArray(value) && value.length > 0);
+
+/** Kaydedilen detayların gün toplamı */
+export function getDetailAmount(habit: Habit, day: string, details: Details): number {
+  const template = getTemplate(details.template);
+  // Hareketler gelmeden önce girilmiş bir toplam, boş kaydetmekle ya da yalnızca tür eklemekle kaybolmasın.
+  if (template.fixedUnit && !hasItems(details) && !hasItems(habit.details?.[day])) {
+    return getAmount(habit, day);
+  }
+  return getTotal(template, details.values);
 }
 
 /** Günlük hedefi değişen alışkanlığın o günkü kaydını yeni hedefe göre yeniden değerlendirir. */

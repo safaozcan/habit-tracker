@@ -30,6 +30,8 @@ type TextField = {
   placeholder?: string;
   /** Miktarın bu metne göre dağılımını gösteren grafiğin başlığı */
   groupLabel: string;
+  /** Hazır seçenekler. Varsa seçim düğmeleriyle yapılır; başka bir metin de yazılabilir. */
+  options?: string[];
 };
 
 export type ListField = {
@@ -134,6 +136,32 @@ export const TEMPLATES: Template[] = [
       return keywordsOf('strength');
     },
     fields: [
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.strength.type.label');
+        },
+        get placeholder() {
+          return t('template.strength.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.strength.type.groupLabel');
+        },
+        get options() {
+          return tl('template.strength.type.options');
+        },
+      },
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.strength.duration.label');
+        },
+        get unit() {
+          return t('template.strength.duration.unit');
+        },
+      },
       {
         kind: 'list',
         key: 'exercises',
@@ -564,6 +592,22 @@ export function getLastList(
   return null;
 }
 
+export type CopyDay = { day: string; type?: string; items: Item[] };
+
+/** Listesi kopyalanabilecek diğer günler, yeniden eskiye */
+export function getCopyDays(
+  all: DetailsByDay,
+  template: Template,
+  field: ListField,
+  day: string,
+): CopyDay[] {
+  return otherDays(all, template, day).flatMap(([key, { values }]) => {
+    const items = values[field.key] as Item[] | undefined;
+    if (!items?.length) return [];
+    return [{ day: key, type: typeof values.type === 'string' ? values.type : undefined, items }];
+  });
+}
+
 /** Daha önce girilmiş öğeler, adına göre tekil; değerler en son girilendir. */
 export function getUsedItems(
   all: DetailsByDay,
@@ -586,9 +630,10 @@ export function getRecentTexts(
   template: Template,
   key: string,
   day: string,
+  limit = 3,
 ): string[] {
   const texts = otherDays(all, template, day).flatMap(([, { values }]) =>
     typeof values[key] === 'string' ? [values[key]] : [],
   );
-  return [...new Set(texts)].slice(0, 3);
+  return [...new Set(texts)].slice(0, limit);
 }

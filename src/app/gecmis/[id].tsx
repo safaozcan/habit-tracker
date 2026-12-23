@@ -382,8 +382,8 @@ export default function HistoryScreen() {
         habit={habit}
         day={editing.day}
         theme={theme}
-        onSave={(details) => {
-          saveDetails(habit.id, editing.day, details);
+        onSave={(details, muscles) => {
+          saveDetails(habit.id, editing.day, details, muscles);
           closeEditing();
         }}
         onClose={closeEditing}

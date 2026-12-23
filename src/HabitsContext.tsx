@@ -24,12 +24,13 @@ import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
 import { resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
+import type { CustomMuscles } from './muscles';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
 import { habitName } from './habitName';
 import { isSameName } from './presets';
 import { addAmount, completeDay } from './quickAdd';
-import { getAmount, rejudgeDay, setNote, setRecord, type DayRecord } from './records';
+import { getDetailAmount, rejudgeDay, setNote, setRecord, type DayRecord } from './records';
 import { hasHistory } from './stats';
 import {
   loadHabits,
@@ -48,7 +49,7 @@ import {
   type HabitDraft,
   type ThemeMode,
 } from './storage';
-import { getTemplate, getTotal, type Details } from './templates';
+import type { Details } from './templates';
 import type { Theme } from './theme';
 import { useToday } from './useToday';
 
@@ -93,7 +94,8 @@ type HabitsValue = {
   /** Günün notunu kaydeder; boş yazı notu siler. İşareti değiştirmez. */
   saveNote: (id: string, day: string, note: string) => void;
   /** Günün detaylarını kaydeder; günlük hedefin altında kalmıyorsa gün yapıldı sayılır. */
-  saveDetails: (id: string, day: string, details: Details) => void;
+  /** @param muscles Bu sırada kas grubu seçilen hareketler */
+  saveDetails: (id: string, day: string, details: Details, muscles?: CustomMuscles) => void;
 };
 
 /** Formdaki ayarları uygular; eski günler eski hedefiyle kalır. */
@@ -323,17 +325,20 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       setHabits((current) =>
         current.map((habit) => (habit.id === id ? setNote(habit, day, note) : habit)),
       ),
-    saveDetails: (id, day, details) =>
+    saveDetails: (id, day, details, muscles) => {
       changeDay(id, day, (habit) => {
-        const template = getTemplate(details.template);
-        const amount = getTotal(template, details.values);
-        if (Object.keys(details.values).length === 0) {
-          // Detaylar gelmeden önce girilmiş bir toplam, boş kaydetmekle kaybolmasın.
-          const keepsOld = template.fixedUnit && !habit.details?.[day];
-          return { amount: keepsOld ? getAmount(habit, day) : 0 };
-        }
-        return template.id === 'amount' ? { amount } : { amount, details };
-      }),
+        const amount = getDetailAmount(habit, day, details);
+        const empty = Object.keys(details.values).length === 0;
+        return empty || details.template === 'amount' ? { amount } : { amount, details };
+      });
+      if (muscles) {
+        setHabits((current) =>
+          current.map((habit) =>
+            habit.id === id ? { ...habit, muscles: { ...habit.muscles, ...muscles } } : habit,
+          ),
+        );
+      }
+    },
   };
 
   return <HabitsContext.Provider value={value}>{children}</HabitsContext.Provider>;

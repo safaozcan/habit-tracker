@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
@@ -12,20 +13,28 @@ import {
   type ListField,
 } from './templates';
 import { useT } from './i18n';
+import { muscleLabel, MUSCLES, presetMuscle, type MuscleId } from './muscles';
 import type { Theme } from './theme';
 
 type Props = {
   field: ListField;
   item: DraftItem;
   theme: Theme;
+  /** Hareketin kas grubu; seçilmediyse undefined */
+  muscle: MuscleId | undefined;
+  onMuscle: (muscle: MuscleId) => void;
   onChange: (item: DraftItem) => void;
   onRename: () => void;
   onDelete: () => void;
 };
 
 /** Liste öğesi (örn. hareket): adı, satır sayısı ve her satırın kendi değerleri */
-export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: Props) {
+export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRename, onDelete }: Props) {
   const { t } = useT();
+  const [choosing, setChoosing] = useState(false);
+  // Hazır hareketlerin grubu bellidir; yalnızca kullanıcının ekledikleri değiştirilir.
+  const fixed = presetMuscle(item.name) !== undefined;
+  const tag = muscle ? muscleLabel(muscle) : t('item.muscleChoose');
   const { rows } = field;
   const count = parseCount(field, item.count);
   const visible = getVisibleRows(field, item);
@@ -82,6 +91,17 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
           <Ionicons name="pencil" size={14} color={theme.muted} />
         </Pressable>
         <Pressable
+          onPress={() => setChoosing(!choosing)}
+          disabled={fixed}
+          hitSlop={10}
+          accessibilityRole={fixed ? 'text' : 'button'}
+          accessibilityLabel={t('item.muscleLabel', { name: item.name, muscle: tag })}
+          accessibilityState={fixed ? undefined : { expanded: choosing }}
+          style={[styles.tag, { backgroundColor: theme.subtle }]}
+        >
+          <Text style={[styles.tagText, { color: theme.text }]}>{tag}</Text>
+        </Pressable>
+        <Pressable
           onPress={onDelete}
           hitSlop={12}
           accessibilityRole="button"
@@ -90,6 +110,30 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
           <Ionicons name="trash-outline" size={20} color={theme.danger} />
         </Pressable>
       </View>
+
+      {choosing && !fixed && (
+        <View style={styles.muscles}>
+          {MUSCLES.map((id) => {
+            const selected = id === muscle;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => {
+                  onMuscle(id);
+                  setChoosing(false);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={[styles.muscle, { backgroundColor: selected ? theme.accent : theme.subtle }]}
+              >
+                <Text style={[styles.link, { color: selected ? theme.onAccent : theme.text }]}>
+                  {muscleLabel(id)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       <View style={styles.row}>
         <Text style={[styles.countLabel, { color: theme.text }]}>{rows.countLabel}</Text>
@@ -211,5 +255,9 @@ const styles = StyleSheet.create({
   columnLabel: { flex: 1, fontSize: 13, textAlign: 'center' },
   cell: { flex: 1 },
   note: { fontSize: 14 },
+  tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  tagText: { fontSize: 13, fontWeight: '600' },
+  muscles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  muscle: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   link: { fontSize: 15, fontWeight: '600' },
 });
