@@ -121,13 +121,13 @@ export function weekStart(key: string): string {
   return addDays(key, -weekdayIndex(key));
 }
 
-/** Pazartesiyle başlayan haftada yapılan gün sayısı */
-export function countWeek(done: Record<string, number>, monday: string): number {
-  return Array.from({ length: 7 }, (_, i) => addDays(monday, i)).filter((day) => isDone(done, day))
-    .length;
+/** Günün içinde olduğu hafta, Pazartesiden Pazara. */
+export function weekDays(key: string): string[] {
+  const monday = weekStart(key);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 }
 
-/** İçinde bulunulan haftada (Pazartesi-Pazar) yapılan gün sayısı. */
-export function getWeekCount(done: Record<string, number>, today: string): number {
-  return countWeek(done, weekStart(today));
+/** Günün içinde olduğu haftada (Pazartesi-Pazar) yapılan gün sayısı */
+export function countWeek(done: Record<string, number>, key: string): number {
+  return weekDays(key).filter((day) => isDone(done, day)).length;
 }

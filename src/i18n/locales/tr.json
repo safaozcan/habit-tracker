@@ -379,13 +379,13 @@
   "today.emptyFirst": "Küçük bir adımla başla: aşağıdaki + ile ilk alışkanlığını ekle.",
   "today.paused": "Ara verilenler",
   "cardPart.week.label": "Haftalık durum",
-  "cardPart.week.note": "Bu hafta kaç gün yapıldığı",
+  "cardPart.week.note": "Haftada kaç gün yapıldığı",
   "cardPart.streak.label": "Seriler",
   "cardPart.streak.note": "🔥 Günlük ve 🏆 haftalık seri",
   "cardPart.today.label": "Günün özeti",
   "cardPart.today.note": "Seçili günün miktarı, detayı ve notu",
-  "cardPart.days.label": "Son 7 gün",
-  "cardPart.days.note": "Gün gün yapılanlar",
+  "cardPart.days.label": "Haftanın günleri",
+  "cardPart.days.note": "Pazartesiden Pazara yapılanlar",
   "card.opensHistory": "Kayıtları açar",
   "card.moveUp": "Yukarı taşı",
   "card.moveDown": "Aşağı taşı",
@@ -393,6 +393,10 @@
   "card.weekProgress": {
     "one": "Bu hafta {value} gün",
     "other": "Bu hafta {value} gün"
+  },
+  "card.otherWeekProgress": {
+    "one": "O hafta {value} gün",
+    "other": "O hafta {value} gün"
   },
   "card.dayLine": "{day}: {text}",
   "card.dailyGoal": "Günlük hedef: {goal}",
@@ -402,6 +406,10 @@
   "card.weekHistoryLabel": {
     "one": "{name}: bu hafta {count} gün yapıldı. Geçmişi aç",
     "other": "{name}: bu hafta {count} gün yapıldı. Geçmişi aç"
+  },
+  "card.otherWeekHistoryLabel": {
+    "one": "{name}: o hafta {count} gün yapıldı. Geçmişi aç",
+    "other": "{name}: o hafta {count} gün yapıldı. Geçmişi aç"
   },
   "daySheet.done": "Yapıldı",
   "daySheet.missed": "Yapılmadı",
@@ -686,7 +694,6 @@
   "form.missing.name": "isim",
   "form.missing.unit": "ölçü birimi",
   "form.missing.days": "en az bir gün",
-  "form.missing.weeklyTarget": "haftalık hedef",
   "form.missing.reminderDay": "hatırlatma günü",
   "form.name": "İsim",
   "form.lookLabel": "Emoji ve renk seç",
@@ -711,7 +718,6 @@
   "form.goalCount": "Haftada kaç gün",
   "form.goalDays": "Belirli günler",
   "form.whichDays": "Hangi günler?",
-  "form.weeklyQuestion": "Haftada kaç gün?",
   "form.weeklyEveryDay": "Haftada kaç gün? Her gün",
   "form.weeklyPicked": {
     "one": "Haftada kaç gün? {count} gün",

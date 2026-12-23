@@ -1,14 +1,15 @@
 import {
   addDays,
+  countWeek,
   dayName,
   formatDate,
   formatLong,
   formatMonth,
   formatMonthYear,
   formatShort,
-  getWeekCount,
   monthName,
   weekdayLabels,
+  weekDays,
   weekStart,
 } from '../dates';
 import { setLanguage } from '../i18n';
@@ -59,6 +60,13 @@ test('hafta Pazartesi başlar', () => {
   expect(weekStart(TODAY)).toBe(TODAY);
 });
 
+test('hafta günleri Pazartesiden Pazara sıralanır', () => {
+  const week = weekDays('2026-12-20');
+  expect(week).toHaveLength(7);
+  expect([week[0], week[6]]).toEqual(['2026-12-14', '2026-12-20']);
+  expect(weekDays(TODAY)[0]).toBe(TODAY);
+});
+
 describe('günlük seri', () => {
   const streak = (done: Record<string, number>, today: string) =>
     getStreak(makeHabit({ done }), today);
@@ -96,7 +104,7 @@ describe('haftalık seri', () => {
   });
 
   test('hafta sayısı yalnızca Pazartesi-Pazar arasıdır', () => {
-    expect(getWeekCount(twoWeeks, '2026-12-20')).toBe(2);
-    expect(getWeekCount(twoWeeks, TODAY)).toBe(0);
+    expect(countWeek(twoWeeks, '2026-12-20')).toBe(2);
+    expect(countWeek(twoWeeks, TODAY)).toBe(0);
   });
 });

@@ -14,21 +14,17 @@ type Props = {
   day: string;
   size: number;
   colors: CardColors;
-  /** Bugünü belirten çerçeve */
-  outlined?: boolean;
   /** Seçilemeyen (gelecekteki) günlerin zemini çizilmez. */
   enabled?: boolean;
 };
 
 /** Gün numarası: yapıldıysa dolu, günlük hedefin altında kaldıysa miktarı kadar soldan dolu */
-export function DayCircle({ habit, day, size, colors, outlined, enabled = true }: Props) {
+export function DayCircle({ habit, day, size, colors, enabled = true }: Props) {
   const { theme, mark, onMark } = colors;
   const done = isDone(habit.done, day);
   const progress = done ? 0 : (getProgress(habit, day) ?? 0);
   const background = done ? mark : isExpected(habit, day) ? theme.subtle : undefined;
-  const border = outlined
-    ? { borderWidth: 2, borderColor: mark }
-    : enabled && !background && { borderWidth: 1, borderColor: theme.subtle };
+  const border = enabled && !background && { borderWidth: 1, borderColor: theme.subtle };
   const box = { width: size, height: size, borderRadius: size / 2 };
 
   const number = (color: string) => (

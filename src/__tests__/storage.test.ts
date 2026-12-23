@@ -1,12 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
-  loadHabits,
   initialLanguageChoice,
+  loadHabits,
+  loadHiddenParts,
   loadLanguageChoice,
   loadStoredLanguageChoice,
   removeFromBackups,
   saveHabits,
+  saveHiddenParts,
   saveLanguageChoice,
 } from '../storage';
 import { setLanguage } from '../i18n';
@@ -159,4 +161,10 @@ describe('hazır kimliği olmayan eski kayıtlar', () => {
     await store([{ ...FIRST_VERSION, name: 'Kitap oku', presetId: 'drink-more-water' }]);
     expect((await loadHabits())[0].presetId).toBe('drink-more-water');
   });
+});
+
+test('kart ayarına dokunulmadıysa günler gizlidir, açılınca açık kalır', async () => {
+  expect(await loadHiddenParts()).toEqual(['days']);
+  await saveHiddenParts([]);
+  expect(await loadHiddenParts()).toEqual([]);
 });

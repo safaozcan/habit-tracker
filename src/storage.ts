@@ -97,6 +97,8 @@ const THEME_KEY = 'theme.v1';
 const LANGUAGE_KEY = 'language.v1';
 const PALETTE_KEY = 'palette.v1';
 const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
+/** Ayara hiç dokunulmadıysa günler gizlidir; kartlar kısa kalır, daha çoğu ekrana sığar. */
+const DEFAULT_HIDDEN_PARTS: CardPart[] = ['days'];
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
 type StoredHabit = Omit<
@@ -219,7 +221,7 @@ export function savePaletteId(id: PaletteId): Promise<void> {
 export async function loadHiddenParts(): Promise<CardPart[]> {
   const raw = await AsyncStorage.getItem(HIDDEN_PARTS_KEY);
   // Ayarlardan kaldırılmış bölümler, eskiden gizlenmiş olsa da yeniden görünür.
-  const stored: string[] = raw ? JSON.parse(raw) : [];
+  const stored: string[] = raw ? JSON.parse(raw) : DEFAULT_HIDDEN_PARTS;
   return CARD_PARTS.map(({ id }) => id).filter((id) => stored.includes(id));
 }
 
