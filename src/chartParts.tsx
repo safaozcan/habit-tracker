@@ -35,6 +35,9 @@ export function describeChange(current: number, previous: number): { note?: stri
     : { note: t('workout.down', params), noteLabel: t('workout.downLabel', params) };
 }
 
+/** Puan grafiğinin ekseni */
+export const RATING_TICKS = [1, 2, 3, 4, 5];
+
 /** 4.25 → "4,3 / 5" */
 export function formatRating(value: number): string {
   return t('rating.value', { value: formatAmount(Math.round(value * 10) / 10) });

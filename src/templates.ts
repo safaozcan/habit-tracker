@@ -1,5 +1,6 @@
 import { formatAmount, parseAmount } from './amount';
 import { allMessages, t, tl, tp, type MessageKey } from './i18n';
+import { formatDuration } from './duration';
 import { fold } from './presets';
 import { unitId, unitLabel, type UnitId } from './units';
 
@@ -8,7 +9,7 @@ import { unitId, unitLabel, type UnitId } from './units';
  * Yeni tür eklemek için TEMPLATES'e bir kayıt eklemek yeterli; detay ekranı, kart özeti ve
  * geçmiş sayfası alanları buradan okur.
  */
-export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study';
+export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study' | 'sleep';
 
 type NumberField = {
   kind: 'number';
@@ -27,7 +28,12 @@ type NumberField = {
   primaryUnit?: UnitId;
   /** Dakika ve saniye olarak girilir: "32:06"; dakika olarak saklanır. */
   time?: boolean;
+  /** Bu iki saat alanı girildiyse değer aralarındaki süredir (saat cinsinden) ve elle yazılmaz. */
+  between?: [start: string, end: string];
 };
+
+/** Günün saati; "23:30" olarak saklanır. */
+type ClockField = { kind: 'clock'; key: string; label: string };
 
 type TextField = {
   kind: 'text';
@@ -63,7 +69,7 @@ export type ListField = {
   progressLabel: string;
 };
 
-export type Field = NumberField | TextField | RatingField | ListField;
+export type Field = NumberField | TextField | RatingField | ClockField | ListField;
 
 export type Row = Record<string, number>;
 /** `name` öğenin adı, diğer anahtar (örn. "sets") alt satırlarıdır. */
@@ -500,6 +506,54 @@ export const TEMPLATES: Template[] = [
       },
     ],
   },
+  {
+    id: 'sleep',
+    get label() {
+      return t('template.sleep.label');
+    },
+    get addLabel() {
+      return t('template.sleep.add');
+    },
+    get editLabel() {
+      return t('template.sleep.edit');
+    },
+    unit: 'hour',
+    units: ['hour'],
+    get keywords() {
+      return keywordsOf('sleep');
+    },
+    fields: [
+      {
+        kind: 'clock',
+        key: 'bed',
+        get label() {
+          return t('template.sleep.bed.label');
+        },
+      },
+      {
+        kind: 'clock',
+        key: 'wake',
+        get label() {
+          return t('template.sleep.wake.label');
+        },
+      },
+      {
+        kind: 'number',
+        key: 'hours',
+        get label() {
+          return t('template.sleep.hours.label');
+        },
+        between: ['bed', 'wake'],
+      },
+      {
+        kind: 'rating',
+        key: 'quality',
+        get label() {
+          return t('template.sleep.quality.label');
+        },
+      },
+    ],
+  },
 ];
 
 export function getTemplate(id: TemplateId): Template {
@@ -566,7 +620,7 @@ export function getDayRatio(template: Template, values: Values, unit: string): s
 
 /** Alanlar, birimi seçilebilen türlerde ana alan başta olacak şekilde */
 export function getFields(template: Template, unit: string): Field[] {
-  if (!template.units) return template.fields;
+  if (!template.units || template.units.length === 1) return template.fields;
   const main = template.fields.filter((field) => isPrimary(template, field, unit));
   return [...main, ...template.fields.filter((field) => !main.includes(field))];
 }
@@ -574,6 +628,36 @@ export function getFields(template: Template, unit: string): Field[] {
 /** Sayı alanının yazımı: süre "32:06", tam dakikaysa "32" */
 function formatNumber(field: NumberField, value: number): string {
   return field.time && Math.round(value * 60) % 60 !== 0 ? formatTime(value) : formatAmount(value);
+}
+
+/** "7:30" → "07:30", "23" → "23:00"; boşsa undefined, hatalıysa null */
+export function parseClock(text: string): string | null | undefined {
+  if (text.trim() === '' || text.trim() === ':') return undefined;
+  const match = /^(\d{1,2})(?::(\d{0,2}))?$/.exec(text.trim());
+  if (!match || Number(match[1]) > 23 || Number(match[2] || 0) > 59) return null;
+  return `${match[1].padStart(2, '0')}:${(match[2] || '0').padStart(2, '0')}`;
+}
+
+/** "23:30" → 1410 */
+export function clockMinutes(clock: string): number {
+  const [hour, minute] = clock.split(':').map(Number);
+  return hour * 60 + minute;
+}
+
+/** İki saatin arası, saat cinsinden; gece yarısını aşabilir. Biri yoksa ya da ikisi aynıysa null */
+function getBetween(field: Field, values: Record<string, unknown>): number | null {
+  if (field.kind !== 'number' || !field.between) return null;
+  const [start, end] = field.between.map((key) => {
+    const value = values[key];
+    return typeof value === 'string' ? parseClock(value) : undefined;
+  });
+  if (!start || !end || start === end) return null;
+  return round(((clockMinutes(end) - clockMinutes(start) + 1440) % 1440) / 60);
+}
+
+/** Değer başka alanlardan mı hesaplanıyor? Öyleyse elle yazılmaz ve karttan değiştirilmez. */
+export function isCalculated(field: Field, values: Record<string, unknown>): boolean {
+  return getBetween(field, values) !== null;
 }
 
 /** Günün `done` içine yazılacak toplamı */
@@ -598,6 +682,19 @@ export function summarize(details: Details, habitUnit: string): string {
   const parts = getFields(template, habitUnit).flatMap((field) => {
     const value = details.values[field.key];
     if (value === undefined) return [];
+    if (field.kind === 'clock') {
+      // İki saat de girildiyse süreyle birlikte yazılır.
+      const paired = template.fields.some(
+        (item) => item.kind === 'number' && item.between?.includes(field.key) && isCalculated(item, details.values),
+      );
+      return paired ? [] : [`${field.label} ${value}`];
+    }
+    if (field.kind === 'number' && field.between) {
+      const times = isCalculated(field, details.values)
+        ? [field.between.map((key) => details.values[key]).join(' – ')]
+        : [];
+      return [...times, formatDuration(Number(value) * 60)];
+    }
     if (field.kind === 'number') return [`${formatNumber(field, Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
     if (field.kind === 'rating') {
@@ -740,6 +837,12 @@ export function parseDraft({ fields }: Template, draft: Draft): Values | null {
         items.push({ name: draftItem.name, [field.rows.key]: rows });
       }
       if (items.length > 0) values[field.key] = items;
+    } else if (isCalculated(field, draft)) {
+      values[field.key] = getBetween(field, draft)!;
+    } else if (field.kind === 'clock') {
+      const clock = parseClock(value as string);
+      if (clock === null) return null;
+      if (clock) values[field.key] = clock;
     } else if (field.kind === 'number') {
       const parsed = parseNumber(field, value as string, false);
       if (parsed === null) return null;

@@ -127,7 +127,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('no-sugar', 'quit', '🍭', 'times', red),
   preset('tell-partner-love', 'social', '❤️', 'times', pink),
   preset('get-up-first-alarm', 'sleep', '🔔', 'times', orange),
-  preset('sleep-8-hours', 'sleep', '😴', 'hour', purple),
+  preset('sleep-8-hours', 'sleep', '😴', 'hour', purple, 'sleep'),
   preset('declutter', 'order', '📦', 'piece', gray),
   preset('watch-ted-talk', 'learn', '🎤', 'piece', red),
   preset('eat-vegetarian', 'food', '🥕', 'times', green),

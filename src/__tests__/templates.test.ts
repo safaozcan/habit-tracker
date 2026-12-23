@@ -7,6 +7,7 @@ import {
   getRelevantTemplates,
   getTemplate,
   getTotal,
+  parseClock,
   parseDraft,
   toDraft,
   summarize,
@@ -106,6 +107,7 @@ describe('şablon birimleri ve düğme metinleri', () => {
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
       ['Miktar ekle', 'Miktarı düzenle'],
+      ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
     ]);
   });
@@ -211,5 +213,33 @@ describe('ders alanları', () => {
     expect(ids('Ders çalış')).toContain('study');
     expect(ids('Enstrüman çal')).toContain('study');
     expect(ids('Su iç')).not.toContain('study');
+  });
+});
+
+describe('uyku alanları', () => {
+  const sleep = getTemplate('sleep');
+  const draft = { bed: '', wake: '', hours: '', quality: '' };
+
+  it('süre saatlerden hesaplanır, gece yarısını aşar', () => {
+    const values = parseDraft(sleep, { ...draft, bed: '23:30', wake: '6:50', quality: '4' });
+    expect(values).toEqual({ bed: '23:30', wake: '06:50', hours: 7.33, quality: 4 });
+    expect(getTotal(sleep, values!, 'hour')).toBe(7.33);
+    expect(summarize({ template: 'sleep', values: values! }, 'hour')).toBe(
+      '23:30 – 06:50 · 7 sa 20 dk · Kalite 4/5',
+    );
+  });
+
+  it('elle yazılan süre yalnızca iki saat birden girilmediyse geçerlidir', () => {
+    expect(parseDraft(sleep, { ...draft, hours: '7,5' })).toEqual({ hours: 7.5 });
+    const values = parseDraft(sleep, { ...draft, bed: '23', hours: '8' });
+    expect(values).toEqual({ bed: '23:00', hours: 8 });
+    expect(summarize({ template: 'sleep', values: values! }, 'hour')).toBe('Yatış saati 23:00 · 8 sa');
+    expect(parseDraft(sleep, { ...draft, bed: '00:15', wake: '08:15', hours: 'x' })).toMatchObject({ hours: 8 });
+  });
+
+  it('hatalı saat kaydedilmez', () => {
+    expect(['24:00', '7:60', 'x', ':30'].map(parseClock)).toEqual([null, null, null, null]);
+    expect(['', ':', '7', '7:', '7:5'].map(parseClock)).toEqual([undefined, undefined, '07:00', '07:00', '07:05']);
+    expect(parseDraft(sleep, { ...draft, bed: '25:00' })).toBeNull();
   });
 });
