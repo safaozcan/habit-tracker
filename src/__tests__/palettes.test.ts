@@ -44,6 +44,12 @@ describe.each(PALETTES)('$id', (palette) => {
     for (const { hex } of colors) expect(hex).toMatch(/^#[0-9A-F]{6}$/);
   });
 
+  test('hazır renklerin karşılıkları paletin renkleridir', () => {
+    if (!palette.baseColors) return;
+    expect(palette.baseColors).toHaveLength(HABIT_COLORS.length);
+    for (const id of palette.baseColors) expect(colors.map((color) => color.id)).toContain(id);
+  });
+
   test('renkler birbirine Makarondakilerden daha yakın değil', () => {
     expect(closest(colors.map(({ hex }) => hex))).toBeGreaterThanOrEqual(closest(hexes('makaron')));
   });
@@ -88,6 +94,11 @@ test('eski 8 renkle kaydedilen alışkanlıklar her temada ayrı renk alır, tem
     expect(new Set(resolved).size).toBe(HABIT_COLORS.length);
   }
   const night = getPalette('gece');
+  // Hazır alışkanlıklar kendi tonunda kalır: su mavi, koşu turuncu.
+  const [, blue, , , orange] = HABIT_COLORS;
+  expect(resolveHabitColor(blue.hex, night)).toBe('#1F55A8');
+  expect(resolveHabitColor(orange.hex, night)).toBe('#A84A22');
+  expect(resolveHabitColor(blue.hex, getPalette('makaron'))).toBe('#F8BFA9');
   const [first] = hexes('makaron');
   expect(hexes('gece')).toContain(resolveHabitColor(first, night));
   expect(resolveHabitColor(first, getPalette('makaron'))).toBe(first);

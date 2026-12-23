@@ -25,6 +25,10 @@ export function resolveHabitColor(hex: string, palette: Palette): string {
   const target = getHabitColors(palette);
   if (target.some((item) => item.hex === hex)) return hex;
 
+  const baseId = palette.baseColors?.[HABIT_COLORS.findIndex((item) => item.hex === hex)];
+  const base = target.find((item) => item.id === baseId);
+  if (base) return base.hex;
+
   const source = [HABIT_COLORS, ...PALETTES.map(getHabitColors)].find((list) =>
     list.some((item) => item.hex === hex),
   );

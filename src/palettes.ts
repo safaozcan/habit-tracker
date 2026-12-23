@@ -32,6 +32,11 @@ export type Palette = {
   /** Kart renkleri koyu; üstlerindeki yazı açık renk */
   darkCards?: boolean;
   habitColors: HabitColor[];
+  /**
+   * HABIT_COLORS'ın sırasıyla (mor, mavi, turkuaz, yeşil, turuncu, kırmızı, pembe, gri) bu paletteki karşılıkları;
+   * böylece hazır alışkanlıklar kendi tonunda kalır. Yoksa (Makaron ve Gökkuşağı) renkler palete eşit dağılır.
+   */
+  baseColors?: string[];
 };
 
 export const PALETTES: Palette[] = [
@@ -63,6 +68,10 @@ export const PALETTES: Palette[] = [
       light: { color: '#185F3B', onColor: '#FFFFFF' },
       dark: { color: '#6FD49B', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'wisteria', 'coolBlue', 'mossyLake', 'clover',
+      'melon', 'pomegranateFlower', 'peony', 'pebble',
+    ],
     habitColors: [
       { id: 'peony', hex: '#F2A3C1' },
       { id: 'pomegranateFlower', hex: '#F6908D' },
@@ -114,6 +123,10 @@ export const PALETTES: Palette[] = [
       light: { color: '#165E46', onColor: '#FFFFFF' },
       dark: { color: '#6CD3A9', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'stormViolet', 'cornflower', 'turquoiseBay', 'highland',
+      'sunset', 'redCloud', 'dawnPink', 'rainCloud',
+    ],
     habitColors: [
       { id: 'dawnPink', hex: '#F3B2C7' },
       { id: 'redCloud', hex: '#F08E8E' },
@@ -166,6 +179,10 @@ export const PALETTES: Palette[] = [
       dark: { color: '#A8E6BF', onColor: '#0F2A1B' },
     },
     darkCards: true,
+    baseColors: [
+      'ink', 'cobalt', 'petrol', 'forest',
+      'rust', 'crimson', 'wine', 'graphite',
+    ],
     habitColors: [
       { id: 'wine', hex: '#8A2F4B' },
       { id: 'pomegranate', hex: '#A8324A' },
@@ -217,6 +234,10 @@ export const PALETTES: Palette[] = [
       light: { color: '#1B432B', onColor: '#FFFFFF' },
       dark: { color: '#8FD3A4', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'dustyPlum', 'slate', 'lake', 'moss',
+      'brick', 'terracotta', 'driedRose', 'stone',
+    ],
     habitColors: [
       { id: 'driedRose', hex: '#C2938D' },
       { id: 'terracotta', hex: '#CC8977' },
@@ -235,7 +256,7 @@ export const PALETTES: Palette[] = [
       { id: 'mist', hex: '#9DBCC9' },
       { id: 'slate', hex: '#8399AF' },
       { id: 'storm', hex: '#9395C4' },
-      { id: 'damsonPlum', hex: '#AC90B0' },
+      { id: 'dustyPlum', hex: '#AC90B0' },
       { id: 'stone', hex: '#A89E92' },
       { id: 'ash', hex: '#B4B7B8' },
     ],
@@ -268,6 +289,10 @@ export const PALETTES: Palette[] = [
       light: { color: '#195844', onColor: '#FFFFFF' },
       dark: { color: '#7AD7B2', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'amethyst', 'bellflower', 'waterMint', 'rosemary',
+      'ginger', 'poppy', 'camellia', 'lilacGray',
+    ],
     habitColors: [
       { id: 'camellia', hex: '#F6A9CD' },
       { id: 'geranium', hex: '#F58397' },
@@ -319,6 +344,10 @@ export const PALETTES: Palette[] = [
       light: { color: '#2F5E14', onColor: '#FFFFFF' },
       dark: { color: '#A4D86C', onColor: '#0E1A12' },
     },
+    baseColors: [
+      'fig', 'aegean', 'mintLemon', 'oliveBranch',
+      'orangePeel', 'tomato', 'pinkGrapefruit', 'sandstone',
+    ],
     habitColors: [
       { id: 'pinkGrapefruit', hex: '#F9A6B5' },
       { id: 'sourCherry', hex: '#F18792' },
