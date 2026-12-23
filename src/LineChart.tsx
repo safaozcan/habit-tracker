@@ -71,6 +71,11 @@ type Props = {
   points: LinePoint[];
   axis: { at: number; label: string }[];
   format: (value: number) => string;
+  /** Verilmezse değerlere göre bulunur; küçükten büyüğe */
+  ticks?: number[];
+  tickLabel?: (value: number) => string;
+  /** Küçük değer yukarıda, örn. tempo */
+  inverted?: boolean;
   color: string;
   theme: Theme;
   /** Başlığın altındaki seçenekler */
@@ -78,16 +83,31 @@ type Props = {
 };
 
 /** Çizgi grafik. Bir noktaya dokununca tarihi ve değeri yazar; ekseni sıfırdan başlamayabilir. */
-export function LineChart({ title, summary, points, axis, format, color, theme, children }: Props) {
+export function LineChart({
+  title,
+  summary,
+  points,
+  axis,
+  format,
+  ticks: givenTicks,
+  tickLabel = formatTick,
+  inverted = false,
+  color,
+  theme,
+  children,
+}: Props) {
   const { t } = useT();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const pressedX = useRef(0);
   const values = points.map(({ value }) => value);
-  const ticks = getRangeTicks(Math.min(...values), Math.max(...values));
+  const ticks = givenTicks ?? getRangeTicks(Math.min(...values), Math.max(...values));
   const [bottom, top] = [ticks[0], ticks[ticks.length - 1]];
   const toX = (at: number) => INSET + at * (width - 2 * INSET);
-  const toY = (value: number) => HEIGHT - ((value - bottom) / (top - bottom)) * HEIGHT;
+  const toY = (value: number) => {
+    const ratio = (value - bottom) / (top - bottom);
+    return (inverted ? ratio : 1 - ratio) * HEIGHT;
+  };
   const places = points.map(({ at, value }) => ({ x: toX(at), y: toY(value) }));
   const text =
     selected === null
@@ -124,7 +144,7 @@ export function LineChart({ title, summary, points, axis, format, color, theme, 
               numberOfLines={1}
               style={[styles.small, styles.tick, { color: theme.muted, top: toY(tick) - 7 }]}
             >
-              {formatTick(tick)}
+              {tickLabel(tick)}
             </Text>
           ))}
         </View>

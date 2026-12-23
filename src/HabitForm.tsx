@@ -82,7 +82,7 @@ export function HabitForm({
   const [choosingUnit, setChoosingUnit] = useState(unit === '');
   const [skipAmount, setSkipAmount] = useState(initial.skipAmount ?? false);
   const [template, setTemplate] = useState(initial.template ?? 'amount');
-  const { fixedUnit } = getTemplate(template);
+  const { fixedUnit, units } = getTemplate(template);
   const templates = getRelevantTemplates(name, template);
   const [weeklyTarget, setWeeklyTarget] = useState(initial.weeklyTarget ?? 7);
   // İki seçim de saklanır; türler arasında gidip gelince girilen kaybolmaz.
@@ -101,7 +101,7 @@ export function HabitForm({
   const [reminder, setReminder] = useState(initial.reminder);
   const parsedDailyTarget = parseAmount(dailyTarget);
   // Günlük hedef yoksa kartta "+" çıkmaz, eklenecek miktar da sorulmaz.
-  const showsQuickAdd = !skipAmount && !!parsedDailyTarget && getAmountKey(template) !== null;
+  const showsQuickAdd = !skipAmount && !!parsedDailyTarget && getAmountKey(template, unit) !== null;
   const quickAddInvalid =
     showsQuickAdd && quickAddText.trim() !== '' && parseAmount(quickAddText) === null;
   // Alan görünmüyorsa içindeki yazı kaydetmeyi engellemesin.
@@ -372,7 +372,9 @@ export function HabitForm({
                   theme={theme}
                   onPress={() => {
                     setTemplate(item.id);
-                    if (item.unit) {
+                    // Zaten uygun bir birimi varsa kayıtların anlamı değişmesin diye korunur.
+                    const current = unitId(unit);
+                    if (item.unit && !(current && item.units?.includes(current))) {
                       setUnit(item.unit);
                       setCustomUnit(false);
                     }
@@ -408,7 +410,7 @@ export function HabitForm({
               <View
                 style={[styles.panel, styles.chips, styles.units, { backgroundColor: theme.card }]}
               >
-                {UNIT_IDS.map((item) => (
+                {(units ?? UNIT_IDS).map((item) => (
                   <Chip
                     key={item}
                     label={unitLabel(item, 2)}
@@ -421,16 +423,18 @@ export function HabitForm({
                     }}
                   />
                 ))}
-                <Chip
-                  label={t('form.other')}
-                  selected={customUnit}
-                  theme={theme}
-                  onPress={() => {
-                    if (customUnit) return;
-                    setCustomUnit(true);
-                    setUnit('');
-                  }}
-                />
+                {!units && (
+                  <Chip
+                    label={t('form.other')}
+                    selected={customUnit}
+                    theme={theme}
+                    onPress={() => {
+                      if (customUnit) return;
+                      setCustomUnit(true);
+                      setUnit('');
+                    }}
+                  />
+                )}
               </View>
             )}
             {customUnit && choosingUnit && (

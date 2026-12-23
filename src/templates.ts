@@ -1,14 +1,14 @@
 import { formatAmount, parseAmount } from './amount';
 import { allMessages, t, tl, tp, type MessageKey } from './i18n';
 import { fold } from './presets';
-import { unitLabel } from './units';
+import { unitId, unitLabel, type UnitId } from './units';
 
 /**
  * Alışkanlık türüne göre gün sonunda girilebilen detaylar.
  * Yeni tür eklemek için TEMPLATES'e bir kayıt eklemek yeterli; detay ekranı, kart özeti ve
  * geçmiş sayfası alanları buradan okur.
  */
-export type TemplateId = 'amount' | 'strength' | 'run' | 'reading' | 'water';
+export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water';
 
 type NumberField = {
   kind: 'number';
@@ -23,6 +23,10 @@ type NumberField = {
   optional?: boolean;
   /** Günün toplamı bu alandır; detaysız eski miktarlar da buraya dolar. */
   primary?: boolean;
+  /** Alışkanlığın birimi buysa günün toplamı bu alandır (bkz. `Template.units`). */
+  primaryUnit?: UnitId;
+  /** Dakika ve saniye olarak girilir: "32:06"; dakika olarak saklanır. */
+  time?: boolean;
 };
 
 type TextField = {
@@ -75,6 +79,8 @@ export type Template = {
   unit?: string;
   /** Toplam hesaplandığı için birim değiştirilemez. */
   fixedUnit?: boolean;
+  /** Seçilebilecek birimler. Günün toplamı, `primaryUnit` değeri seçilen birim olan alandır. */
+  units?: UnitId[];
   /**
    * Alışkanlığın adında geçerse bu tür formda önerilir. Sonu * olanlar kelimenin başıyla,
    * diğerleri kelimenin tamamıyla eşleşir. Bütün dillerin kelimeleri birleşiktir.
@@ -90,6 +96,17 @@ const getRows = (field: ListField, item: Item) => item[field.rows.key] as Row[];
 /** Anahtar kelimeler her dilde boşlukla ayrılmış tek metindir; bütün diller birleştirilir. */
 const keywordsOf = (id: TemplateId) =>
   allMessages(`template.${id}.keywords` as MessageKey).flatMap((text) => text.split(/\s+/)).filter(Boolean);
+
+/** 32.1 → "32:06" */
+export function formatTime(minutes: number): string {
+  const seconds = Math.round(minutes * 60);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** 5.5 → "5:30 dk/km" */
+export function formatPace(minutes: number): string {
+  return t('template.run.pace', { value: formatTime(minutes) });
+}
 
 /**
  * Metinler getter ile okunur; böylece şablon nesnesi bir kez kurulsa da dil değişince güncel kalır.
@@ -256,12 +273,7 @@ export const TEMPLATES: Template[] = [
       },
       of: 'duration',
       per: 'distance',
-      // 5.5 → "5:30 dk/km"
-      format: (minutes) => {
-        const seconds = Math.round(minutes * 60);
-        const value = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-        return t('template.run.pace', { value });
-      },
+      format: formatPace,
     },
     fields: [
       {
@@ -281,6 +293,80 @@ export const TEMPLATES: Template[] = [
         get unit() {
           return t('template.run.duration.unit');
         },
+        time: true,
+      },
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.run.type.label');
+        },
+        get placeholder() {
+          return t('template.run.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.run.type.groupLabel');
+        },
+        get options() {
+          return tl('template.run.type.options');
+        },
+      },
+    ],
+  },
+  {
+    id: 'walk',
+    get label() {
+      return t('template.walk.label');
+    },
+    get addLabel() {
+      return t('template.walk.add');
+    },
+    get editLabel() {
+      return t('template.walk.edit');
+    },
+    unit: 'minute',
+    units: ['minute', 'km', 'step'],
+    get keywords() {
+      return keywordsOf('walk');
+    },
+    ratio: {
+      get label() {
+        return t('template.run.ratio.label');
+      },
+      of: 'duration',
+      per: 'distance',
+      format: formatPace,
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.run.duration.label');
+        },
+        get unit() {
+          return t('template.run.duration.unit');
+        },
+        primaryUnit: 'minute',
+      },
+      {
+        kind: 'number',
+        key: 'distance',
+        get label() {
+          return t('template.run.distance.label');
+        },
+        unit: 'km',
+        primaryUnit: 'km',
+      },
+      {
+        kind: 'number',
+        key: 'steps',
+        get label() {
+          return t('template.walk.steps.label');
+        },
+        unit: 'step',
+        integer: true,
+        primaryUnit: 'step',
       },
     ],
   },
@@ -396,9 +482,39 @@ export function upgradeDetails(details: Details): Details {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
+/** Alan günün toplamı mı? Birimi seçilebilen türlerde alışkanlığın birimine bağlıdır. */
+export function isPrimary({ units, fields }: Template, field: Field, unit: string): boolean {
+  if (field.kind !== 'number') return false;
+  if (!units) return !!field.primary;
+  const id = unitId(unit);
+  const numbers = fields.filter((item) => item.kind === 'number');
+  return field === (numbers.find(({ primaryUnit }) => primaryUnit === id) ?? numbers[0]);
+}
+
+/** Günün oranı, örn. "Ortalama tempo 5:30 dk/km"; hesaplanamıyorsa null */
+export function getDayRatio(template: Template, values: Values, unit: string): string | null {
+  const { ratio, units } = template;
+  if (!ratio || (!units && unitId(unit) !== unitId(template.unit ?? ''))) return null;
+  const [top, bottom] = [Number(values[ratio.of] ?? 0), Number(values[ratio.per] ?? 0)];
+  return top > 0 && bottom > 0 ? `${ratio.label} ${ratio.format(top / bottom)}` : null;
+}
+
+/** Alanlar, birimi seçilebilen türlerde ana alan başta olacak şekilde */
+export function getFields(template: Template, unit: string): Field[] {
+  if (!template.units) return template.fields;
+  const main = template.fields.filter((field) => isPrimary(template, field, unit));
+  return [...main, ...template.fields.filter((field) => !main.includes(field))];
+}
+
+/** Sayı alanının yazımı: süre "32:06", tam dakikaysa "32" */
+function formatNumber(field: NumberField, value: number): string {
+  return field.time && Math.round(value * 60) % 60 !== 0 ? formatTime(value) : formatAmount(value);
+}
+
 /** Günün `done` içine yazılacak toplamı */
-export function getTotal({ fields }: Template, values: Values): number {
+export function getTotal(template: Template, values: Values, unit: string): number {
   return round(
+    template.
     fields.reduce((sum, field) => {
       const value = values[field.key];
       if (field.kind === 'list' && Array.isArray(value)) {
@@ -406,7 +522,7 @@ export function getTotal({ fields }: Template, values: Values): number {
           .flatMap((item) => getRows(field, item))
           .reduce((rowSum, row) => rowSum + field.rowTotal(row), sum);
       }
-      return field.kind === 'number' && field.primary ? sum + Number(value ?? 0) : sum;
+      return isPrimary(template, field, unit) ? sum + Number(value ?? 0) : sum;
     }, 0),
   );
 }
@@ -415,12 +531,12 @@ export function getTotal({ fields }: Template, values: Values): number {
 export function summarize(details: Details, habitUnit: string): string {
   const template = getTemplate(details.template);
   const unit = (template.fixedUnit ? template.unit : habitUnit) ?? '';
-  const parts = template.fields.flatMap((field) => {
+  const parts = getFields(template, habitUnit).flatMap((field) => {
     const value = details.values[field.key];
     if (value === undefined) return [];
-    if (field.kind === 'number') return [`${formatAmount(Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
+    if (field.kind === 'number') return [`${formatNumber(field, Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
-    const total = getTotal(template, details.values);
+    const total = getTotal(template, details.values, unit);
     const count = field.itemCount((value as Item[]).length);
     return total > 0 ? [count, `${formatAmount(total)} ${unitLabel(unit, total)}`] : [count];
   });
@@ -492,18 +608,33 @@ export function fillRows(item: DraftItem): DraftItem {
 }
 
 /** @param amount Detayı olmayan günün miktarı; ana sayı alanına dolar. */
-export function toDraft({ fields }: Template, values: Values | undefined, amount: number): Draft {
+export function toDraft(
+  template: Template,
+  values: Values | undefined,
+  amount: number,
+  unit: string,
+): Draft {
   return Object.fromEntries(
-    fields.map((field) => {
+    template.fields.map((field) => {
       const value = values?.[field.key];
       if (field.kind === 'list')
         return [field.key, ((value as Item[]) ?? []).map((item) => toDraftItem(field, item))];
-      if (typeof value === 'number') return [field.key, formatAmount(value)];
+      if (field.kind === 'number' && typeof value === 'number')
+        return [field.key, formatNumber(field, value)];
       if (typeof value === 'string') return [field.key, value];
-      const legacy = !values && field.kind === 'number' && field.primary && amount > 0;
+      const legacy = !values && isPrimary(template, field, unit) && amount > 0;
       return [field.key, legacy ? formatAmount(amount) : ''];
     }),
   );
+}
+
+/** "32:06" → 32.1; saniyesiz yazılan dakika ondalıklı da olabilir: "32,5" */
+export function parseTime(text: string): number | null {
+  if (!text.includes(':')) return parseAmount(text);
+  const match = /^(\d*):(\d{1,2})$/.exec(text.trim());
+  if (!match || Number(match[2]) > 59) return null;
+  const minutes = Number(match[1]) + Number(match[2]) / 60;
+  return minutes > 0 ? Math.round(minutes * 10_000) / 10_000 : null;
 }
 
 /** Alan boş bırakılabiliyorsa undefined, hatalıysa null döner. */
@@ -511,7 +642,7 @@ function parseNumber(field: NumberField, text: string, required: boolean) {
   if (text.trim() === '' || (!required && Number(text.replace(',', '.')) === 0)) {
     return required ? null : undefined;
   }
-  const value = parseAmount(text);
+  const value = field.time ? parseTime(text) : parseAmount(text);
   return value === null || (field.integer && !Number.isInteger(value)) ? null : value;
 }
 

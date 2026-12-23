@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { BarChart } from './BarChart';
+import { ChipRow, CompareNote, describeChange, RowsCard } from './chartParts';
 import { getAmountSeries, getBuckets, getMonthWeeks, toBars } from './charts';
 import { formatDate, formatShort } from './dates';
 import { GroupBars } from './GroupBars';
@@ -16,7 +17,6 @@ import type { Habit } from './storage';
 import type { Theme } from './theme';
 import {
   compareLastSameType,
-  getChange,
   getExerciseNames,
   getExerciseSeries,
   getMeasures,
@@ -57,27 +57,19 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
   const all = getWorkouts(habit);
   const records = getRecords(all);
   const shownRecords = allRecords ? records : records.slice(0, SHORT_RECORDS);
-  const recordsCard = records.length > 0 && (
-    <View style={[styles.card, { backgroundColor: theme.card }]}>
-      <View>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {t('workout.recordsTitle')}
-        </Text>
-        <Text style={[styles.note, { color: theme.muted }]}>{t('workout.recordsNote')}</Text>
-      </View>
-      {shownRecords.map(({ name, day, reps, weight }) => (
-        <View key={name} accessible style={[styles.record, { borderTopColor: theme.subtle }]}>
-          <Text style={[styles.name, { color: theme.text }]}>{name}</Text>
-          <View style={styles.recordTexts}>
-            <Text style={[styles.strong, { color: theme.text }]}>
-              {weight
-                ? t('workout.record', { weight: formatWeight(weight), reps })
-                : tp('workout.repsCount', reps)}
-            </Text>
-            <Text style={[styles.note, { color: theme.muted }]}>{formatDate(day)}</Text>
-          </View>
-        </View>
-      ))}
+  const recordsCard = (
+    <RowsCard
+      title={t('workout.recordsTitle')}
+      note={t('workout.recordsNote')}
+      rows={shownRecords.map(({ name, day, reps, weight }) => ({
+        name,
+        value: weight
+          ? t('workout.record', { weight: formatWeight(weight), reps })
+          : tp('workout.repsCount', reps),
+        note: formatDate(day),
+      }))}
+      theme={theme}
+    >
       {records.length > SHORT_RECORDS && (
         <Pressable
           onPress={() => setAllRecords(!allRecords)}
@@ -89,9 +81,9 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
           </Text>
         </Pressable>
       )}
-    </View>
+    </RowsCard>
   );
-  if (empty) return recordsCard || null;
+  if (empty) return recordsCard;
 
   const { current, previous } = getPeriods(year, month, today);
   const workouts = getWorkouts(habit, ...current);
@@ -101,15 +93,7 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
   const buckets = getBuckets(year, month);
   const compares = before.workouts > 0;
 
-  const change = (key: keyof typeof totals) => {
-    const percent = getChange(totals[key], before[key]);
-    if (percent === null) return {};
-    if (percent === 0) return { note: t('workout.same') };
-    const params = { percent: Math.abs(percent) };
-    return percent > 0
-      ? { note: t('workout.up', params), noteLabel: t('workout.upLabel', params) }
-      : { note: t('workout.down', params), noteLabel: t('workout.downLabel', params) };
-  };
+  const change = (key: keyof typeof totals) => describeChange(totals[key], before[key]);
 
   const names = getExerciseNames(workouts);
   const name = names.find((item) => item === exercise) ?? names[0];
@@ -149,14 +133,7 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
 
   return (
     <>
-      {compares && (
-        <Text style={[styles.note, styles.center, { color: theme.muted }]}>
-          {t('workout.compareNote', {
-            start: month === null ? formatDate(previous[0]) : formatShort(previous[0]),
-            end: month === null ? formatDate(previous[1]) : formatShort(previous[1]),
-          })}
-        </Text>
-      )}
+      {compares && <CompareNote previous={previous} yearly={month === null} theme={theme} />}
       <View style={styles.tiles}>
         <StatTile
           label={t('workout.volume')}
@@ -211,29 +188,12 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
           color={color}
           theme={theme}
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.chipScroll}
-            contentContainerStyle={styles.chips}
-          >
-            {names.map((item) => {
-              const active = item === name;
-              return (
-                <Pressable
-                  key={item}
-                  onPress={() => setExercise(item)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={[styles.chip, { backgroundColor: active ? theme.accent : theme.subtle }]}
-                >
-                  <Text style={[styles.chipText, { color: active ? theme.onAccent : theme.text }]}>
-                    {item}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <ChipRow
+            options={names.map((item) => ({ id: item, label: item }))}
+            selected={name}
+            theme={theme}
+            onSelect={setExercise}
+          />
           {measures.length > 1 && (
             <Segments
               options={measures.map((id) => ({ id, label: measureLabels[id] }))}
@@ -280,39 +240,27 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
       />
 
       {comparison && (
-        <View style={[styles.card, { backgroundColor: theme.card }]}>
-          <View>
-            <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-              {t('workout.compareTitle', { type: comparison.type })}
-            </Text>
-            <Text style={[styles.note, { color: theme.muted }]}>
-              {t('workout.compareDays', {
-                previous: formatShort(comparison.previousDay),
-                last: formatShort(comparison.day),
-              })}
-            </Text>
-          </View>
-          {comparison.exercises.map((item) => {
+        <RowsCard
+          title={t('workout.compareTitle', { type: comparison.type })}
+          note={t('workout.compareDays', {
+            previous: formatShort(comparison.previousDay),
+            last: formatShort(comparison.day),
+          })}
+          rows={comparison.exercises.map((item) => {
             const format = (value: number) =>
               item.weighted ? formatWeight(value) : tp('workout.repsCount', value);
             const difference = Math.round((item.value - item.previous) * 100) / 100;
-            return (
-              <View key={item.name} accessible style={[styles.record, { borderTopColor: theme.subtle }]}>
-                <Text style={[styles.name, { color: theme.text }]}>{item.name}</Text>
-                <View style={styles.recordTexts}>
-                  <Text style={[styles.strong, { color: theme.text }]}>
-                    {difference === 0
-                      ? t('workout.same')
-                      : `${difference > 0 ? '+' : '−'}${format(Math.abs(difference))}`}
-                  </Text>
-                  <Text style={[styles.note, { color: theme.muted }]}>
-                    {`${format(item.previous)} → ${format(item.value)}`}
-                  </Text>
-                </View>
-              </View>
-            );
+            return {
+              name: item.name,
+              value:
+                difference === 0
+                  ? t('workout.same')
+                  : `${difference > 0 ? '+' : '−'}${format(Math.abs(difference))}`,
+              note: `${format(item.previous)} → ${format(item.value)}`,
+            };
           })}
-        </View>
+          theme={theme}
+        />
       )}
     </>
   );
@@ -320,23 +268,6 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
 
 const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  card: { borderRadius: 20, padding: 16, gap: 12 },
-  title: { fontSize: 16, fontWeight: '700' },
   note: { fontSize: 13 },
-  center: { textAlign: 'center' },
-  record: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderTopWidth: 1,
-    paddingTop: 12,
-  },
-  recordTexts: { alignItems: 'flex-end', flexShrink: 1 },
-  name: { flex: 1, fontSize: 15 },
   strong: { fontSize: 15, fontWeight: '700' },
-  // Seçenekler kartın kenarına kadar kayabilsin.
-  chipScroll: { marginHorizontal: -16, flexGrow: 0 },
-  chips: { gap: 8, paddingHorizontal: 16 },
-  chip: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  chipText: { fontSize: 14, fontWeight: '600' },
 });

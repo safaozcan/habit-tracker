@@ -166,3 +166,12 @@ test('kalan miktar yalnızca yarım kalan günde yazılır', () => {
   expect(getRemaining(habit, '2026-12-20')).toBeNull();
   expect(getRemaining(makeHabit({ dailyTarget: 8, done: { [DAY]: 8 } }), DAY)).toBeNull();
 });
+
+test('yürüyüşte karttan ekleme birimin alanını artırır, diğer detaylar kalır', () => {
+  const details = { [DAY]: { template: 'walk' as const, values: { steps: 4000, distance: 3 } } };
+  const walk = makeHabit({ template: 'walk', unit: 'step', dailyTarget: 10000, partial: { [DAY]: 4000 }, details });
+  expect(addAmount(walk, DAY, 1000)).toEqual({
+    amount: 5000,
+    details: { template: 'walk', values: { steps: 5000, distance: 3 } },
+  });
+});
