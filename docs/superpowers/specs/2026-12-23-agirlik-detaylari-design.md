@@ -11,6 +11,8 @@ Onaylanan ekran taslağı: [agirlik-taslak.png](assets/2026-12-23-agirlik-taslak
 - İşe ağırlıktan başlanır.
 - "Son antrenmanı kopyala" kalır; ek olarak istenen bir gün de kopyalanabilir.
 - Ekran taslağı uygun.
+- Grafikler `react-native-svg` ile, [karşılaştırmanın](assets/2026-12-23-paketsiz-paketli.png) sağındaki
+  görünümle çizilir.
 
 ## Antrenman girişi
 - **Antrenman türü**, isteğe bağlı metin. Hazır seçenekler Push, Pull, Bacak; kullanıcı kendi türünü
@@ -34,15 +36,19 @@ Onaylanan ekran taslağı: [agirlik-taslak.png](assets/2026-12-23-agirlik-taslak
 Sırasıyla:
 1. **Özet kutuları:** kaldırılan toplam, antrenman, set, tekrar; her birinde önceki döneme göre yüzde
    değişim. Süren dönem, önceki dönemin aynı günleriyle kıyaslanır (1–23 Aralık ile 1–23 Kasım; önceki
-   ay kısaysa son gününe kadar). Önceki dönemde veri yoksa değişim yazılmaz. Düşüş kırmızı gösterilmez.
+   ay kısaysa son gününe kadar). Kaldırılan toplam kutusunda dönem içindeki gidişi gösteren küçük çizgi
+   bulunur (en az iki nokta varsa). Önceki dönemde veri yoksa değişim yazılmaz. Düşüş kırmızı gösterilmez.
 2. **Hareketlerde gelişim:** hareket seçimi ve En ağır / Tahmini 1RM / Hacim seçimi olan çizgi grafik.
    Aylıkta her antrenman, yıllıkta her ay bir noktadır (ağırlık ve 1RM için en iyi, hacim için toplam).
-   Noktaya dokununca tarih ve değer yazar. Eksen sıfırdan başlamayabilir. Hiç kilo girilmemiş
+   Noktaya dokununca tarih ve değer yazar. Çizgi yumuşak eğridir ama
+   noktaların üstüne ya da altına taşmaz; altında renk geçişi vardır. Eksen sıfırdan başlamayabilir. Hiç kilo girilmemiş
    harekette ölçü "Bir sette en çok tekrar" olur ve ölçü seçimi gizlenir.
 3. **Haftalara göre kaldırılan kilo** (yıllıkta aylara göre) çubuk grafik.
 4. **Rekorlar:** tüm zamanlar; seçili aydan etkilenmez. En ağır set, eşitlikte tekrarı çok olan;
    kilosuz harekette en çok tekrar. En sık yapılan 5 hareket, gerisi "Tümünü göster" ile.
-5. **Kas grubu başına set.** Grubu seçilmemiş hareketler "Diğer"e girer.
+5. **Kas grubu başına set:** denge şekli (radar), önceki dönemin aynı günleri kesikli çizgiyle üst üste;
+   altında sayıları okutan çubuklar. Grubu seçilmemiş hareketler "Diğer"e girer ve şekle katılmaz.
+   Üçten az grup çalışıldıysa yalnızca çubuklar gösterilir.
 6. **Antrenman türleri** (kaç antrenman) ve **son antrenmanın aynı türdeki öncekiyle kıyası.** Tür hiç
    girilmediyse ikisi de görünmez. Kıyas yalnızca iki günde de yapılan hareketleri gösterir.
 7. **Süre** grafiği, süre girildiyse.
@@ -63,18 +69,20 @@ Tekrar arttıkça tahmin zayıfladığı için 12 tekrarı aşan setler katılma
 - Yeni alanlar yüzünden antrenman girişi zorunlu olarak uzamamalı.
 
 ## Yaklaşımlar
-1. **Ortak detay yapısını genişletmek, çizgiyi mevcut araçlarla çizmek (seçilen).** Yeni alanlar ve
-   grafikler `templates.ts` tanımına girer; sonraki gruplar aynı parçaları kullanır. Çizgi, uygulamadaki
-   halka gibi döndürülmüş `View`'larla çizilir. Yeni paket gerekmez. Bedeli: yumuşatılmış eğri ve
-   alan dolgusu çizilemez; taslakta bunlar yok.
-2. **`react-native-svg` eklemek.** Çizim daha serbest olur, ama yerel kod içeren bir paket ekler; derlenmiş
-   uygulamada yeni derleme gerekir. Taslak için gerekli değil, ileride gerekirse eklenebilir.
-3. **Ağırlık için ayrı bir ekran.** Bu ekranı bitirmek daha hızlı, ama koşu ve okumada aynı işler
-   yeniden yazılır.
+Hepsinde ortak detay yapısı (`templates.ts`) genişletilir; ağırlığa özel ayrı bir ekran, koşu ve okumada
+aynı işi yeniden yazdıracağı için elendi.
 
-Seçim Claude'un önerisi; belgeyle birlikte onaya sunuldu.
+1. **`react-native-svg` ile kendi grafiklerimiz (seçilen).** Yumuşak eğri, renk geçişi ve denge şekli
+   çizilebilir. Expo SDK 58'in önerdiği sürüm 15.16.0'dır ve Expo Go'da gelir. Bedeli: daha önce
+   derlenmiş bir uygulama varsa bir kez yeniden derlenmesi gerekir.
+2. **Paketsiz, döndürülmüş `View`'larla.** Bağımlılık eklemez, ama eğri, renk geçişi ve denge şekli çizilemez.
+3. **Hazır grafik paketi.** `react-native-gifted-charts` görünümü kendi kalıplarına bağlar;
+   `victory-native` 45, Expo'nun önerdiğinden farklı bir Skia paketi ister.
+
+Kullanıcı 2026-12-23'te ilk yolu seçti.
 
 ## Kısıtlar
+- `react-native-svg`, `npx expo install` ile eklenir.
 - Kayıt biçimi geriye uyumlu kalır: tür ve süre günün detay değerlerine, seçilen kas grupları
   alışkanlığa isteğe bağlı alan olarak eklenir. Dönüştürme gerekmez.
 - Kas grubu kayda kimliğiyle yazılır, dile göre gösterilir. Hazır hareketin grubu kayda yazılmaz,
