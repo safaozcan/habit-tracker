@@ -2,6 +2,7 @@
 
 Expo (React Native, TypeScript) ile yazılmış, Türkçe alışkanlık takip uygulaması.
 Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da sunucusu yoktur.
+Gizlilik politikası: [Türkçe](GIZLILIK.md), [English](PRIVACY.md)
 
 ## Özellikler
 

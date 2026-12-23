@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AboutLinks } from '../../AboutLinks';
 import { BackupSection } from '../../BackupSection';
 import { CARD_PARTS } from '../../cardParts';
 import { useHabits } from '../../HabitsContext';
@@ -98,6 +99,7 @@ export default function SettingsScreen() {
         {t('settings.cardPartsNote')}
       </Text>
       <BackupSection />
+      <AboutLinks />
     </ScrollView>
   );
 }
