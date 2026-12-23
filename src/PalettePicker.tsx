@@ -69,6 +69,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  // Her satırda 5 renk: 5 × 20 + 4 × 5. Geniş telefonda son satır yarım kalmasın.
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, width: 120 },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 1 },
 });
