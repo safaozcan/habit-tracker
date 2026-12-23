@@ -1,6 +1,6 @@
 import { getAmount, getTarget, type DayRecord } from './records';
 import type { Habit } from './storage';
-import { getTemplate, isPrimary, type TemplateId } from './templates';
+import { getTemplate, isCalculated, isPrimary, type Details, type TemplateId } from './templates';
 import { unitId } from './units';
 
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -12,6 +12,14 @@ export function getAmountKey(id: TemplateId, unit: string): string | null {
   return field?.key ?? null;
 }
 
+/** Günün toplamı başka alanlardan mı geliyor? Örn. yatış ve kalkış saatinden uyku süresi */
+function hasCalculated(details: Details | undefined): boolean {
+  return (
+    !!details &&
+    getTemplate(details.template).fields.some((field) => isCalculated(field, details.values))
+  );
+}
+
 /** Adım seçilmediyse kullanılan değer. Bardak gün içinde tek tek birikir; 0: düğme yok. */
 export function getDefaultStep(unit: string): number {
   return unitId(unit) === 'glass' ? 1 : 0;
@@ -20,7 +28,7 @@ export function getDefaultStep(unit: string): number {
 /** Karttaki "+" düğmesinin ekleyeceği miktar; günlük hedef yoksa ya da düğme kapalıysa null */
 export function getQuickStep(habit: Habit, day: string): number | null {
   const template = habit.details?.[day]?.template ?? habit.template;
-  if (!getTarget(habit, day) || !getAmountKey(template, habit.unit)) return null;
+  if (hasCalculated(habit.details?.[day]) || !getTarget(habit, day) || !getAmountKey(template, habit.unit)) return null;
   return (habit.quickAdd ?? getDefaultStep(habit.unit)) || null;
 }
 
@@ -39,8 +47,10 @@ export function completeDay(habit: Habit, day: string): DayRecord {
   const amount = getAmount(habit, day);
   const details = habit.details?.[day];
   const missing = (getTarget(habit, day) ?? 0) - amount;
-  // Listeden hesaplanan toplam (örn. setler) tamamlanamaz; girilen kadarıyla yapıldı sayılır.
-  if (missing <= 0 || !getAmountKey(details?.template ?? habit.template, habit.unit)) {
+  // Hesaplanan toplam (örn. setler, uyku saatleri) tamamlanamaz; girilen kadarıyla yapıldı sayılır.
+  const fixed =
+    hasCalculated(details) || !getAmountKey(details?.template ?? habit.template, habit.unit);
+  if (missing <= 0 || fixed) {
     return { amount, details, complete: true };
   }
   return addAmount(habit, day, missing);

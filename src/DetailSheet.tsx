@@ -18,6 +18,8 @@ import { formatAmount } from './amount';
 import { formatLong } from './dates';
 import { useT } from './i18n';
 import { CopyDayPicker } from './CopyDayPicker';
+import { ClockInput } from './ClockInput';
+import { formatDuration } from './duration';
 import { ItemCard } from './ItemCard';
 import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
@@ -34,7 +36,9 @@ import {
   getTemplate,
   getTotal,
   getUsedItems,
+  isCalculated,
   isPrimary,
+  parseClock,
   isNumberValid,
   parseDraft,
   toDraft,
@@ -214,6 +218,41 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const keyboardAppearance = theme.dark ? 'dark' : 'light';
 
   const renderField = (field: Field) => {
+    if (field.kind === 'clock') {
+      const text = draft[field.key] as string;
+      return (
+        <View key={field.key}>
+          <Text style={[styles.label, { color: theme.muted }]}>
+            {t('detail.optional', { label: field.label })}
+          </Text>
+          <ClockInput
+            label={field.label}
+            value={text}
+            theme={theme}
+            onChange={(next) => setText(field.key, next)}
+          />
+          {parseClock(text) === null && (
+            <Text style={[styles.hint, { color: theme.danger }]}>{t('detail.invalidClock')}</Text>
+          )}
+        </View>
+      );
+    }
+
+    if (field.kind === 'number' && isCalculated(field, draft)) {
+      return (
+        <View
+          key={field.key}
+          accessible
+          style={[styles.calculated, { backgroundColor: theme.subtle }]}
+        >
+          <Text style={[styles.note, { color: theme.muted }]}>{field.label}</Text>
+          <Text style={[styles.title, { color: theme.text }]}>
+            {formatDuration(Number(values?.[field.key] ?? 0) * 60)}
+          </Text>
+        </View>
+      );
+    }
+
     if (field.kind === 'number') {
       const text = draft[field.key] as string;
       const optional = field.primaryUnit && !isPrimary(template, field, unit);
@@ -507,6 +546,9 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
+        {template.id === 'sleep' && (
+          <Text style={[styles.note, styles.top, { color: theme.muted }]}>{t('sleep.nightNote')}</Text>
+        )}
         {getFields(template, unit).map(renderField)}
         {ratio && (
           <View accessible style={[styles.calculated, { backgroundColor: theme.subtle }]}>
@@ -548,6 +590,7 @@ const styles = StyleSheet.create({
   unit: { fontSize: 16, fontWeight: '600' },
   hint: { fontSize: 14, marginTop: 6, marginLeft: 4 },
   note: { fontSize: 14 },
+  top: { marginTop: 8, marginLeft: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '100%' },
   choices: { marginTop: 0 },

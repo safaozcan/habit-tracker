@@ -9,6 +9,7 @@ import {
   describeChange,
   describeRating,
   formatRating,
+  RATING_TICKS,
   RowsCard,
   type OwnChartsProps,
 } from './chartParts';
@@ -36,7 +37,6 @@ import { getPeriods } from './workouts';
 
 /** Bu süreden uzun çubuklar saatle çizilir. */
 const HOURS_FROM = 180;
-const RATING_TICKS = [1, 2, 3, 4, 5];
 const MAX_GROUPS = 6;
 const KEYS = { group: 'subject', rating: 'focus' };
 

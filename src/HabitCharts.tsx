@@ -28,6 +28,7 @@ import { useT } from './i18n';
 import { MoveCharts } from './MoveCharts';
 import type { Palette } from './palettes';
 import { SessionCharts } from './SessionCharts';
+import { SleepCharts } from './SleepCharts';
 import { StatTile } from './StatTile';
 import { getHabitStats } from './stats';
 import type { Habit } from './storage';
@@ -50,6 +51,7 @@ const OWN_CHARTS: Partial<Record<TemplateId, ComponentType<OwnChartsProps>>> = {
   run: MoveCharts,
   walk: MoveCharts,
   study: SessionCharts,
+  sleep: SleepCharts,
 };
 
 const sum = (series: Series) => round(Object.values(series).reduce((a, b) => a + b, 0));
@@ -174,7 +176,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
   };
 
   const fieldCharts = fields.map((field) => {
-    if (habit.skipAmount || Own || field.kind === 'rating') return null;
+    if (habit.skipAmount || Own || field.kind === 'rating' || field.kind === 'clock') return null;
     if (field.kind === 'list') {
       // Haftalık toplam yukarıdadır; günlüğü yalnızca hedefle kıyas için gösterilir.
       return dailyTargets
