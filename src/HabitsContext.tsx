@@ -20,6 +20,7 @@ import {
   View,
 } from 'react-native';
 
+import { createBackup, type Backup } from './backup';
 import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
@@ -38,6 +39,7 @@ import {
   initialLanguageChoice,
   loadStoredLanguageChoice,
   loadPaletteId,
+  keepBeforeRestore,
   loadThemeMode,
   removeFromBackups,
   saveHabits,
@@ -72,6 +74,10 @@ type HabitsValue = {
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
   hiddenParts: CardPart[];
   setPartVisible: (part: CardPart, visible: boolean) => void;
+  /** Bütün alışkanlıkların ve ayarların yedek dosyasına yazılacak metni */
+  getBackup: () => string;
+  /** Yedeği şu anki alışkanlıkların ve ayarların yerine koyar. */
+  restoreBackup: (backup: Backup) => Promise<void>;
   /** Aynı isimde takibi süren bir alışkanlık varsa eklemez. */
   addHabit: (draft: HabitDraft) => void;
   /** Silinmiş alışkanlığı geçmişiyle geri getirir ve yeni ayarlarını uygular. */
@@ -226,6 +232,21 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     saveThemeMode(mode).catch(() => {});
   };
 
+  const selectLanguage = (choice: LanguageChoice) => {
+    setLanguageChoice(choice);
+    saveLanguageChoice(choice).catch(() => {});
+  };
+
+  const selectPalette = (id: PaletteId) => {
+    setPaletteId(id);
+    savePaletteId(id).catch(() => {});
+  };
+
+  const changeHiddenParts = (parts: CardPart[]) => {
+    setHiddenParts(parts);
+    saveHiddenParts(parts).catch(() => {});
+  };
+
   const value: HabitsValue = {
     habits: allHabits.filter((habit) => !habit.deletedOn),
     allHabits,
@@ -234,22 +255,26 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     themeMode,
     selectThemeMode,
     languageChoice,
-    selectLanguage: (choice) => {
-      setLanguageChoice(choice);
-      saveLanguageChoice(choice).catch(() => {});
-    },
+    selectLanguage,
     language,
     palette,
-    selectPalette: (id) => {
-      setPaletteId(id);
-      savePaletteId(id).catch(() => {});
-    },
+    selectPalette,
     hiddenParts,
     setPartVisible: (part, visible) => {
       const others = hiddenParts.filter((item) => item !== part);
-      const next = visible ? others : [...others, part];
-      setHiddenParts(next);
-      saveHiddenParts(next).catch(() => {});
+      changeHiddenParts(visible ? others : [...others, part]);
+    },
+    // Kayıtlı renkler yazılır; `allHabits` seçili paletteki karşılıklarını taşır.
+    getBackup: () =>
+      createBackup(habits, { themeMode, language: languageChoice, palette: paletteId, hiddenParts }, today),
+    restoreBackup: async (backup) => {
+      await keepBeforeRestore(habits);
+      setHabits(backup.habits);
+      const { settings } = backup;
+      if (settings.themeMode) selectThemeMode(settings.themeMode);
+      if (settings.language) selectLanguage(settings.language);
+      if (settings.palette) selectPalette(settings.palette);
+      if (settings.hiddenParts) changeHiddenParts(settings.hiddenParts);
     },
     addHabit: (draft) =>
       setHabits((current) =>
