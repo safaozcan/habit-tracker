@@ -110,6 +110,7 @@ describe('şablon birimleri ve düğme metinleri', () => {
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
       ['Detay ekle', 'Detayı düzenle'],
+      ['Miktar ekle', 'Miktarı düzenle'],
     ]);
   });
 

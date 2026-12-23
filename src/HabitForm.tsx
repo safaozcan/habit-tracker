@@ -98,6 +98,9 @@ export function HabitForm({
   );
   const defaultStep = getDefaultStep(unit.trim());
   const quickAddText = quickAdd ?? (defaultStep ? formatAmount(defaultStep) : '');
+  const [savingsGoal, setSavingsGoal] = useState(
+    initial.savingsGoal ? formatAmount(initial.savingsGoal) : '',
+  );
   const [reminder, setReminder] = useState(initial.reminder);
   const parsedDailyTarget = parseAmount(dailyTarget);
   // Günlük hedef yoksa kartta "+" çıkmaz, eklenecek miktar da sorulmaz.
@@ -107,6 +110,10 @@ export function HabitForm({
   // Alan görünmüyorsa içindeki yazı kaydetmeyi engellemesin.
   const dailyTargetInvalid =
     !skipAmount && dailyTarget.trim() !== '' && parsedDailyTarget === null;
+
+  const showsSavingsGoal = !skipAmount && template === 'savings';
+  const savingsGoalInvalid =
+    showsSavingsGoal && savingsGoal.trim() !== '' && parseAmount(savingsGoal) === null;
 
   const trimmedName = name.trim();
   const trimmedUnit = unit.trim();
@@ -125,7 +132,12 @@ export function HabitForm({
       Object.keys(reminder).length === 0 &&
       t('form.missing.reminderDay'),
   ].filter(Boolean);
-  const canSave = missing.length === 0 && !nameTaken && !dailyTargetInvalid && !quickAddInvalid;
+  const canSave =
+    missing.length === 0 &&
+    !nameTaken &&
+    !dailyTargetInvalid &&
+    !quickAddInvalid &&
+    !savingsGoalInvalid;
   const toggleWeekday = (index: number) =>
     setWeekdays((current) =>
       current.includes(index)
@@ -146,6 +158,7 @@ export function HabitForm({
       ...goal,
       dailyTarget: parsedDailyTarget ?? undefined,
       quickAdd: quickAdd === null ? undefined : (parseAmount(quickAdd) ?? 0),
+      savingsGoal: parseAmount(savingsGoal) ?? undefined,
       reminder,
     });
   };
@@ -461,6 +474,33 @@ export function HabitForm({
                 {t('form.unitChangeNote')}
               </Text>
             )}
+          </>
+        )}
+
+        {showsSavingsGoal && (
+          <>
+            <Text style={labelStyle}>{t('form.savingsGoal')}</Text>
+            <View style={[styles.amountBox, { backgroundColor: theme.card }]}>
+              <TextInput
+                value={savingsGoal}
+                onChangeText={setSavingsGoal}
+                placeholder={t('form.savingsGoalPlaceholder')}
+                placeholderTextColor={theme.muted}
+                accessibilityLabel={t('form.savingsGoalLabel', { unit: unitText || t('form.optional') })}
+                keyboardType="decimal-pad"
+                maxLength={12}
+                selectTextOnFocus
+                keyboardAppearance={theme.dark ? 'dark' : 'light'}
+                style={[styles.amountInput, { color: theme.text }]}
+              />
+              <Text style={[styles.amountUnit, { color: theme.muted }]}>{unitText}</Text>
+            </View>
+            <Text
+              style={[styles.note, { color: savingsGoalInvalid ? theme.danger : theme.muted }]}
+              accessibilityLiveRegion="polite"
+            >
+              {savingsGoalInvalid ? t('form.invalidNumber') : t('form.savingsGoalNote')}
+            </Text>
           </>
         )}
 

@@ -27,6 +27,7 @@ import { GroupBars } from './GroupBars';
 import { useT } from './i18n';
 import { MoveCharts } from './MoveCharts';
 import type { Palette } from './palettes';
+import { SavingsCharts } from './SavingsCharts';
 import { SessionCharts } from './SessionCharts';
 import { SleepCharts } from './SleepCharts';
 import { StatTile } from './StatTile';
@@ -53,6 +54,7 @@ const OWN_CHARTS: Partial<Record<TemplateId, ComponentType<OwnChartsProps>>> = {
   study: SessionCharts,
   sleep: SleepCharts,
   meditation: SessionCharts,
+  savings: SavingsCharts,
 };
 
 const sum = (series: Series) => round(Object.values(series).reduce((a, b) => a + b, 0));

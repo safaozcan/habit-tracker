@@ -104,7 +104,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('slow-carb-diet', 'food', '🫘', 'times', green),
   preset('keep-in-touch', 'social', '👋', 'times', pink),
   preset('take-medication', 'health', '💊', 'piece', red),
-  preset('save-money', 'order', '💰', 'currency', green),
+  preset('save-money', 'order', '💰', 'currency', green, 'savings'),
   preset('no-fast-food', 'quit', '🍔', 'times', red),
   preset('write-to-do-list', 'order', '✅', 'times', blue),
   preset('write', 'learn', '✍️', 'minute', purple),

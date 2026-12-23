@@ -51,6 +51,8 @@ export type Habit = Goal & {
   dailyTarget?: number;
   /** Değiştirilmiş eski günlük hedefler, eskiden yeniye. until: geçerli olduğu son gün */
   dailyTargetHistory?: (DailyTarget & { until: string })[];
+  /** Birikim alışkanlığında ulaşılmak istenen toplam, `unit` cinsinden */
+  savingsGoal?: number;
   /** Karttaki "+" düğmesinin eklediği miktar. 0: düğme yok; seçilmediyse birime göre belirlenir. */
   quickAdd?: number;
   /** Yapılmadıysa bildirim gelecek saat. Yoksa hatırlatılmaz. */
@@ -86,6 +88,7 @@ export type HabitDraft = Pick<
   | 'weekdays'
   | 'dailyTarget'
   | 'quickAdd'
+  | 'savingsGoal'
   | 'reminder'
 >;
 
