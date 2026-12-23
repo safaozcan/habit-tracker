@@ -15,6 +15,7 @@
       }
     },
     "android": {
+      "package": "com.safaozcan.habittracker",
       "adaptiveIcon": {
         "backgroundColor": "#0F3D2E",
         "foregroundImage": "./assets/android-icon-foreground.png",
