@@ -1,13 +1,14 @@
-import { addDays, DAYS_FROM_MONDAY, weekdayIndex } from './dates';
+import { addDays, weekdayLabels, weekdayIndex } from './dates';
+import { t } from './i18n';
 import type { DailyTarget, Goal, Habit } from './storage';
 
-/** Hedef eksikse null. weekdays: belirli günler seçiliyorsa o günler; hepsi seçiliyse her gündür. */
-export function toGoal(weekdays: number[] | null, weeklyTarget: number | null): Goal | null {
+/** Hiç gün seçilmediyse null. weekdays: belirli günler seçiliyorsa o günler; hepsi seçiliyse her gündür. */
+export function toGoal(weekdays: number[] | null, weeklyTarget: number): Goal | null {
   if (weekdays) {
     if (weekdays.length === 0) return null;
     return weekdays.length === 7 ? { weeklyTarget: 7 } : { weeklyTarget: weekdays.length, weekdays };
   }
-  return weeklyTarget === null ? null : { weeklyTarget };
+  return { weeklyTarget };
 }
 
 export const isSameGoal = (a: Goal, b: Goal) =>
@@ -84,9 +85,10 @@ export function isScheduled(habit: Habit, day: string): boolean {
 /** "Pzt, Çar, Cum" */
 export function formatWeekdays(weekdays: number[]): string {
   const key = weekdays.join('');
-  if (key === '01234') return 'Hafta içi';
-  if (key === '56') return 'Hafta sonu';
-  return weekdays.map((index) => DAYS_FROM_MONDAY[index]).join(', ');
+  if (key === '01234') return t('goal.weekdays');
+  if (key === '56') return t('goal.weekend');
+  const labels = weekdayLabels('short');
+  return weekdays.map((index) => labels[index]).join(', ');
 }
 
 /** Değişen hedefin geçmişi: eskisi düne kadar geçerli sayılır. */

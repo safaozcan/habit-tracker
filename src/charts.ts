@@ -1,19 +1,20 @@
 import { formatAmount } from './amount';
 import {
   addDays,
-  DAYS,
-  DAYS_FROM_MONDAY,
   dayNumber,
   formatLong,
+  formatMonthYear,
   formatShort,
   isDone,
-  MONTHS,
+  monthNames,
+  weekdayLabels,
   weekStart,
 } from './dates';
+import { t, tp } from './i18n';
 import { dailyTargetOn, getWeekTarget, goalOn, isExpected } from './goals';
 import { firstDay, lastDay, monthRange } from './stats';
 import type { Habit } from './storage';
-import { getTemplate, type Item, type ListField, type Row } from './templates';
+import { unitLabel } from './units';
 
 /** Gün → değer */
 export type Series = Record<string, number>;
@@ -35,9 +36,9 @@ export const round = (value: number) => Math.round(value * 100) / 100;
 /** Ayda her gün, yılda her ay bir çubuktur. month: 0-11, yıl için null */
 export function getBuckets(year: number, month: number | null): Bucket[] {
   if (month === null) {
-    return MONTHS.map((name, i) => {
+    return monthNames().map((name, i) => {
       const [start, end] = monthRange(year, i);
-      return { start, end, axis: name.slice(0, 3), name: `${name} ${year}` };
+      return { start, end, axis: name.slice(0, 3), name: formatMonthYear(i, year) };
     });
   }
   const [start, end] = monthRange(year, month);
@@ -63,6 +64,22 @@ export function getWeeks(start: string, end: string): Bucket[] {
     });
   }
   return weeks;
+}
+
+/** Ayın haftaları, ayın dışına taşan günler olmadan */
+export function getMonthWeeks(year: number, month: number): Bucket[] {
+  const [first, last] = monthRange(year, month);
+  return getWeeks(first, last).map((week) => {
+    const start = week.start < first ? first : week.start;
+    const end = week.end > last ? last : week.end;
+    const single = start === end;
+    return {
+      start,
+      end,
+      axis: single ? String(dayNumber(start)) : `${dayNumber(start)}–${dayNumber(end)}`,
+      name: single ? formatShort(start) : `${formatShort(start)} – ${formatShort(end)}`,
+    };
+  });
 }
 
 export function toBars(buckets: Bucket[], series: Series, combine: 'sum' | 'max'): Bar[] {
@@ -113,7 +130,7 @@ export function getDailyTargets(habit: Habit, days: Bucket[]): Target | undefine
   if (!label) return undefined;
   return {
     values: targets.map((value) => value ?? null),
-    label: `Günlük hedef: ${label} ${habit.unit}`,
+    label: t('chart.dailyTarget', { target: label, unit: unitLabel(habit.unit) }),
   };
 }
 
@@ -130,7 +147,9 @@ export function getWeekTargets(
   for (let day = start; day <= end; day = addDays(day, 1)) {
     goals.push(goalOn(habit, day).weeklyTarget);
   }
-  return { values, label: `Haftalık hedef: ${describeTargets(goals)} gün` };
+  // Çoğul biçim, yazıdaki son hedefe göre seçilir: "3 → 5 gün".
+  const label = tp('chart.weeklyTarget', goals[goals.length - 1] ?? 0, { target: describeTargets(goals) });
+  return { values, label };
 }
 
 /** Alışkanlığın şu anki türüyle girilmiş detaylar */
@@ -147,50 +166,6 @@ export function getFieldSeries(habit: Habit, key: string, start: string, end: st
       typeof values[key] === 'number' ? [[day, values[key]]] : [],
     ),
   );
-}
-
-/** İki alanın oranı, örn. ortalama tempo. Yalnızca ikisinin de girildiği günler katılır. */
-export function getRatio(habit: Habit, start: string, end: string): string | null {
-  const { ratio, unit } = getTemplate(habit.template);
-  if (!ratio || habit.skipAmount || habit.unit !== unit) return null;
-  const top = getFieldSeries(habit, ratio.of, start, end);
-  const bottom = getFieldSeries(habit, ratio.per, start, end);
-  const days = Object.keys(top).filter((day) => bottom[day] > 0);
-  if (days.length === 0) return null;
-  const sum = (series: Series) => days.reduce((total, day) => total + series[day], 0);
-  return ratio.format(sum(top) / sum(bottom));
-}
-
-export type Progress = { name: string; label: string; unit: string; series: Series };
-
-/** Liste öğelerinin günlük en iyi değerleri, örn. her hareketin en ağır seti. Sık yapılan önce. */
-export function getProgress(
-  habit: Habit,
-  field: ListField,
-  start: string,
-  end: string,
-): Progress[] {
-  const rowsByName = new Map<string, [string, Row[]][]>();
-  for (const [day, { values }] of getDetails(habit, start, end)) {
-    for (const item of (values[field.key] as Item[] | undefined) ?? []) {
-      const rows = item[field.rows.key] as Row[];
-      rowsByName.set(item.name, [...(rowsByName.get(item.name) ?? []), [day, rows]]);
-    }
-  }
-  return [...rowsByName]
-    .sort(([, a], [, b]) => b.length - a.length)
-    .flatMap(([name, entries]) => {
-      // İlk ölçü hiç girilmediyse (örn. ağırlıksız hareket) sıradakine bakılır.
-      for (const { key, label, unit } of field.best) {
-        const series: Series = {};
-        for (const [day, rows] of entries) {
-          const best = Math.max(0, ...rows.map((row) => row[key] ?? 0));
-          if (best > 0) series[day] = Math.max(series[day] ?? 0, best);
-        }
-        if (Object.keys(series).length > 0) return [{ name, label, unit, series }];
-      }
-      return [];
-    });
 }
 
 const MAX_GROUPS = 5;
@@ -215,18 +190,18 @@ export function getGroups(
   const other = sorted.slice(MAX_GROUPS).reduce((sum, { value }) => sum + value, 0);
   return [
     ...sorted.slice(0, MAX_GROUPS),
-    ...(other > 0 ? [{ name: 'Diğerleri', value: round(other) }] : []),
-    ...(unnamed > 0 ? [{ name: 'Adı girilmemiş', value: unnamed }] : []),
+    ...(other > 0 ? [{ name: t('chart.others'), value: round(other) }] : []),
+    ...(unnamed > 0 ? [{ name: t('chart.unnamed'), value: unnamed }] : []),
   ];
 }
 
 /** Pazartesiden pazara, o gün kaç kez yapıldığı */
 export function getWeekdayBars(done: Series): Bar[] {
   const days = Object.keys(done);
+  const [names, axes] = [weekdayLabels('long'), weekdayLabels('short')];
   return Array.from({ length: 7 }, (_, i) => {
-    const name = DAYS[(i + 1) % 7];
     const value = days.filter((day) => addDays(weekStart(day), i) === day).length;
-    return { axis: DAYS_FROM_MONDAY[i], name, value };
+    return { axis: axes[i], name: names[i], value };
   });
 }
 
@@ -271,7 +246,18 @@ export function getTicks(max: number): number[] {
   return Array.from({ length: count + 1 }, (_, i) => round(i * step));
 }
 
+/** Sıfırdan başlaması gerekmeyen eksen: verilen aralığı kapsayan, eşit aralıklı yuvarlak sayılar */
+export function getRangeTicks(min: number, max: number): number[] {
+  const raw = (max - min || Math.max(max * 0.1, 1)) / 3;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const factor = [1, 2, 5, 10].find((item) => item * power >= raw * 0.999) ?? 10;
+  const step = Math.max(Number.isInteger(min) && Number.isInteger(max) ? 1 : 0.1, factor * power);
+  const first = Math.max(0, Math.floor(min / step + 1e-9) - (min === max ? 1 : 0));
+  const last = Math.max(first + 1, Math.ceil(max / step - 1e-9) + (min === max ? 1 : 0));
+  return Array.from({ length: last - first + 1 }, (_, i) => round((first + i) * step));
+}
+
 /** Eksende yer kaplamasın diye: 12000 → "12 bin" */
 export function formatTick(value: number): string {
-  return value >= 10_000 ? `${formatAmount(round(value / 1000))} bin` : formatAmount(value);
+  return value >= 10_000 ? t('chart.thousand', { value: formatAmount(round(value / 1000)) }) : formatAmount(value);
 }

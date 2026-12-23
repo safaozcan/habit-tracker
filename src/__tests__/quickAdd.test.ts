@@ -166,3 +166,23 @@ test('kalan miktar yalnızca yarım kalan günde yazılır', () => {
   expect(getRemaining(habit, '2026-12-20')).toBeNull();
   expect(getRemaining(makeHabit({ dailyTarget: 8, done: { [DAY]: 8 } }), DAY)).toBeNull();
 });
+
+test('yürüyüşte karttan ekleme birimin alanını artırır, diğer detaylar kalır', () => {
+  const details = { [DAY]: { template: 'walk' as const, values: { steps: 4000, distance: 3 } } };
+  const walk = makeHabit({ template: 'walk', unit: 'step', dailyTarget: 10000, partial: { [DAY]: 4000 }, details });
+  expect(addAmount(walk, DAY, 1000)).toEqual({
+    amount: 5000,
+    details: { template: 'walk', values: { steps: 5000, distance: 3 } },
+  });
+});
+
+test('süresi saatlerden hesaplanan uyku karttan değiştirilmez, eliyle yazılan değiştirilir', () => {
+  const values = { bed: '01:00', wake: '07:00', hours: 6 };
+  const details = { [DAY]: { template: 'sleep' as const, values } };
+  const sleep = makeHabit({ template: 'sleep', unit: 'hour', dailyTarget: 8, quickAdd: 1, partial: { [DAY]: 6 }, details });
+  expect(getQuickStep(sleep, DAY)).toBeNull();
+  expect(completeDay(sleep, DAY)).toEqual({ amount: 6, details: details[DAY], complete: true });
+  const manual = { ...sleep, details: { [DAY]: { template: 'sleep' as const, values: { hours: 6 } } } };
+  expect(getQuickStep(manual, DAY)).toBe(1);
+  expect(completeDay(manual, DAY)).toMatchObject({ amount: 8, details: { values: { hours: 8 } } });
+});

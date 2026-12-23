@@ -2,10 +2,12 @@ import { Alert } from 'react-native';
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
+import { t } from './i18n';
 import { dailyTargetOn } from './goals';
 import type { Habit } from './storage';
-import { summarize, type Details } from './templates';
+import { getTemplate, getTotal, summarize, type Details } from './templates';
 import type { Theme } from './theme';
+import { unitLabel } from './units';
 
 /** Günün kaydı. complete: miktar hedefin altında olsa da gün yapıldı sayılır. */
 export type DayRecord = { amount: number; details?: Details; complete?: boolean };
@@ -50,6 +52,19 @@ export function setRecord(habit: Habit, day: string, record: DayRecord | null): 
   };
 }
 
+const hasItems = (details: Details | undefined) =>
+  !!details && Object.values(details.values).some((value) => Array.isArray(value) && value.length > 0);
+
+/** Kaydedilen detayların gün toplamı */
+export function getDetailAmount(habit: Habit, day: string, details: Details): number {
+  const template = getTemplate(details.template);
+  // Hareketler gelmeden önce girilmiş bir toplam, boş kaydetmekle ya da yalnızca tür eklemekle kaybolmasın.
+  if (template.fixedUnit && !hasItems(details) && !hasItems(habit.details?.[day])) {
+    return getAmount(habit, day);
+  }
+  return getTotal(template, details.values, habit.unit);
+}
+
 /** Günlük hedefi değişen alışkanlığın o günkü kaydını yeni hedefe göre yeniden değerlendirir. */
 export function rejudgeDay(before: Habit, after: Habit, day: string): Habit {
   const [old, target] = [getTarget(before, day), getTarget(after, day)];
@@ -69,7 +84,7 @@ export function getDaySummary(habit: Habit, day: string): string | null {
   const details = habit.details?.[day];
   if (details) return summarize(details, habit.unit);
   const amount = getAmount(habit, day);
-  return amount && !habit.skipAmount ? `${formatAmount(amount)} ${habit.unit}` : null;
+  return amount && !habit.skipAmount ? `${formatAmount(amount)} ${unitLabel(habit.unit, amount)}` : null;
 }
 
 /** Günün notunu değiştirir; boş not kaydı siler. */
@@ -86,7 +101,8 @@ export function getRemaining(habit: Habit, day: string): string | null {
   const target = getTarget(habit, day);
   const amount = habit.partial?.[day];
   if (!target || amount === undefined || amount >= target) return null;
-  return `${formatAmount(Math.round((target - amount) * 100) / 100)} ${habit.unit} kaldı`;
+  const left = Math.round((target - amount) * 100) / 100;
+  return t('record.remaining', { amount: formatAmount(left), unit: unitLabel(habit.unit, left) });
 }
 
 /** Günün miktar hedefine göre durumu: "3 / 8 bardak", ulaşıldıysa "8 / 8 bardak ✓". Hedef yoksa null. */
@@ -95,7 +111,7 @@ export function getDailyGoal(habit: Habit, day: string): string | null {
   if (!target) return null;
   const amount = getAmount(habit, day);
   const reached = amount >= target ? ' ✓' : '';
-  return `${formatAmount(amount)} / ${formatAmount(target)} ${habit.unit}${reached}`;
+  return `${formatAmount(amount)} / ${formatAmount(target)} ${unitLabel(habit.unit, target)}${reached}`;
 }
 
 /** İşareti ya da yarım kaydı kaldırmak girilmiş bir bilgiyi de silecekse önce sorar. */
@@ -106,11 +122,11 @@ export function confirmUnmark(habit: Habit, day: string, theme: Theme, onConfirm
     return;
   }
   Alert.alert(
-    day in habit.done ? 'İşaret kaldırılsın mı?' : 'Kayıt silinsin mi?',
-    `${formatLong(day)} için girdiğin bilgiler de silinecek: ${summary}`,
+    t(day in habit.done ? 'record.unmarkTitle' : 'record.deleteTitle'),
+    t('record.unmarkMessage', { date: formatLong(day), summary }),
     [
-      { text: 'Vazgeç', style: 'cancel' },
-      { text: 'Kaldır', style: 'destructive', onPress: onConfirm },
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('record.remove'), style: 'destructive', onPress: onConfirm },
     ],
     { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
   );

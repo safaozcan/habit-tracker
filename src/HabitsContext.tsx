@@ -4,10 +4,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useLocales } from 'expo-localization';
 import {
   ActivityIndicator,
   Alert,
@@ -21,27 +23,33 @@ import {
 import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
+import { resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
+import type { CustomMuscles } from './muscles';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
+import { habitName } from './habitName';
 import { isSameName } from './presets';
 import { addAmount, completeDay } from './quickAdd';
-import { getAmount, rejudgeDay, setNote, setRecord, type DayRecord } from './records';
+import { getDetailAmount, rejudgeDay, setNote, setRecord, type DayRecord } from './records';
 import { hasHistory } from './stats';
 import {
   loadHabits,
   loadHiddenParts,
+  initialLanguageChoice,
+  loadStoredLanguageChoice,
   loadPaletteId,
   loadThemeMode,
   removeFromBackups,
   saveHabits,
   saveHiddenParts,
+  saveLanguageChoice,
   savePaletteId,
   saveThemeMode,
   type Habit,
   type HabitDraft,
   type ThemeMode,
 } from './storage';
-import { getTemplate, getTotal, type Details } from './templates';
+import type { Details } from './templates';
 import type { Theme } from './theme';
 import { useToday } from './useToday';
 
@@ -54,6 +62,11 @@ type HabitsValue = {
   theme: Theme;
   themeMode: ThemeMode;
   selectThemeMode: (mode: ThemeMode) => void;
+  /** Ayarlardaki seçim: Sistem, Türkçe ya da English */
+  languageChoice: LanguageChoice;
+  selectLanguage: (choice: LanguageChoice) => void;
+  /** Seçimden bulunan etkin dil */
+  language: Language;
   palette: Palette;
   selectPalette: (id: PaletteId) => void;
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
@@ -81,7 +94,8 @@ type HabitsValue = {
   /** Günün notunu kaydeder; boş yazı notu siler. İşareti değiştirmez. */
   saveNote: (id: string, day: string, note: string) => void;
   /** Günün detaylarını kaydeder; günlük hedefin altında kalmıyorsa gün yapıldı sayılır. */
-  saveDetails: (id: string, day: string, details: Details) => void;
+  /** @param muscles Bu sırada kas grubu seçilen hareketler */
+  saveDetails: (id: string, day: string, details: Details, muscles?: CustomMuscles) => void;
 };
 
 /** Formdaki ayarları uygular; eski günler eski hedefiyle kalır. */
@@ -94,21 +108,27 @@ const HabitsContext = createContext<HabitsValue | null>(null);
 
 export function useHabits(): HabitsValue {
   const value = useContext(HabitsContext);
-  if (!value) throw new Error('useHabits, HabitsProvider içinde kullanılmalı');
+  if (!value) throw new Error('useHabits must be used inside HabitsProvider');
   return value;
 }
 
 /** Veriler yüklenene kadar sayfalar yerine yükleniyor/hata ekranını gösterir. */
 export function HabitsProvider({ children }: PropsWithChildren) {
   const today = useToday();
+  const { t } = useT();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
+  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>('system');
   const [paletteId, setPaletteId] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Diskte zaten bulunan liste; yalnızca ondan farklı olan değişiklikler yazılır.
   const persisted = useRef<Habit[] | null>(null);
+
+  // useLocales, Android'de uygulama ön plana dönünce telefon dilini tazeler.
+  const deviceCodes = useLocales().map((locale) => locale.languageCode);
+  const language = resolveLanguage(languageChoice, deviceCodes);
 
   const isDark = themeMode === 'system' ? systemScheme === 'dark' : themeMode === 'dark';
   const theme = getTheme(paletteId, isDark);
@@ -125,14 +145,19 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       Promise.all([
         loadHabits(),
         loadThemeMode(),
+        loadStoredLanguageChoice(),
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
       ])
-        .then(([storedHabits, storedMode, storedPalette, storedParts]) => {
+        .then(([storedHabits, storedMode, storedLanguage, storedPalette, storedParts]) => {
           persisted.current = storedHabits;
           setHabits(storedHabits);
           setThemeMode(storedMode);
+          const choice = initialLanguageChoice(storedLanguage, storedHabits.length > 0);
+          // Dil özelliğinden önce kurulmuş kurulum Türkçe kalır; seçim bir kez yazılır.
+          if (storedLanguage === null && choice !== 'system') saveLanguageChoice(choice).catch(() => {});
+          setLanguageChoice(choice);
           setPaletteId(storedPalette);
           setHiddenParts(storedParts);
           setStatus('ready');
@@ -150,11 +175,14 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     if (status !== 'ready' || persisted.current === habits) return;
     persisted.current = habits;
     saveHabits(habits).catch(() =>
-      Alert.alert('Kaydedilemedi', 'Son değişiklik telefona kaydedilemedi. Lütfen tekrar dene.'),
+      Alert.alert(t('data.saveFailedTitle'), t('data.saveFailedMessage')),
     );
-  }, [habits, status]);
+  }, [habits, status, t]);
 
-  useReminders(status === 'ready' ? habits : null);
+  // Yerleşim efekti, ekranlar boyanmadan dili uygular; ilk ekran doğru dilde açılır.
+  useLayoutEffect(() => setLanguage(language), [language]);
+
+  useReminders(status === 'ready' ? habits : null, language);
 
   if (status !== 'ready') {
     return (
@@ -163,9 +191,9 @@ export function HabitsProvider({ children }: PropsWithChildren) {
           <ActivityIndicator color={theme.muted} />
         ) : (
           <>
-            <Text style={[styles.title, { color: theme.text }]}>Veriler okunamadı</Text>
+            <Text style={[styles.title, { color: theme.text }]}>{t('data.loadFailedTitle')}</Text>
             <Text style={[styles.text, { color: theme.muted }]}>
-              Kayıtların silinmedi. Tekrar denemek için aşağıya dokun.
+              {t('data.loadFailedMessage')}
             </Text>
             <Pressable
               onPress={() => {
@@ -175,7 +203,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
               accessibilityRole="button"
               style={[styles.retry, { backgroundColor: theme.accent }]}
             >
-              <Text style={[styles.retryText, { color: theme.onAccent }]}>Tekrar dene</Text>
+              <Text style={[styles.retryText, { color: theme.onAccent }]}>{t('data.retry')}</Text>
             </Pressable>
           </>
         )}
@@ -205,6 +233,12 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     theme,
     themeMode,
     selectThemeMode,
+    languageChoice,
+    selectLanguage: (choice) => {
+      setLanguageChoice(choice);
+      saveLanguageChoice(choice).catch(() => {});
+    },
+    language,
     palette,
     selectPalette: (id) => {
       setPaletteId(id);
@@ -220,7 +254,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     addHabit: (draft) =>
       setHabits((current) =>
         // Kaydet'e hızlıca iki kez dokunulsa da tek kayıt oluşsun.
-        current.some((habit) => !habit.deletedOn && isSameName(habit.name, draft.name))
+        current.some((habit) => !habit.deletedOn && isSameName(habitName(habit), draft.name))
           ? current
           : [
               ...current,
@@ -291,17 +325,20 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       setHabits((current) =>
         current.map((habit) => (habit.id === id ? setNote(habit, day, note) : habit)),
       ),
-    saveDetails: (id, day, details) =>
+    saveDetails: (id, day, details, muscles) => {
       changeDay(id, day, (habit) => {
-        const template = getTemplate(details.template);
-        const amount = getTotal(template, details.values);
-        if (Object.keys(details.values).length === 0) {
-          // Detaylar gelmeden önce girilmiş bir toplam, boş kaydetmekle kaybolmasın.
-          const keepsOld = template.fixedUnit && !habit.details?.[day];
-          return { amount: keepsOld ? getAmount(habit, day) : 0 };
-        }
-        return template.id === 'amount' ? { amount } : { amount, details };
-      }),
+        const amount = getDetailAmount(habit, day, details);
+        const empty = Object.keys(details.values).length === 0;
+        return empty || details.template === 'amount' ? { amount } : { amount, details };
+      });
+      if (muscles) {
+        setHabits((current) =>
+          current.map((habit) =>
+            habit.id === id ? { ...habit, muscles: { ...habit.muscles, ...muscles } } : habit,
+          ),
+        );
+      }
+    },
   };
 
   return <HabitsContext.Provider value={value}>{children}</HabitsContext.Provider>;

@@ -1,179 +1,196 @@
+import { allMessages, t, type MessageKey } from './i18n';
+import { REMOVED_SKIP_AMOUNT_NAMES } from './i18n/legacy';
+import tr from './i18n/locales/tr.json';
 import type { HabitDraft } from './storage';
 import type { TemplateId } from './templates';
 import { HABIT_COLORS } from './theme';
+import { fold, isTimesUnit, unitId, type UnitId } from './units';
 
-/** Alışkanlık seçme ekranındaki gruplar, gösterim sırasıyla */
+/** Alışkanlık seçme ekranındaki gruplar, gösterim sırasıyla. Adları `presetCategory.<id>` anahtarlarında. */
 export const PRESET_CATEGORIES = [
-  { id: 'sport', label: 'Spor ve hareket', emoji: '🏃' },
-  { id: 'food', label: 'Beslenme', emoji: '🥗' },
-  { id: 'health', label: 'Sağlık ve bakım', emoji: '🩺' },
-  { id: 'sleep', label: 'Uyku', emoji: '😴' },
-  { id: 'mind', label: 'Zihin ve maneviyat', emoji: '🧘' },
-  { id: 'learn', label: 'Öğrenme ve hobi', emoji: '📚' },
-  { id: 'order', label: 'Düzen ve üretkenlik', emoji: '✅' },
-  { id: 'social', label: 'İlişkiler', emoji: '❤️' },
-  { id: 'quit', label: 'Bırakma', emoji: '🚫' },
+  { id: 'sport', emoji: '🏃' },
+  { id: 'food', emoji: '🥗' },
+  { id: 'health', emoji: '🩺' },
+  { id: 'sleep', emoji: '😴' },
+  { id: 'mind', emoji: '🧘' },
+  { id: 'learn', emoji: '📚' },
+  { id: 'order', emoji: '✅' },
+  { id: 'social', emoji: '❤️' },
+  { id: 'quit', emoji: '🚫' },
 ] as const;
 
 export type PresetCategory = (typeof PRESET_CATEGORIES)[number]['id'];
+
+/** Kategori adı etkin dilde */
+export function categoryLabel(id: PresetCategory): string {
+  return t(`presetCategory.${id}` as MessageKey);
+}
 
 /**
  * Coach.me uygulamasında en çok takip edilen alışkanlıklar, popülerlik sırasıyla.
  * Kaynak: Tony Stubblebine, "The 101 Best Habits to Track"
  * https://readmedium.com/top-100-habits-to-track-in-2018-4940bf459d5
  * Aynı anlama gelen ya da yalnızca süre/saat farkı olan maddeler çıkarıldı.
+ *
+ * `id` kayıtlarda saklandığı için bir kez yayımlandıktan sonra asla değişmez.
+ * Ad ve anahtar kelimeler `preset.<id>.name` ve `preset.<id>.keywords` anahtarlarındadır.
  */
-export type HabitPreset = Omit<
-  HabitDraft,
-  'weeklyTarget' | 'weekdays' | 'dailyTarget' | 'quickAdd' | 'reminder'
-> & {
+export type HabitPreset = Pick<HabitDraft, 'emoji' | 'color' | 'skipAmount' | 'template'> & {
+  id: string;
   category: PresetCategory;
-  /** Aramada isimle birlikte bakılan eş anlamlılar */
-  keywords: string;
+  /** 'currency': para birimi dile göre değil kullanıcının parasına göre değişir; birim kimliği değildir. */
+  unit: UnitId | 'currency';
 };
+
+// Dinamik anahtarların tek geçtiği yer: her hazır kimlik için iki dilde de kaydı testler denetler.
+const nameKey = (id: string) => `preset.${id}.name` as MessageKey;
+const keywordsKey = (id: string) => `preset.${id}.keywords` as MessageKey;
 
 const [purple, blue, teal, green, orange, red, pink, gray] = HABIT_COLORS.map((item) => item.hex);
 
 const preset = (
+  id: string,
   category: PresetCategory,
   emoji: string,
-  name: string,
-  unit: string,
+  unit: UnitId | 'currency',
   color: string,
-  keywords = '',
   template: TemplateId = 'amount',
 ): HabitPreset => ({
+  id,
   category,
   emoji,
-  name,
   unit,
   color,
   // "kez" ile sayılanlar yapıldı/yapılmadı türündedir; miktar sormaya gerek yok.
-  skipAmount: unit === 'kez',
+  skipAmount: unit !== 'currency' && isTimesUnit(unit),
   template,
-  keywords,
 });
 
 export const HABIT_PRESETS: HabitPreset[] = [
-  preset('mind', '🧘', 'Meditasyon yap', 'dakika', purple, 'farkındalık nefes'),
-  preset('sport', '🏋️', 'Egzersiz yap', 'dakika', orange, 'spor hareket antrenman'),
-  preset('quit', '🍷', 'Alkol içme', 'kez', red, 'içki bırak'),
-  preset('sleep', '🌅', 'Erken kalk', 'kez', orange, 'uyan sabah'),
-  preset('learn', '📚', 'Kitap oku', 'sayfa', blue, 'okuma', 'reading'),
-  preset('mind', '📔', 'Günlük yaz', 'sayfa', purple, 'günce'),
-  preset('mind', '🙏', 'Şükret', 'kez', pink, 'minnet teşekkür'),
-  preset('health', '🦷', 'Diş ipi kullan', 'kez', teal, 'ağız bakım'),
-  preset('food', '💧', 'Daha çok su iç', 'bardak', blue, 'sıvı', 'water'),
-  preset('order', '🎯', 'Günün önceliklerini belirle', 'adet', red, 'plan hedef'),
-  preset('sport', '💪', 'Spor salonuna git', 'dakika', orange, 'gym fitness egzersiz'),
-  preset('mind', '😊', 'Bugünle ilgili üç olumlu şey yaz', 'adet', pink, 'pozitif günlük'),
-  preset('health', '💊', 'Vitamin al', 'adet', green, 'takviye multivitamin'),
-  preset('mind', '🤲', 'Dua et', 'dakika', purple, 'ibadet namaz'),
-  preset('health', '🪥', 'Sabah diş fırçala', 'kez', teal, 'ağız bakım'),
-  preset('learn', '📝', 'Ders çalış', 'dakika', blue, 'okul sınav öğren'),
-  preset('order', '🛏️', 'Yatağını topla', 'kez', gray, 'düzen'),
-  preset('quit', '🍬', 'Tatlı yeme', 'kez', red, 'şeker bırak'),
-  preset('sport', '🤸', 'Esneme yap', 'dakika', teal, 'germe spor'),
-  preset('food', '🍳', 'Kahvaltı yap', 'kez', orange, 'beslenme yemek'),
-  preset('health', '🪥', 'Akşam diş fırçala', 'kez', teal, 'ağız bakım gece'),
-  preset('quit', '🚭', 'Sigara içme', 'kez', red, 'tütün bırak'),
-  preset('health', '🚿', 'Soğuk duş al', 'dakika', blue, 'banyo'),
-  preset('health', '⚖️', 'Tartıl', 'kilo', gray, 'kilo takip'),
-  preset('sport', '🏃', 'Koş', 'km', orange, 'koşu spor', 'run'),
-  preset('sport', '🚶', 'Yürü', 'dakika', green, 'yürüyüş spor dışarı'),
-  preset('sport', '💪', 'Şınav çek', 'adet', orange, 'spor egzersiz'),
-  preset('quit', '🥤', 'Gazlı içecek içme', 'kez', red, 'kola bırak'),
-  preset('sport', '🧘', 'Yoga yap', 'dakika', teal, 'spor esneme'),
-  preset('learn', '🗣️', 'Yabancı dil konuşmayı öğren', 'dakika', blue, 'ingilizce pratik'),
-  preset('order', '🧹', '15 dakika temizlik yap', 'dakika', gray, 'ev düzen'),
-  preset('mind', '✨', 'Olumlama yap', 'adet', pink, 'pozitif'),
-  preset('sleep', '🌙', 'Gece yarısından önce uyu', 'kez', purple, 'uyku yat'),
-  preset('order', '📥', 'E-posta kutusunu sıfırla', 'kez', gray, 'mail inbox iş'),
-  preset('food', '🫘', 'Yavaş karbonhidrat diyeti yap', 'kez', green, 'slow carb beslenme'),
-  preset('social', '👋', 'Arkadaşlarınla iletişimde kal', 'kez', pink, 'ara sosyal'),
-  preset('health', '💊', 'İlacını al', 'adet', red, 'sağlık hap'),
-  preset('order', '💰', 'Para biriktir', 'lira', green, 'tasarruf birikim'),
-  preset('quit', '🍔', 'Fast food yeme', 'kez', red, 'hazır yemek hamburger bırak'),
-  preset('order', '✅', 'Yapılacaklar listesi yaz', 'kez', blue, 'plan todo'),
-  preset('learn', '✍️', 'Yazı yaz', 'dakika', purple, 'yazma alışkanlığı'),
-  preset('sport', '👟', '10.000 adım at', 'adım', green, 'yürü yürüyüş'),
-  preset('sleep', '📵', "Saat 22'den sonra ekrana bakma", 'kez', gray, 'telefon gece bırak'),
-  preset('learn', '🎸', 'Müzik aleti çal', 'dakika', purple, 'enstrüman gitar piyano pratik'),
-  preset('quit', '💅', 'Tırnak yeme', 'kez', red, 'bırak'),
-  preset('health', '🧍', 'Dik dur', 'kez', teal, 'duruş postür sırt'),
-  preset('mind', '📜', 'Kutsal kitap oku', 'sayfa', purple, 'kuran incil ibadet'),
-  preset('social', '👨‍👩‍👧', 'Çocuklarınla kaliteli zaman geçir', 'dakika', pink, 'aile'),
-  preset('food', '🍽️', 'Yediklerini kaydet', 'kez', green, 'beslenme takip'),
-  preset('quit', '🛡️', 'NoFap', 'kez', gray, 'pmo mastürbasyon bırak'),
-  preset('learn', '💡', 'Yeni bir şey öğren', 'adet', blue, 'bilgi'),
-  preset('mind', '🌸', 'Durup hayatın tadını çıkar', 'dakika', pink, 'keyif mola'),
-  preset('social', '📞', 'Anneni ya da babanı ara', 'kez', pink, 'aile telefon'),
-  preset('quit', '☕', 'Kahve içme', 'kez', red, 'kafein bırak'),
-  preset('food', '🚰', 'Güne su içerek başla', 'bardak', blue, 'sabah', 'water'),
-  preset('food', '⏳', 'Aralıklı oruç tut', 'saat', green, 'intermittent fasting diyet'),
-  preset('food', '🥦', 'Daha çok sebze ve meyve ye', 'adet', green, 'beslenme'),
-  preset('quit', '🍭', 'Şeker yeme', 'kez', red, 'tatlı bırak'),
-  preset('social', '❤️', 'Eşine onu sevdiğini söyle', 'kez', pink, 'ilişki sevgi'),
-  preset('sleep', '🔔', 'Alarm ilk çaldığında kalk', 'kez', orange, 'uyan sabah erteleme zamanında'),
-  preset('sleep', '😴', 'En az 8 saat uyu', 'saat', purple, 'uyku'),
-  preset('order', '📦', 'Fazlalıklardan kurtul', 'adet', gray, 'sadeleş düzen dağınıklık'),
-  preset('learn', '🎤', 'TED konuşması izle', 'adet', red, 'video öğren'),
-  preset('food', '🥕', 'Vejetaryen beslen', 'kez', green, 'et yeme'),
-  preset('learn', '🦉', 'Duolingo çalış', 'dakika', green, 'dil ingilizce'),
-  preset('social', '👂', 'Konuştuğundan çok dinle', 'kez', teal, 'iletişim'),
-  preset('sport', '🏋️', 'Ağırlık kaldır', 'kilo', orange, 'spor fitness antrenman', 'strength'),
-  preset('food', '🍲', 'Akşam yemeği pişir', 'kez', orange, 'yemek yap'),
-  preset('food', '🔢', 'Kalori say', 'kalori', green, 'diyet beslenme'),
-  preset('order', '📧', 'Kahvaltıdan önce e-postaya bakma', 'kez', gray, 'mail sabah bırak'),
-  preset('social', '🎁', 'Karşılıksız bir iyilik yap', 'adet', pink, 'nezaket yardım'),
-  preset('learn', '🎨', 'Resim çiz', 'dakika', purple, 'çizim sanat'),
-  preset('sport', '🌿', 'Açık havada zaman geçir', 'dakika', green, 'doğa dışarı'),
-  preset('food', '🍱', 'İşe öğle yemeği götür', 'kez', orange, 'yemek tasarruf'),
-  preset('social', '💬', 'En az bir yabancıyla konuş', 'adet', teal, 'sosyal tanış'),
-  preset('mind', '📔', 'Şükran günlüğü tut', 'kez', pink, 'minnet şükret'),
-  preset('quit', '🔒', 'Pornografi izleme', 'kez', gray, 'porno pmo bırak'),
-  preset('learn', '🎧', 'Podcast dinle', 'dakika', purple, 'ses öğren'),
-  preset('sport', '🔥', 'Mekik çek', 'adet', orange, 'karın spor egzersiz'),
-  preset('quit', '📱', "Facebook'a girme", 'kez', gray, 'sosyal medya internet bırak'),
+  preset('meditate', 'mind', '🧘', 'minute', purple, 'meditation'),
+  preset('exercise', 'sport', '🏋️', 'minute', orange),
+  preset('no-alcohol', 'quit', '🍷', 'times', red),
+  preset('wake-up-early', 'sleep', '🌅', 'times', orange),
+  preset('read-book', 'learn', '📚', 'page', blue, 'reading'),
+  preset('write-journal', 'mind', '📔', 'page', purple),
+  preset('practice-gratitude', 'mind', '🙏', 'times', pink),
+  preset('floss', 'health', '🦷', 'times', teal),
+  preset('drink-more-water', 'food', '💧', 'glass', blue, 'water'),
+  preset('daily-priorities', 'order', '🎯', 'piece', red),
+  preset('go-to-gym', 'sport', '💪', 'minute', orange),
+  preset('three-good-things', 'mind', '😊', 'piece', pink),
+  preset('take-vitamins', 'health', '💊', 'piece', green),
+  preset('pray', 'mind', '🤲', 'minute', purple),
+  preset('brush-teeth-morning', 'health', '🪥', 'times', teal),
+  preset('study', 'learn', '📝', 'minute', blue, 'study'),
+  preset('make-bed', 'order', '🛏️', 'times', gray),
+  preset('no-sweets', 'quit', '🍬', 'times', red),
+  preset('stretch', 'sport', '🤸', 'minute', teal),
+  preset('eat-breakfast', 'food', '🍳', 'times', orange),
+  preset('brush-teeth-evening', 'health', '🪥', 'times', teal),
+  preset('no-smoking', 'quit', '🚭', 'times', red),
+  preset('cold-shower', 'health', '🚿', 'minute', blue),
+  preset('weigh-in', 'health', '⚖️', 'kg', gray),
+  preset('run', 'sport', '🏃', 'km', orange, 'run'),
+  preset('walk', 'sport', '🚶', 'minute', green, 'walk'),
+  preset('push-ups', 'sport', '💪', 'piece', orange),
+  preset('no-soda', 'quit', '🥤', 'times', red),
+  preset('yoga', 'sport', '🧘', 'minute', teal),
+  preset('practice-speaking', 'learn', '🗣️', 'minute', blue, 'study'),
+  preset('clean-15-minutes', 'order', '🧹', 'minute', gray),
+  preset('affirmations', 'mind', '✨', 'piece', pink),
+  preset('sleep-before-midnight', 'sleep', '🌙', 'times', purple),
+  preset('inbox-zero', 'order', '📥', 'times', gray),
+  preset('slow-carb-diet', 'food', '🫘', 'times', green),
+  preset('keep-in-touch', 'social', '👋', 'times', pink),
+  preset('take-medication', 'health', '💊', 'piece', red),
+  preset('save-money', 'order', '💰', 'currency', green),
+  preset('no-fast-food', 'quit', '🍔', 'times', red),
+  preset('write-to-do-list', 'order', '✅', 'times', blue),
+  preset('write', 'learn', '✍️', 'minute', purple),
+  preset('walk-10000-steps', 'sport', '👟', 'step', green, 'walk'),
+  preset('no-screens-late', 'sleep', '📵', 'times', gray),
+  preset('play-instrument', 'learn', '🎸', 'minute', purple, 'study'),
+  preset('no-nail-biting', 'quit', '💅', 'times', red),
+  preset('good-posture', 'health', '🧍', 'times', teal),
+  preset('read-scripture', 'mind', '📜', 'page', purple),
+  preset('quality-time-kids', 'social', '👨‍👩‍👧', 'minute', pink),
+  preset('log-food', 'food', '🍽️', 'times', green),
+  preset('nofap', 'quit', '🛡️', 'times', gray),
+  preset('learn-something-new', 'learn', '💡', 'piece', blue),
+  preset('savor-life', 'mind', '🌸', 'minute', pink),
+  preset('call-parents', 'social', '📞', 'times', pink),
+  preset('no-coffee', 'quit', '☕', 'times', red),
+  preset('water-first-thing', 'food', '🚰', 'glass', blue, 'water'),
+  preset('intermittent-fasting', 'food', '⏳', 'hour', green),
+  preset('eat-fruits-vegetables', 'food', '🥦', 'piece', green),
+  preset('no-sugar', 'quit', '🍭', 'times', red),
+  preset('tell-partner-love', 'social', '❤️', 'times', pink),
+  preset('get-up-first-alarm', 'sleep', '🔔', 'times', orange),
+  preset('sleep-8-hours', 'sleep', '😴', 'hour', purple, 'sleep'),
+  preset('declutter', 'order', '📦', 'piece', gray),
+  preset('watch-ted-talk', 'learn', '🎤', 'piece', red),
+  preset('eat-vegetarian', 'food', '🥕', 'times', green),
+  preset('duolingo', 'learn', '🦉', 'minute', green, 'study'),
+  preset('listen-more', 'social', '👂', 'times', teal),
+  preset('lift-weights', 'sport', '🏋️', 'kg', orange, 'strength'),
+  preset('cook-dinner', 'food', '🍲', 'times', orange),
+  preset('count-calories', 'food', '🔢', 'calorie', green),
+  preset('no-email-before-breakfast', 'order', '📧', 'times', gray),
+  preset('random-act-of-kindness', 'social', '🎁', 'piece', pink),
+  preset('draw', 'learn', '🎨', 'minute', purple),
+  preset('time-outdoors', 'sport', '🌿', 'minute', green),
+  preset('pack-lunch', 'food', '🍱', 'times', orange),
+  preset('talk-to-stranger', 'social', '💬', 'piece', teal),
+  preset('gratitude-journal', 'mind', '📔', 'times', pink),
+  preset('no-porn', 'quit', '🔒', 'times', gray),
+  preset('listen-podcast', 'learn', '🎧', 'minute', purple),
+  preset('crunches', 'sport', '🔥', 'piece', orange),
+  preset('no-facebook', 'quit', '📱', 'times', gray),
 ];
 
-// Listeden çıkarıldı, ama daha önce eklenmiş kayıtlar tek dokunuşla işaretlenmeye devam etsin.
-const REMOVED_SKIP_AMOUNT = ["6.30'da kalk", 'Zamanında uyan', 'Beş dakikalık günlük yaz'];
+/**
+ * Hazır alışkanlıktan oluşturulurken kaydedilecek birim. Para birimi, o anki dildeki düz metin
+ * olarak saklanır (kimlik değil); sonradan dil değişse de kayıtlı miktarların anlamı değişmez.
+ */
+export function presetUnit(item: HabitPreset): string {
+  return item.unit === 'currency' ? t('preset.currency') : item.unit;
+}
+
+/** Hazır alışkanlığın etkin dildeki adı; kimlik bilinmiyorsa null */
+export function presetName(id: string): string | null {
+  return HABIT_PRESETS.some((item) => item.id === id) ? t(nameKey(id)) : null;
+}
+
+/** Hazır alışkanlığın bütün dillerdeki adları; bilinmeyen kimlikte boş. */
+export function presetNames(id: string): string[] {
+  return HABIT_PRESETS.some((item) => item.id === id) ? allMessages(nameKey(id)) : [];
+}
+
+/** Adı (yazım farkı gözetmeden, herhangi bir dilde) bir hazır alışkanlığınkiyle aynıysa onun kimliği. */
+export function findPresetId(name: string): string | undefined {
+  return HABIT_PRESETS.find((item) => presetNames(item.id).some((other) => isSameName(other, name)))?.id;
+}
+
+/** Eski kayıtlar hep Türkçedir; adlarıyla eşleştirme tr.json'dan yapılır. */
+const legacyName = (item: HabitPreset) => (tr as Record<string, unknown>)[nameKey(item.id)] as string;
 
 /** Bu isim, hazır listede miktar sorulmayan bir alışkanlık mı? */
 export function isSkipAmountPreset(name: string): boolean {
   return (
-    REMOVED_SKIP_AMOUNT.includes(name) ||
-    HABIT_PRESETS.some((item) => item.skipAmount && item.name === name)
+    REMOVED_SKIP_AMOUNT_NAMES.includes(name) ||
+    HABIT_PRESETS.some((item) => item.skipAmount && legacyName(item) === name)
   );
 }
 
 /** Şablonlar gelmeden önce eklenmiş alışkanlığın detay türü */
 export function getPresetTemplate(name: string, unit: string): TemplateId {
-  const match = HABIT_PRESETS.find((item) => item.name === name && item.unit === unit);
+  const id = unitId(unit);
+  const match = HABIT_PRESETS.find((item) => legacyName(item) === name && item.unit === id);
   return match?.template ?? 'amount';
 }
 
-const FOLD: Record<string, string> = {
-  İ: 'i',
-  I: 'i',
-  ı: 'i',
-  Ş: 's',
-  ş: 's',
-  Ğ: 'g',
-  ğ: 'g',
-  Ü: 'u',
-  ü: 'u',
-  Ö: 'o',
-  ö: 'o',
-  Ç: 'c',
-  ç: 'c',
-};
-
-/** Büyük/küçük harf ve Türkçe karakter farkını yok sayar: "ŞINAV" → "sinav" */
-export function fold(text: string): string {
-  return text.replace(/[İIıŞşĞğÜüÖöÇç]/g, (letter) => FOLD[letter]).toLowerCase();
-}
+export { fold };
 
 /** İsmin karşılaştırma için yalın hâli: " Günlük  YAZ. " → "gunlukyaz" */
 function simplifyName(name: string): string {
@@ -198,9 +215,10 @@ export function isSameName(a: string, b: string): boolean {
 export function searchPresets(query: string): HabitPreset[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return HABIT_PRESETS;
-  const inName = (item: HabitPreset) => words.every((word) => fold(item.name).includes(word));
+  const inName = (item: HabitPreset) =>
+    words.every((word) => fold(t(nameKey(item.id))).includes(word));
   const inAll = (item: HabitPreset) =>
-    words.every((word) => fold(`${item.name} ${item.keywords}`).includes(word));
+    words.every((word) => fold(`${t(nameKey(item.id))} ${t(keywordsKey(item.id))}`).includes(word));
   return [
     ...HABIT_PRESETS.filter(inName),
     ...HABIT_PRESETS.filter((item) => !inName(item) && inAll(item)),

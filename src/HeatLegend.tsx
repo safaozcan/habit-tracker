@@ -1,21 +1,23 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { getHeatColors } from './habitColors';
+import { useT } from './i18n';
 import type { Theme } from './theme';
 
 /** Takvim ve yıl ızgarasındaki yoğunluk renklerinin açıklaması */
 export function HeatLegend({ theme }: { theme: Theme }) {
+  const { t } = useT();
   return (
     <View
       style={styles.legend}
       accessible
-      accessibilityLabel="Renkler: açıktan belirgine, az yapılandan hepsi yapılana"
+      accessibilityLabel={t('heat.legendLabel')}
     >
-      <Text style={[styles.text, { color: theme.muted }]}>az</Text>
+      <Text style={[styles.text, { color: theme.muted }]}>{t('heat.low')}</Text>
       {getHeatColors(theme).map(({ color }) => (
         <View key={color} style={[styles.box, { backgroundColor: color }]} />
       ))}
-      <Text style={[styles.text, { color: theme.muted }]}>tam</Text>
+      <Text style={[styles.text, { color: theme.muted }]}>{t('heat.full')}</Text>
     </View>
   );
 }

@@ -1,3 +1,4 @@
+import { setLanguage } from '../i18n';
 import { planReminders } from '../reminders';
 import type { Habit } from '../storage';
 import { doneOn, makeHabit } from '../testHabit';
@@ -5,6 +6,8 @@ import { doneOn, makeHabit } from '../testHabit';
 // 21 Aralık 2026 Pazartesi, 12.00
 const NOW = new Date(2026, 11, 21, 12, 0);
 const habit = makeHabit({ reminder: '20:00' });
+afterEach(() => setLanguage('tr'));
+
 const days = (habits: Parameters<typeof planReminders>[0], limit = 3) =>
   planReminders(habits, NOW, limit).map(({ day }) => day);
 
@@ -82,5 +85,37 @@ describe('güne göre saat', () => {
     const after = ids({ 0: '20:00', 2: '09:00' });
     expect(after[0]).toBe(before[0]);
     expect(after[1]).not.toBe(before[1]);
+  });
+});
+
+describe('dile göre hatırlatıcı', () => {
+  const plan = () => planReminders([habit], NOW, 1)[0];
+
+  test('kimlik, dil değişince değişir', () => {
+    const tr = plan();
+    setLanguage('en');
+    expect(plan().id).not.toBe(tr.id);
+  });
+
+  test('kimlik başlığı ve gövdeyi içerir', () => {
+    const reminder = plan();
+    expect(reminder.id).toBe(
+      `reminder|${habit.id}|${reminder.day}|20:00|${reminder.title}|${reminder.body}`,
+    );
+  });
+
+  test('gövde etkin dilde yazılır', () => {
+    expect(plan().body).toBe('Bugün henüz tamamlamadın.');
+    setLanguage('en');
+    expect(plan().body).toBe("You haven't completed this today.");
+  });
+
+  test('hazır alışkanlığın başlığı etkin dildeki adı taşır', () => {
+    const preset = { ...habit, presetId: 'drink-more-water', name: 'Su iç' };
+    const title = () => planReminders([preset], NOW, 1)[0].title;
+    const tr = title();
+    setLanguage('en');
+    expect(title()).not.toBe(tr);
+    expect(title()).toBe(`${habit.emoji} Drink more water`);
   });
 });

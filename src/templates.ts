@@ -1,17 +1,22 @@
 import { formatAmount, parseAmount } from './amount';
+import { allMessages, t, tl, tp, type MessageKey } from './i18n';
+import { formatDuration } from './duration';
 import { fold } from './presets';
+import { unitId, unitLabel, type UnitId } from './units';
 
 /**
  * Alışkanlık türüne göre gün sonunda girilebilen detaylar.
  * Yeni tür eklemek için TEMPLATES'e bir kayıt eklemek yeterli; detay ekranı, kart özeti ve
  * geçmiş sayfası alanları buradan okur.
  */
-export type TemplateId = 'amount' | 'strength' | 'run' | 'reading' | 'water';
+export type TemplateId = 'amount' | 'strength' | 'run' | 'walk' | 'reading' | 'water' | 'study' | 'sleep' | 'meditation';
 
 type NumberField = {
   kind: 'number';
   key: string;
   label: string;
+  /** Grafiğin başlığı; boşsa `label` */
+  chartLabel?: string;
   /** Boşsa alışkanlığın kendi birimi kullanılır. */
   unit?: string;
   integer?: boolean;
@@ -19,7 +24,16 @@ type NumberField = {
   optional?: boolean;
   /** Günün toplamı bu alandır; detaysız eski miktarlar da buraya dolar. */
   primary?: boolean;
+  /** Alışkanlığın birimi buysa günün toplamı bu alandır (bkz. `Template.units`). */
+  primaryUnit?: UnitId;
+  /** Dakika ve saniye olarak girilir: "32:06"; dakika olarak saklanır. */
+  time?: boolean;
+  /** Bu iki saat alanı girildiyse değer aralarındaki süredir (saat cinsinden) ve elle yazılmaz. */
+  between?: [start: string, end: string];
 };
+
+/** Günün saati; "23:30" olarak saklanır. */
+type ClockField = { kind: 'clock'; key: string; label: string };
 
 type TextField = {
   kind: 'text';
@@ -28,13 +42,26 @@ type TextField = {
   placeholder?: string;
   /** Miktarın bu metne göre dağılımını gösteren grafiğin başlığı */
   groupLabel: string;
+  /** Hazır seçenekler. Varsa seçim düğmeleriyle yapılır; başka bir metin de yazılabilir. */
+  options?: string[];
+};
+
+/** 1-5 arası puan; yüzlerle seçilir ve isteğe bağlıdır. */
+type RatingField = {
+  kind: 'rating';
+  key: string;
+  label: string;
+  /** Özet satırında ve grafiklerde; boşsa `label` */
+  shortLabel?: string;
 };
 
 export type ListField = {
   kind: 'list';
   key: string;
-  /** Küçük harfle, örn. "hareket" */
+  /** Küçük harfle, tekil: "hareket" */
   itemLabel: string;
+  /** Sayıyla birlikte, dilin çoğul kuralına göre: "3 hareket" */
+  itemCount: (count: number) => string;
   /** Öğe adı için hazır seçenekler; listede olmayan ad da yazılabilir. */
   options: string[];
   /** Öğenin alt satırları, örn. hareketin setleri. Önce kaç tane olduğu sorulur. */
@@ -46,11 +73,9 @@ export type ListField = {
   totalLabel: string;
   /** Öğe bazında gelişim grafiğinin başlığı */
   progressLabel: string;
-  /** Gelişim grafiğinin ölçüsü; ilki hiç girilmediyse sıradaki kullanılır. */
-  best: { key: string; label: string; unit: string }[];
 };
 
-export type Field = NumberField | TextField | ListField;
+export type Field = NumberField | TextField | RatingField | ClockField | ListField;
 
 export type Row = Record<string, number>;
 /** `name` öğenin adı, diğer anahtar (örn. "sets") alt satırlarıdır. */
@@ -62,15 +87,18 @@ export type Template = {
   id: TemplateId;
   /** Formdaki "Detay türü" seçeneği */
   label: string;
-  /** Karttaki düğme: "Detay ekle" / "Miktar ekle" */
-  noun: string;
+  /** Geçmiş sayfasındaki düğmeler: "Detay ekle" / "Detayı düzenle" */
+  addLabel: string;
+  editLabel: string;
   /** Seçilince önerilen birim */
   unit?: string;
   /** Toplam hesaplandığı için birim değiştirilemez. */
   fixedUnit?: boolean;
+  /** Seçilebilecek birimler. Günün toplamı, `primaryUnit` değeri seçilen birim olan alandır. */
+  units?: UnitId[];
   /**
    * Alışkanlığın adında geçerse bu tür formda önerilir. Sonu * olanlar kelimenin başıyla,
-   * diğerleri kelimenin tamamıyla eşleşir.
+   * diğerleri kelimenin tamamıyla eşleşir. Bütün dillerin kelimeleri birleşiktir.
    */
   keywords: string[];
   /** Grafiklerde gösterilen oran (of / per); alışkanlığın birimi şablonunkiyle aynıysa hesaplanır. */
@@ -80,89 +108,146 @@ export type Template = {
 
 const getRows = (field: ListField, item: Item) => item[field.rows.key] as Row[];
 
+/** Anahtar kelimeler her dilde boşlukla ayrılmış tek metindir; bütün diller birleştirilir. */
+const keywordsOf = (id: TemplateId) =>
+  allMessages(`template.${id}.keywords` as MessageKey).flatMap((text) => text.split(/\s+/)).filter(Boolean);
+
+/** 32.1 → "32:06" */
+export function formatTime(minutes: number): string {
+  const seconds = Math.round(minutes * 60);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** 5.5 → "5:30 dk/km" */
+export function formatPace(minutes: number): string {
+  return t('template.run.pace', { value: formatTime(minutes) });
+}
+
+/**
+ * Metinler getter ile okunur; böylece şablon nesnesi bir kez kurulsa da dil değişince güncel kalır.
+ * Alan `key` değerleri kayıtlarda saklandığı için çevrilmez.
+ */
 export const TEMPLATES: Template[] = [
   {
     id: 'amount',
-    label: 'Yalnızca miktar',
-    noun: 'Miktar',
+    get label() {
+      return t('template.amount.label');
+    },
+    get addLabel() {
+      return t('template.amount.add');
+    },
+    get editLabel() {
+      return t('template.amount.edit');
+    },
     keywords: [],
-    fields: [{ kind: 'number', key: 'amount', label: 'Miktar', primary: true }],
+    fields: [
+      {
+        kind: 'number',
+        key: 'amount',
+        get label() {
+          return t('template.amount.amount.label');
+        },
+        primary: true,
+      },
+    ],
   },
   {
     id: 'strength',
-    label: 'Ağırlık antrenmanı',
-    noun: 'Detay',
-    unit: 'kilo',
+    get label() {
+      return t('template.strength.label');
+    },
+    get addLabel() {
+      return t('template.strength.add');
+    },
+    get editLabel() {
+      return t('template.strength.edit');
+    },
+    unit: 'kg',
     fixedUnit: true,
-    keywords: [
-      'ağırlık*',
-      'antrenman*',
-      'egzersiz*',
-      'spor*',
-      'salon*',
-      'gym',
-      'fitness*',
-      'push',
-      'pull',
-      'leg',
-      'bacak*',
-      'göğüs*',
-      'sırt*',
-      'kas',
-    ],
+    get keywords() {
+      return keywordsOf('strength');
+    },
     fields: [
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.strength.type.label');
+        },
+        get placeholder() {
+          return t('template.strength.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.strength.type.groupLabel');
+        },
+        get options() {
+          return tl('template.strength.type.options');
+        },
+      },
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.strength.duration.label');
+        },
+        get chartLabel() {
+          return t('template.strength.duration.chartLabel');
+        },
+        get unit() {
+          return t('template.strength.duration.unit');
+        },
+      },
       {
         kind: 'list',
         key: 'exercises',
-        itemLabel: 'hareket',
-        options: [
-          'Bench Press',
-          'Squat',
-          'Deadlift',
-          'Overhead Press',
-          'Barbell Row',
-          'Pull-up',
-          'Lat Pulldown',
-          'Biceps Curl',
-          'Incline Bench Press',
-          'Dumbbell Press',
-          'Dumbbell Row',
-          'Romanian Deadlift',
-          'Front Squat',
-          'Leg Press',
-          'Lunge',
-          'Leg Curl',
-          'Leg Extension',
-          'Hip Thrust',
-          'Calf Raise',
-          'Lateral Raise',
-          'Face Pull',
-          'Seated Cable Row',
-          'Triceps Pushdown',
-          'Hammer Curl',
-          'Dips',
-          'Chin-up',
-        ],
+        get itemLabel() {
+          return tp('template.strength.exercises.itemLabel', 1);
+        },
+        itemCount: (count) => `${count} ${tp('template.strength.exercises.itemLabel', count)}`,
+        get options() {
+          return tl('template.strength.exercises.options');
+        },
         rows: {
           key: 'sets',
-          label: 'set',
-          countLabel: 'Kaç set?',
+          get label() {
+            return t('template.strength.exercises.sets.label');
+          },
+          get countLabel() {
+            return t('template.strength.exercises.sets.countLabel');
+          },
           max: 20,
           fields: [
-            { kind: 'number', key: 'reps', label: 'Tekrar', integer: true },
-            { kind: 'number', key: 'weight', label: 'Ağırlık (kg)', optional: true },
+            {
+              kind: 'number',
+              key: 'reps',
+              get label() {
+                return t('template.strength.exercises.sets.reps.label');
+              },
+              integer: true,
+            },
+            {
+              kind: 'number',
+              key: 'weight',
+              get label() {
+                return t('template.strength.exercises.sets.weight.label');
+              },
+              optional: true,
+            },
           ],
         },
-        copyLabel: 'Son antrenmanı kopyala',
-        totalLabel: 'Kaldırılan toplam ağırlık',
-        progressLabel: 'Hareketlerde gelişim',
-        best: [
-          { key: 'weight', label: 'En ağır set', unit: 'kg' },
-          { key: 'reps', label: 'Bir sette en çok', unit: 'tekrar' },
-        ],
+        get copyLabel() {
+          return t('template.strength.exercises.copyLabel');
+        },
+        get totalLabel() {
+          return t('template.strength.exercises.totalLabel');
+        },
+        get progressLabel() {
+          return t('template.strength.exercises.progressLabel');
+        },
         rowTotal: ({ reps, weight = 0 }) => reps * weight,
         describeRows: (rows) => {
           const [first] = rows;
+          const repsUnit = t('template.strength.repsUnit');
           const same = rows.every(
             ({ reps, weight }) => reps === first.reps && weight === first.weight,
           );
@@ -171,11 +256,11 @@ export const TEMPLATES: Template[] = [
             return `${rows.length}×${first.reps}${weight}`;
           }
           if (rows.every(({ weight }) => !weight)) {
-            return `${rows.map(({ reps }) => reps).join(', ')} tekrar`;
+            return `${rows.map(({ reps }) => reps).join(', ')} ${repsUnit}`;
           }
           return rows
             .map(({ reps, weight }) =>
-              weight ? `${reps}×${formatAmount(weight)} kg` : `${reps} tekrar`,
+              weight ? `${reps}×${formatAmount(weight)} kg` : `${reps} ${repsUnit}`,
             )
             .join(', ');
         },
@@ -184,49 +269,358 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: 'run',
-    label: 'Koşu',
-    noun: 'Detay',
+    get label() {
+      return t('template.run.label');
+    },
+    get addLabel() {
+      return t('template.run.add');
+    },
+    get editLabel() {
+      return t('template.run.edit');
+    },
     unit: 'km',
-    keywords: ['koş', 'koşu*', 'jogging', 'maraton*'],
+    get keywords() {
+      return keywordsOf('run');
+    },
     ratio: {
-      label: 'Ortalama tempo',
+      get label() {
+        return t('template.run.ratio.label');
+      },
       of: 'duration',
       per: 'distance',
-      // 5.5 → "5:30 dk/km"
-      format: (minutes) => {
-        const seconds = Math.round(minutes * 60);
-        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} dk/km`;
-      },
+      format: formatPace,
     },
     fields: [
-      { kind: 'number', key: 'distance', label: 'Mesafe', primary: true },
-      { kind: 'number', key: 'duration', label: 'Süre', unit: 'dk' },
+      {
+        kind: 'number',
+        key: 'distance',
+        get label() {
+          return t('template.run.distance.label');
+        },
+        primary: true,
+      },
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.run.duration.label');
+        },
+        get unit() {
+          return t('template.run.duration.unit');
+        },
+        time: true,
+      },
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.run.type.label');
+        },
+        get placeholder() {
+          return t('template.run.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.run.type.groupLabel');
+        },
+        get options() {
+          return tl('template.run.type.options');
+        },
+      },
+    ],
+  },
+  {
+    id: 'walk',
+    get label() {
+      return t('template.walk.label');
+    },
+    get addLabel() {
+      return t('template.walk.add');
+    },
+    get editLabel() {
+      return t('template.walk.edit');
+    },
+    unit: 'minute',
+    units: ['minute', 'km', 'step'],
+    get keywords() {
+      return keywordsOf('walk');
+    },
+    ratio: {
+      get label() {
+        return t('template.run.ratio.label');
+      },
+      of: 'duration',
+      per: 'distance',
+      format: formatPace,
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.run.duration.label');
+        },
+        get unit() {
+          return t('template.run.duration.unit');
+        },
+        primaryUnit: 'minute',
+      },
+      {
+        kind: 'number',
+        key: 'distance',
+        get label() {
+          return t('template.run.distance.label');
+        },
+        unit: 'km',
+        primaryUnit: 'km',
+      },
+      {
+        kind: 'number',
+        key: 'steps',
+        get label() {
+          return t('template.walk.steps.label');
+        },
+        unit: 'step',
+        integer: true,
+        primaryUnit: 'step',
+      },
     ],
   },
   {
     id: 'reading',
-    label: 'Kitap okuma',
-    noun: 'Detay',
-    unit: 'sayfa',
-    keywords: ['kitap*', 'roman*', 'oku', 'okuma*'],
+    get label() {
+      return t('template.reading.label');
+    },
+    get addLabel() {
+      return t('template.reading.add');
+    },
+    get editLabel() {
+      return t('template.reading.edit');
+    },
+    unit: 'page',
+    get keywords() {
+      return keywordsOf('reading');
+    },
     fields: [
-      { kind: 'number', key: 'pages', label: 'Okunan', primary: true },
+      {
+        kind: 'number',
+        key: 'pages',
+        get label() {
+          return t('template.reading.pages.label');
+        },
+        primary: true,
+      },
       {
         kind: 'text',
         key: 'book',
-        label: 'Kitap adı',
-        placeholder: 'Örn. Kürk Mantolu Madonna',
-        groupLabel: 'Kitaplara göre',
+        get label() {
+          return t('template.reading.book.label');
+        },
+        get placeholder() {
+          return t('template.reading.book.placeholder');
+        },
+        get groupLabel() {
+          return t('template.reading.book.groupLabel');
+        },
       },
     ],
   },
   {
     id: 'water',
-    label: 'Su içme',
-    noun: 'Miktar',
-    unit: 'bardak',
-    keywords: ['su'],
-    fields: [{ kind: 'number', key: 'glasses', label: 'İçilen su', primary: true }],
+    get label() {
+      return t('template.water.label');
+    },
+    get addLabel() {
+      return t('template.water.add');
+    },
+    get editLabel() {
+      return t('template.water.edit');
+    },
+    unit: 'glass',
+    get keywords() {
+      return keywordsOf('water');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'glasses',
+        get label() {
+          return t('template.water.glasses.label');
+        },
+        primary: true,
+      },
+    ],
+  },
+  {
+    id: 'study',
+    get label() {
+      return t('template.study.label');
+    },
+    get addLabel() {
+      return t('template.study.add');
+    },
+    get editLabel() {
+      return t('template.study.edit');
+    },
+    unit: 'minute',
+    units: ['minute', 'hour'],
+    get keywords() {
+      return keywordsOf('study');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.study.duration.label');
+        },
+      },
+      {
+        kind: 'text',
+        key: 'subject',
+        get label() {
+          return t('template.study.subject.label');
+        },
+        get placeholder() {
+          return t('template.study.subject.placeholder');
+        },
+        get groupLabel() {
+          return t('template.study.subject.groupLabel');
+        },
+      },
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.study.type.label');
+        },
+        get placeholder() {
+          return t('template.study.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.study.type.groupLabel');
+        },
+        get options() {
+          return tl('template.study.type.options');
+        },
+      },
+      {
+        kind: 'rating',
+        key: 'focus',
+        get label() {
+          return t('template.study.focus.label');
+        },
+      },
+    ],
+  },
+  {
+    id: 'sleep',
+    get label() {
+      return t('template.sleep.label');
+    },
+    get addLabel() {
+      return t('template.sleep.add');
+    },
+    get editLabel() {
+      return t('template.sleep.edit');
+    },
+    unit: 'hour',
+    units: ['hour'],
+    get keywords() {
+      return keywordsOf('sleep');
+    },
+    fields: [
+      {
+        kind: 'clock',
+        key: 'bed',
+        get label() {
+          return t('template.sleep.bed.label');
+        },
+      },
+      {
+        kind: 'clock',
+        key: 'wake',
+        get label() {
+          return t('template.sleep.wake.label');
+        },
+      },
+      {
+        kind: 'number',
+        key: 'hours',
+        get label() {
+          return t('template.sleep.hours.label');
+        },
+        between: ['bed', 'wake'],
+      },
+      {
+        kind: 'rating',
+        key: 'quality',
+        get label() {
+          return t('template.sleep.quality.label');
+        },
+      },
+    ],
+  },
+  {
+    id: 'meditation',
+    get label() {
+      return t('template.meditation.label');
+    },
+    get addLabel() {
+      return t('template.meditation.add');
+    },
+    get editLabel() {
+      return t('template.meditation.edit');
+    },
+    unit: 'minute',
+    units: ['minute', 'hour'],
+    get keywords() {
+      return keywordsOf('meditation');
+    },
+    fields: [
+      {
+        kind: 'number',
+        key: 'duration',
+        get label() {
+          return t('template.meditation.duration.label');
+        },
+      },
+      {
+        kind: 'text',
+        key: 'type',
+        get label() {
+          return t('template.meditation.type.label');
+        },
+        get placeholder() {
+          return t('template.meditation.type.placeholder');
+        },
+        get groupLabel() {
+          return t('template.meditation.type.groupLabel');
+        },
+        get options() {
+          return tl('template.meditation.type.options');
+        },
+      },
+      {
+        kind: 'rating',
+        key: 'before',
+        get label() {
+          return t('template.meditation.before.label');
+        },
+        get shortLabel() {
+          return t('mood.before');
+        },
+      },
+      {
+        kind: 'rating',
+        key: 'after',
+        get label() {
+          return t('template.meditation.after.label');
+        },
+        get shortLabel() {
+          return t('mood.after');
+        },
+      },
+    ],
   },
 ];
 
@@ -275,17 +669,76 @@ export function upgradeDetails(details: Details): Details {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
+/** Alan günün toplamı mı? Birimi seçilebilen türlerde alışkanlığın birimine bağlıdır. */
+export function isPrimary({ units, fields }: Template, field: Field, unit: string): boolean {
+  if (field.kind !== 'number') return false;
+  if (!units) return !!field.primary;
+  const id = unitId(unit);
+  const numbers = fields.filter((item) => item.kind === 'number');
+  return field === (numbers.find(({ primaryUnit }) => primaryUnit === id) ?? numbers[0]);
+}
+
+/** Günün oranı, örn. "Ortalama tempo 5:30 dk/km"; hesaplanamıyorsa null */
+export function getDayRatio(template: Template, values: Values, unit: string): string | null {
+  const { ratio, units } = template;
+  if (!ratio || (!units && unitId(unit) !== unitId(template.unit ?? ''))) return null;
+  const [top, bottom] = [Number(values[ratio.of] ?? 0), Number(values[ratio.per] ?? 0)];
+  return top > 0 && bottom > 0 ? `${ratio.label} ${ratio.format(top / bottom)}` : null;
+}
+
+/** Alanlar, birimi seçilebilen türlerde ana alan başta olacak şekilde */
+export function getFields(template: Template, unit: string): Field[] {
+  if (!template.units || template.units.length === 1) return template.fields;
+  const main = template.fields.filter((field) => isPrimary(template, field, unit));
+  return [...main, ...template.fields.filter((field) => !main.includes(field))];
+}
+
+/** Sayı alanının yazımı: süre "32:06", tam dakikaysa "32" */
+function formatNumber(field: NumberField, value: number): string {
+  return field.time && Math.round(value * 60) % 60 !== 0 ? formatTime(value) : formatAmount(value);
+}
+
+/** "7:30" → "07:30", "23" → "23:00"; boşsa undefined, hatalıysa null */
+export function parseClock(text: string): string | null | undefined {
+  if (text.trim() === '' || text.trim() === ':') return undefined;
+  const match = /^(\d{1,2})(?::(\d{0,2}))?$/.exec(text.trim());
+  if (!match || Number(match[1]) > 23 || Number(match[2] || 0) > 59) return null;
+  return `${match[1].padStart(2, '0')}:${(match[2] || '0').padStart(2, '0')}`;
+}
+
+/** "23:30" → 1410 */
+export function clockMinutes(clock: string): number {
+  const [hour, minute] = clock.split(':').map(Number);
+  return hour * 60 + minute;
+}
+
+/** İki saatin arası, saat cinsinden; gece yarısını aşabilir. Biri yoksa ya da ikisi aynıysa null */
+function getBetween(field: Field, values: Record<string, unknown>): number | null {
+  if (field.kind !== 'number' || !field.between) return null;
+  const [start, end] = field.between.map((key) => {
+    const value = values[key];
+    return typeof value === 'string' ? parseClock(value) : undefined;
+  });
+  if (!start || !end || start === end) return null;
+  return round(((clockMinutes(end) - clockMinutes(start) + 1440) % 1440) / 60);
+}
+
+/** Değer başka alanlardan mı hesaplanıyor? Öyleyse elle yazılmaz ve karttan değiştirilmez. */
+export function isCalculated(field: Field, values: Record<string, unknown>): boolean {
+  return getBetween(field, values) !== null;
+}
+
 /** Günün `done` içine yazılacak toplamı */
-export function getTotal({ fields }: Template, values: Values): number {
+export function getTotal(template: Template, values: Values, unit: string): number {
   return round(
-    fields.reduce((sum, field) => {
+    template.fields.reduce((sum, field) => {
       const value = values[field.key];
       if (field.kind === 'list' && Array.isArray(value)) {
         return value
           .flatMap((item) => getRows(field, item))
           .reduce((rowSum, row) => rowSum + field.rowTotal(row), sum);
       }
-      return field.kind === 'number' && field.primary ? sum + Number(value ?? 0) : sum;
+      return isPrimary(template, field, unit) ? sum + Number(value ?? 0) : sum;
     }, 0),
   );
 }
@@ -293,15 +746,31 @@ export function getTotal({ fields }: Template, values: Values): number {
 /** Tek satırlık özet: "3 hareket · 4.250 kilo", "5 km · 30 dk" */
 export function summarize(details: Details, habitUnit: string): string {
   const template = getTemplate(details.template);
-  const unit = template.fixedUnit ? template.unit : habitUnit;
-  const parts = template.fields.flatMap((field) => {
+  const unit = (template.fixedUnit ? template.unit : habitUnit) ?? '';
+  const parts = getFields(template, habitUnit).flatMap((field) => {
     const value = details.values[field.key];
     if (value === undefined) return [];
-    if (field.kind === 'number') return [`${formatAmount(Number(value))} ${field.unit ?? unit}`];
+    if (field.kind === 'clock') {
+      // İki saat de girildiyse süreyle birlikte yazılır.
+      const paired = template.fields.some(
+        (item) => item.kind === 'number' && item.between?.includes(field.key) && isCalculated(item, details.values),
+      );
+      return paired ? [] : [`${field.label} ${value}`];
+    }
+    if (field.kind === 'number' && field.between) {
+      const times = isCalculated(field, details.values)
+        ? [field.between.map((key) => details.values[key]).join(' – ')]
+        : [];
+      return [...times, formatDuration(Number(value) * 60)];
+    }
+    if (field.kind === 'number') return [`${formatNumber(field, Number(value))} ${unitLabel(field.unit ?? unit, Number(value))}`];
     if (field.kind === 'text') return [String(value)];
-    const total = getTotal(template, details.values);
-    const count = `${(value as Item[]).length} ${field.itemLabel}`;
-    return total > 0 ? [count, `${formatAmount(total)} ${unit}`] : [count];
+    if (field.kind === 'rating') {
+      return [t('rating.short', { label: field.shortLabel ?? field.label, value: Number(value) })];
+    }
+    const total = getTotal(template, details.values, unit);
+    const count = field.itemCount((value as Item[]).length);
+    return total > 0 ? [count, `${formatAmount(total)} ${unitLabel(unit, total)}`] : [count];
   });
   return parts.join(' · ');
 }
@@ -371,18 +840,34 @@ export function fillRows(item: DraftItem): DraftItem {
 }
 
 /** @param amount Detayı olmayan günün miktarı; ana sayı alanına dolar. */
-export function toDraft({ fields }: Template, values: Values | undefined, amount: number): Draft {
+export function toDraft(
+  template: Template,
+  values: Values | undefined,
+  amount: number,
+  unit: string,
+): Draft {
   return Object.fromEntries(
-    fields.map((field) => {
+    template.fields.map((field) => {
       const value = values?.[field.key];
       if (field.kind === 'list')
         return [field.key, ((value as Item[]) ?? []).map((item) => toDraftItem(field, item))];
-      if (typeof value === 'number') return [field.key, formatAmount(value)];
+      if (field.kind === 'number' && typeof value === 'number')
+        return [field.key, formatNumber(field, value)];
+      if (field.kind === 'rating') return [field.key, value ? String(value) : ''];
       if (typeof value === 'string') return [field.key, value];
-      const legacy = !values && field.kind === 'number' && field.primary && amount > 0;
+      const legacy = !values && isPrimary(template, field, unit) && amount > 0;
       return [field.key, legacy ? formatAmount(amount) : ''];
     }),
   );
+}
+
+/** "32:06" → 32.1; saniyesiz yazılan dakika ondalıklı da olabilir: "32,5" */
+export function parseTime(text: string): number | null {
+  if (!text.includes(':')) return parseAmount(text);
+  const match = /^(\d*):(\d{1,2})$/.exec(text.trim());
+  if (!match || Number(match[2]) > 59) return null;
+  const minutes = Number(match[1]) + Number(match[2]) / 60;
+  return minutes > 0 ? Math.round(minutes * 10_000) / 10_000 : null;
 }
 
 /** Alan boş bırakılabiliyorsa undefined, hatalıysa null döner. */
@@ -390,7 +875,7 @@ function parseNumber(field: NumberField, text: string, required: boolean) {
   if (text.trim() === '' || (!required && Number(text.replace(',', '.')) === 0)) {
     return required ? null : undefined;
   }
-  const value = parseAmount(text);
+  const value = field.time ? parseTime(text) : parseAmount(text);
   return value === null || (field.integer && !Number.isInteger(value)) ? null : value;
 }
 
@@ -420,10 +905,18 @@ export function parseDraft({ fields }: Template, draft: Draft): Values | null {
         items.push({ name: draftItem.name, [field.rows.key]: rows });
       }
       if (items.length > 0) values[field.key] = items;
+    } else if (isCalculated(field, draft)) {
+      values[field.key] = getBetween(field, draft)!;
+    } else if (field.kind === 'clock') {
+      const clock = parseClock(value as string);
+      if (clock === null) return null;
+      if (clock) values[field.key] = clock;
     } else if (field.kind === 'number') {
       const parsed = parseNumber(field, value as string, false);
       if (parsed === null) return null;
       if (parsed !== undefined) values[field.key] = parsed;
+    } else if (field.kind === 'rating') {
+      if (value) values[field.key] = Number(value);
     } else if ((value as string).trim() !== '') {
       values[field.key] = (value as string).trim();
     }
@@ -456,6 +949,22 @@ export function getLastList(
   return null;
 }
 
+export type CopyDay = { day: string; type?: string; items: Item[] };
+
+/** Listesi kopyalanabilecek diğer günler, yeniden eskiye */
+export function getCopyDays(
+  all: DetailsByDay,
+  template: Template,
+  field: ListField,
+  day: string,
+): CopyDay[] {
+  return otherDays(all, template, day).flatMap(([key, { values }]) => {
+    const items = values[field.key] as Item[] | undefined;
+    if (!items?.length) return [];
+    return [{ day: key, type: typeof values.type === 'string' ? values.type : undefined, items }];
+  });
+}
+
 /** Daha önce girilmiş öğeler, adına göre tekil; değerler en son girilendir. */
 export function getUsedItems(
   all: DetailsByDay,
@@ -478,9 +987,10 @@ export function getRecentTexts(
   template: Template,
   key: string,
   day: string,
+  limit = 3,
 ): string[] {
   const texts = otherDays(all, template, day).flatMap(([, { values }]) =>
     typeof values[key] === 'string' ? [values[key]] : [],
   );
-  return [...new Set(texts)].slice(0, 3);
+  return [...new Set(texts)].slice(0, limit);
 }

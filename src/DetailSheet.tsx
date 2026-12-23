@@ -16,16 +16,29 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
+import { useT } from './i18n';
+import { CopyDayPicker } from './CopyDayPicker';
+import { ClockInput } from './ClockInput';
+import { formatDuration } from './duration';
 import { ItemCard } from './ItemCard';
+import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
+import { RatingInput } from './RatingInput';
+import { TimeInput } from './TimeInput';
 import type { Habit } from './storage';
 import {
+  getCopyDays,
+  getDayRatio,
+  getFields,
   getLastList,
   getRecentTexts,
   getTemplate,
   getTotal,
   getUsedItems,
+  isCalculated,
+  isPrimary,
+  parseClock,
   isNumberValid,
   parseDraft,
   toDraft,
@@ -34,16 +47,20 @@ import {
   type Draft,
   type DraftItem,
   type Field,
+  type Item,
   type ListField,
 } from './templates';
 import type { Theme } from './theme';
+import { fold, unitLabel } from './units';
+import { habitName } from './habitName';
 
 type Props = {
   visible: boolean;
   habit: Habit | undefined;
   day: string;
   theme: Theme;
-  onSave: (details: Details) => void;
+  /** @param muscles Bu açılışta kas grubu seçilen hareketler */
+  onSave: (details: Details, muscles?: CustomMuscles) => void;
   onClose: () => void;
 };
 
@@ -82,42 +99,52 @@ export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Pro
   );
 }
 
+/** Sayfa açıldığında alanda yazan metin; seçim değişse de seçenek olarak kalır. */
+const initialText = (initial: string, key: string) => (JSON.parse(initial) as Record<string, string>)[key];
+
 type ContentProps = Omit<Props, 'visible' | 'habit'> & {
   habit: Habit;
   requestCloseRef: { current: () => void };
 };
 
-const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
-
 function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: ContentProps) {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const saved = habit.details?.[day];
   const template = getTemplate(saved?.template ?? habit.template);
   const [draft, setDraft] = useState<Draft>(() =>
-    toDraft(template, saved?.values, getAmount(habit, day)),
+    toDraft(template, saved?.values, getAmount(habit, day), habit.unit),
   );
   const [initial] = useState(() => JSON.stringify(draft));
   // Adı seçilen öğe: yeni öğede itemId yoktur.
   const [picking, setPicking] = useState<{ field: ListField; itemId?: string } | null>(null);
+  const [copying, setCopying] = useState<ListField | null>(null);
+  const [muscles, setMuscles] = useState<CustomMuscles>({});
+  // Hazır seçeneği olan metin alanında kendi metnini yazan alan
+  const [typing, setTyping] = useState<string | null>(null);
 
   const values = parseDraft(template, draft);
-  const unit = template.fixedUnit ? template.unit : habit.unit;
+  const unit = (template.fixedUnit ? template.unit : habit.unit) ?? '';
 
   const close = () => {
     if (picking) {
       setPicking(null);
       return;
     }
-    if (JSON.stringify(draft) === initial) {
+    if (copying) {
+      setCopying(null);
+      return;
+    }
+    if (JSON.stringify(draft) === initial && Object.keys(muscles).length === 0) {
       onClose();
       return;
     }
     Alert.alert(
-      'Değişiklikler kaydedilmedi',
-      'Kaydetmeden çıkarsan girdiklerin kaybolur.',
+      t('detail.unsavedTitle'),
+      t('detail.unsavedMessage'),
       [
-        { text: 'Düzenlemeye dön', style: 'cancel' },
-        { text: 'Kaydetmeden çık', style: 'destructive', onPress: onClose },
+        { text: t('common.keepEditing'), style: 'cancel' },
+        { text: t('common.discard'), style: 'destructive', onPress: onClose },
       ],
       { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
     );
@@ -133,12 +160,43 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const changeItem = (key: string, itemId: string, change: (item: DraftItem) => DraftItem) =>
     changeItems(key, (items) => items.map((item) => (item.id === itemId ? change(item) : item)));
 
+  const ratio = values && getDayRatio(template, values, unit);
+
+  /** Zaten ekli hareketler ikinci kez eklenmez; tür yalnızca boşsa dolar. */
+  const copyDay = (field: ListField, items: Item[], type: string | undefined) =>
+    setDraft((current) => {
+      const own = current[field.key] as DraftItem[];
+      const names = own.map(({ name }) => name);
+      const added = items.filter(({ name }) => !names.includes(name));
+      return {
+        ...current,
+        ...(type && current.type === '' && { type }),
+        [field.key]: [...own, ...added.map((item) => toDraftItem(field, item))],
+      };
+    });
+
+  if (copying) {
+    return (
+      <CopyDayPicker
+        field={copying}
+        days={getCopyDays(habit.details, template, copying, day)}
+        taken={(draft[copying.key] as DraftItem[]).map(({ name }) => name)}
+        theme={theme}
+        onCancel={() => setCopying(null)}
+        onSelect={({ items, type }) => {
+          copyDay(copying, items, type);
+          setCopying(null);
+        }}
+      />
+    );
+  }
+
   if (picking) {
     const { field, itemId } = picking;
     const used = getUsedItems(habit.details, template, field, day);
     return (
       <OptionPicker
-        title={`${capitalize(field.itemLabel)} seç`}
+        title={t('detail.pickItem', { item: field.itemLabel })}
         used={[...used.keys()]}
         options={field.options}
         theme={theme}
@@ -160,11 +218,64 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
   const keyboardAppearance = theme.dark ? 'dark' : 'light';
 
   const renderField = (field: Field) => {
-    if (field.kind === 'number') {
+    if (field.kind === 'clock') {
       const text = draft[field.key] as string;
       return (
         <View key={field.key}>
-          <Text style={[styles.label, { color: theme.muted }]}>{field.label}</Text>
+          <Text style={[styles.label, { color: theme.muted }]}>
+            {t('detail.optional', { label: field.label })}
+          </Text>
+          <ClockInput
+            label={field.label}
+            value={text}
+            theme={theme}
+            onChange={(next) => setText(field.key, next)}
+          />
+          {parseClock(text) === null && (
+            <Text style={[styles.hint, { color: theme.danger }]}>{t('detail.invalidClock')}</Text>
+          )}
+        </View>
+      );
+    }
+
+    if (field.kind === 'number' && isCalculated(field, draft)) {
+      return (
+        <View
+          key={field.key}
+          accessible
+          style={[styles.calculated, { backgroundColor: theme.subtle }]}
+        >
+          <Text style={[styles.note, { color: theme.muted }]}>{field.label}</Text>
+          <Text style={[styles.title, { color: theme.text }]}>
+            {formatDuration(Number(values?.[field.key] ?? 0) * 60)}
+          </Text>
+        </View>
+      );
+    }
+
+    if (field.kind === 'number') {
+      const text = draft[field.key] as string;
+      const optional = field.primaryUnit && !isPrimary(template, field, unit);
+      const label = optional ? t('detail.optional', { label: field.label }) : field.label;
+      if (field.time) {
+        return (
+          <View key={field.key}>
+            <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
+            <TimeInput
+              label={field.label}
+              value={text}
+              theme={theme}
+              onChange={(next) => setText(field.key, next)}
+            />
+            {!isNumberValid(field, text, false) && (
+              <Text style={[styles.hint, { color: theme.danger }]}>{t('detail.invalidTime')}</Text>
+            )}
+          </View>
+        );
+      }
+      return (
+        <View key={field.key}>
+          <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
           <View style={[styles.box, { backgroundColor: theme.card }]}>
             <TextInput
               value={text}
@@ -175,15 +286,88 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
               placeholderTextColor={theme.muted}
               maxLength={10}
               selectTextOnFocus
-              accessibilityLabel={`${field.label}, ${field.unit ?? unit}`}
+              accessibilityLabel={`${field.label}, ${unitLabel(field.unit ?? unit)}`}
               style={inputStyle}
             />
-            <Text style={[styles.unit, { color: theme.muted }]}>{field.unit ?? unit}</Text>
+            <Text style={[styles.unit, { color: theme.muted }]}>{unitLabel(field.unit ?? unit)}</Text>
           </View>
           {!isNumberValid(field, text, false) && (
             <Text style={[styles.hint, { color: theme.danger }]}>
-              Geçerli bir sayı gir (en fazla 2 ondalık, örn. 2,5).
+              {t('detail.invalidNumber')}
             </Text>
+          )}
+        </View>
+      );
+    }
+
+    if (field.kind === 'rating') {
+      return (
+        <View key={field.key}>
+          <Text style={[styles.label, { color: theme.muted }]}>
+            {t('detail.optional', { label: field.label })}
+          </Text>
+          <RatingInput
+            label={field.label}
+            value={Number(draft[field.key])}
+            theme={theme}
+            onChange={(next) => setText(field.key, next ? String(next) : '')}
+          />
+        </View>
+      );
+    }
+
+    if (field.kind === 'text' && field.options) {
+      const text = draft[field.key] as string;
+      const used = getRecentTexts(habit.details, template, field.key, day, 10);
+      const saved = initialText(initial, field.key);
+      const options = [...new Set([...field.options, ...used, ...(saved ? [saved] : [])])];
+      const writing = typing === field.key || (text !== '' && !options.includes(text));
+      const chip = (label: string, selected: boolean, onPress: () => void) => (
+        <Pressable
+          key={label}
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityState={{ selected }}
+          style={[styles.chip, { backgroundColor: selected ? theme.accent : theme.subtle }]}
+        >
+          <Text
+            style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}
+            numberOfLines={1}
+          >
+            {label}
+          </Text>
+        </Pressable>
+      );
+      return (
+        <View key={field.key}>
+          <Text style={[styles.label, { color: theme.muted }]}>{field.label}</Text>
+          <View style={[styles.chips, styles.choices]}>
+            {options.map((option) =>
+              chip(option, !writing && option === text, () => {
+                setTyping(null);
+                setText(field.key, !writing && option === text ? '' : option);
+              }),
+            )}
+            {chip(t('detail.newOption'), writing, () => {
+              setTyping(writing ? null : field.key);
+              setText(field.key, '');
+            })}
+          </View>
+          {writing && (
+            <View style={[styles.box, styles.typing, { backgroundColor: theme.card }]}>
+              <TextInput
+                value={text}
+                onChangeText={(next) => setText(field.key, next)}
+                autoFocus
+                keyboardAppearance={keyboardAppearance}
+                placeholder={field.placeholder}
+                placeholderTextColor={theme.muted}
+                maxLength={30}
+                returnKeyType="done"
+                accessibilityLabel={field.label}
+                style={inputStyle}
+              />
+            </View>
           )}
         </View>
       );
@@ -232,17 +416,16 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     const last = getLastList(habit.details, template, field, day);
     // Zaten eklenmiş hareketler ikinci kez kopyalanmaz.
     const copyable = last?.items.filter((item) => !names.includes(item.name));
-    const total = values ? getTotal(template, values) : 0;
+    const total = values ? getTotal(template, values, unit) : 0;
+    const canCopyOther = getCopyDays(habit.details, template, field, day).length > 0;
+    const lastType = last && habit.details?.[last.day]?.values.type;
 
     return (
       <View key={field.key} style={styles.items}>
         {last && copyable && copyable.length > 0 && (
           <Pressable
             onPress={() =>
-              changeItems(field.key, (current) => [
-                ...current,
-                ...copyable.map((item) => toDraftItem(field, item)),
-              ])
+              copyDay(field, copyable, typeof lastType === 'string' ? lastType : undefined)
             }
             accessibilityRole="button"
             style={({ pressed }) => [
@@ -255,8 +438,26 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             <View style={styles.copyTexts}>
               <Text style={[styles.copyTitle, { color: theme.text }]}>{field.copyLabel}</Text>
               <Text style={[styles.note, { color: theme.muted }]}>
-                {formatLong(last.day)} · {copyable.length} {field.itemLabel}
+                {formatLong(last.day)} · {field.itemCount(copyable.length)}
               </Text>
+            </View>
+          </Pressable>
+        )}
+
+        {canCopyOther && (
+          <Pressable
+            onPress={() => setCopying(field)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.copy,
+              { borderColor: theme.muted },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Ionicons name="calendar-outline" size={18} color={theme.text} />
+            <View style={styles.copyTexts}>
+              <Text style={[styles.copyTitle, { color: theme.text }]}>{t('detail.copyOther')}</Text>
+              <Text style={[styles.note, { color: theme.muted }]}>{t('detail.copyOtherHint')}</Text>
             </View>
           </Pressable>
         )}
@@ -267,6 +468,10 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             field={field}
             item={item}
             theme={theme}
+            muscle={muscleOf(item.name, { ...habit.muscles, ...muscles })}
+            onMuscle={(muscle) =>
+              setMuscles((current) => ({ ...current, [fold(item.name)]: muscle }))
+            }
             onChange={(next) => changeItem(field.key, item.id, () => next)}
             onRename={() => setPicking({ field, itemId: item.id })}
             onDelete={() =>
@@ -285,13 +490,13 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           ]}
         >
           <Text style={[styles.addText, { color: theme.onAccent }]}>
-            {`+ ${capitalize(field.itemLabel)} ekle`}
+            {t('detail.addItem', { item: field.itemLabel })}
           </Text>
         </Pressable>
 
         {total > 0 && (
           <Text style={[styles.total, { color: theme.text }]}>
-            {`Toplam ${formatAmount(total)} ${unit}`}
+            {t('detail.total', { amount: `${formatAmount(total)} ${unitLabel(unit, total)}` })}
           </Text>
         )}
       </View>
@@ -305,7 +510,9 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     >
       <View style={styles.header}>
         <Pressable onPress={close} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.headerButton, { color: theme.muted }]}>Vazgeç</Text>
+          <Text style={[styles.headerButton, { color: theme.muted }]}>
+            {t('common.cancel')}
+          </Text>
         </Pressable>
         <View style={styles.headerTexts}>
           <Text
@@ -313,19 +520,24 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             accessibilityRole="header"
             numberOfLines={1}
           >
-            {habit.emoji} {habit.name}
+            {habit.emoji} {habitName(habit)}
           </Text>
           <Text style={[styles.note, { color: theme.muted }]}>{formatLong(day)}</Text>
         </View>
         <Pressable
-          onPress={() => values && onSave({ template: template.id, values })}
+          onPress={() => values && onSave(
+              { template: template.id, values },
+              Object.keys(muscles).length > 0 ? muscles : undefined,
+            )}
           disabled={!values}
           hitSlop={12}
           accessibilityRole="button"
           accessibilityState={{ disabled: !values }}
           style={[styles.side, styles.right, !values && styles.disabled]}
         >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>Kaydet</Text>
+          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
+            {t('common.save')}
+          </Text>
         </Pressable>
       </View>
       <ScrollView
@@ -334,7 +546,16 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
-        {template.fields.map(renderField)}
+        {template.id === 'sleep' && (
+          <Text style={[styles.note, styles.top, { color: theme.muted }]}>{t('sleep.nightNote')}</Text>
+        )}
+        {getFields(template, unit).map(renderField)}
+        {ratio && (
+          <View accessible style={[styles.calculated, { backgroundColor: theme.subtle }]}>
+            <Text style={[styles.note, { color: theme.muted }]}>{t('detail.calculated')}</Text>
+            <Text style={[styles.title, { color: theme.text }]}>{ratio}</Text>
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -369,9 +590,13 @@ const styles = StyleSheet.create({
   unit: { fontSize: 16, fontWeight: '600' },
   hint: { fontSize: 14, marginTop: 6, marginLeft: 4 },
   note: { fontSize: 14 },
+  top: { marginTop: 8, marginLeft: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   chip: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, maxWidth: '100%' },
+  choices: { marginTop: 0 },
+  typing: { marginTop: 8 },
   chipText: { fontSize: 15, fontWeight: '600' },
+  calculated: { borderRadius: 16, padding: 16, gap: 2, marginTop: 20 },
   items: { gap: 12, marginTop: 12 },
   copy: {
     flexDirection: 'row',

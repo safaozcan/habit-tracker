@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { PALETTES, type PaletteId } from './palettes';
+import { useT } from './i18n';
+import { PALETTES, paletteName, type PaletteId } from './palettes';
 import type { Theme } from './theme';
 
 type Props = {
@@ -12,9 +13,12 @@ type Props = {
 
 /** Renk paletlerini örnek renkleriyle gösteren kartlar */
 export function PalettePicker({ selected, theme, onSelect }: Props) {
+  const { t } = useT();
   return (
     <View style={styles.grid} accessibilityRole="radiogroup">
-      {PALETTES.map(({ id, name, light, dark, habitColors }) => {
+      {PALETTES.map((palette) => {
+        const { id, light, dark, habitColors } = palette;
+        const name = paletteName(palette);
         const active = id === selected;
         const colors = habitColors?.map(({ hex }) => hex) ?? [light.accent, dark.accent];
         return (
@@ -23,7 +27,7 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
             onPress={() => onSelect(id)}
             accessibilityRole="radio"
             accessibilityState={{ checked: active }}
-            accessibilityLabel={`${name} paleti`}
+            accessibilityLabel={t('palette.label', { name })}
             style={({ pressed }) => [
               styles.card,
               { backgroundColor: theme.card, borderColor: active ? theme.text : theme.card },

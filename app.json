@@ -10,7 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.safaozcan.habittracker",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       }
     },
     "android": {
@@ -41,6 +42,21 @@
         {
           "enableRemoteNotifications": false
         }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "tr",
+              "en"
+            ],
+            "android": [
+              "tr",
+              "en"
+            ]
+          }
+        }
       ]
     ],
     "scheme": "aliskanlik-takibi",
@@ -52,6 +68,10 @@
         "projectId": "aa32f063-c2a4-4811-8f9c-ee66d69bdfcd"
       }
     },
-    "owner": "safaozcan35"
+    "owner": "safaozcan35",
+    "locales": {
+      "tr": "./assets/locales/tr.json",
+      "en": "./assets/locales/en.json"
+    }
   }
 }

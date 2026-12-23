@@ -2,9 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CARD_PARTS, type CardPart } from './cardParts';
 import { toKey } from './dates';
+import { LANGUAGES, type LanguageChoice } from './i18n/languages';
+import type { CustomMuscles } from './muscles';
 import { getPalette, type PaletteId } from './palettes';
-import { getPresetTemplate, isSkipAmountPreset } from './presets';
+import { findPresetId, getPresetTemplate, isSkipAmountPreset } from './presets';
 import { hasOldExercises, upgradeDetails, type Details, type TemplateId } from './templates';
+import { isTimesUnit } from './units';
 
 /** Haftalık hedef */
 export type Goal = {
@@ -28,7 +31,10 @@ export type ReminderTimes = string | DayTimes;
 
 export type Habit = Goal & {
   id: string;
+  /** Kaydedildiği andaki ad. `presetId` varsa gösterimde etkin dildeki hazır ad kullanılır. */
   name: string;
+  /** Adı hazır alışkanlığı izliyorsa onun kalıcı kimliği; kullanıcı adı değiştirirse kalkar. */
+  presetId?: string;
   emoji: string;
   color: string;
   /** Ölçü birimi: "dakika", "kilo"... */
@@ -61,6 +67,8 @@ export type Habit = Goal & {
   partial?: Record<string, number>;
   /** Detay girilen günler. Yalnızca tek miktar girilenler burada değil, `done` içindedir. */
   details?: Record<string, Details>;
+  /** Kullanıcının kendi eklediği hareketler için seçtiği kas grupları */
+  muscles?: CustomMuscles;
   /** Günlere yazılan notlar. Gün yapılmamış olsa da not yazılabilir. */
   notes?: Record<string, string>;
 };
@@ -68,6 +76,7 @@ export type Habit = Goal & {
 export type HabitDraft = Pick<
   Habit,
   | 'name'
+  | 'presetId'
   | 'emoji'
   | 'color'
   | 'unit'
@@ -88,8 +97,11 @@ const BACKUP_KEY = 'habits.v1.backup';
 /** Setler ayrı ayrı girilmeden önceki verinin bir defalık yedeği */
 const SETS_BACKUP_KEY = 'habits.v1.backup2';
 const THEME_KEY = 'theme.v1';
+const LANGUAGE_KEY = 'language.v1';
 const PALETTE_KEY = 'palette.v1';
 const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
+/** Ayara hiç dokunulmadıysa günler gizlidir; kartlar kısa kalır, daha çoğu ekrana sığar. */
+const DEFAULT_HIDDEN_PARTS: CardPart[] = ['days'];
 
 /** Eski sürümlerin kaydı: bazı alanlar yoktu, günler yalnızca "yapıldı" (true) idi. */
 type StoredHabit = Omit<
@@ -117,8 +129,10 @@ function upgrade({ quit, hiddenParts, ...habit }: StoredHabit): Habit {
   const createdAt = Number(habit.id.split('-')[0]) || Date.now();
   return {
     ...habit,
+    // Dil özelliğinden önce hazır listeden eklenenler de etkin dilde görünsün.
+    presetId: habit.presetId ?? findPresetId(habit.name),
     unit,
-    skipAmount: habit.skipAmount ?? (quit || (unit === 'kez' && isSkipAmountPreset(habit.name))),
+    skipAmount: habit.skipAmount ?? (quit || (isTimesUnit(unit) && isSkipAmountPreset(habit.name))),
     template: habit.template ?? getPresetTemplate(habit.name, unit),
     weeklyTarget: habit.weeklyTarget ?? 7,
     createdOn: habit.createdOn ?? toKey(new Date(createdAt)),
@@ -172,6 +186,31 @@ export function saveThemeMode(mode: ThemeMode): Promise<void> {
   return AsyncStorage.setItem(THEME_KEY, mode);
 }
 
+/** Kayıtlı geçerli seçim; kayıt yoksa ya da geçersizse null. */
+export async function loadStoredLanguageChoice(): Promise<LanguageChoice | null> {
+  const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
+  if (stored === 'system') return 'system';
+  return LANGUAGES.find((lang) => lang.id === stored)?.id ?? null;
+}
+
+/** Kayıt yoksa ya da geçersizse telefonun dili izlenir. */
+export async function loadLanguageChoice(): Promise<LanguageChoice> {
+  return (await loadStoredLanguageChoice()) ?? 'system';
+}
+
+/**
+ * İlk açılışta dil seçimi: kayıtlı seçim korunur; seçimi olmayan ama alışkanlığı olan (dil özelliğinden
+ * önce kurulmuş) kullanıcı Türkçe kalır; yeni kullanıcı telefonun dilini izler.
+ */
+export function initialLanguageChoice(stored: LanguageChoice | null, hasHabits: boolean): LanguageChoice {
+  if (stored) return stored;
+  return hasHabits ? 'tr' : 'system';
+}
+
+export function saveLanguageChoice(choice: LanguageChoice): Promise<void> {
+  return AsyncStorage.setItem(LANGUAGE_KEY, choice);
+}
+
 /** Kayıt yoksa ya da geçersizse varsayılan palet */
 export async function loadPaletteId(): Promise<PaletteId> {
   return getPalette(await AsyncStorage.getItem(PALETTE_KEY)).id;
@@ -185,7 +224,7 @@ export function savePaletteId(id: PaletteId): Promise<void> {
 export async function loadHiddenParts(): Promise<CardPart[]> {
   const raw = await AsyncStorage.getItem(HIDDEN_PARTS_KEY);
   // Ayarlardan kaldırılmış bölümler, eskiden gizlenmiş olsa da yeniden görünür.
-  const stored: string[] = raw ? JSON.parse(raw) : [];
+  const stored: string[] = raw ? JSON.parse(raw) : DEFAULT_HIDDEN_PARTS;
   return CARD_PARTS.map(({ id }) => id).filter((id) => stored.includes(id));
 }
 

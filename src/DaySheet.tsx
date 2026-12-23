@@ -3,10 +3,12 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
+import { getLanguageTag, useT } from './i18n';
 import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
+import { habitName } from './habitName';
 
 type Props = {
   visible: boolean;
@@ -34,6 +36,7 @@ export function DaySheet({ visible, onClose, ...content }: Props) {
 }
 
 function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>) {
+  const { t } = useT();
   const insets = useSafeAreaInsets();
   const { done, missed } = getDayHabits(habits, day, today);
 
@@ -50,14 +53,14 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
             <View
               key={habit.id}
               accessible
-              accessibilityLabel={[habit.name, title.toLocaleLowerCase('tr'), summary, note]
+              accessibilityLabel={[habitName(habit), title.toLocaleLowerCase(getLanguageTag()), summary, note]
                 .filter(Boolean)
                 .join(', ')}
               style={[styles.row, { backgroundColor: theme.card }]}
             >
               <Text style={styles.emoji}>{habit.emoji}</Text>
               <View style={styles.texts}>
-                <Text style={[styles.name, { color: theme.text }]}>{habit.name}</Text>
+                <Text style={[styles.name, { color: theme.text }]}>{habitName(habit)}</Text>
                 {summary && <Text style={[styles.note, { color: theme.muted }]}>{summary}</Text>}
                 {note && <Text style={[styles.note, { color: theme.muted }]}>📝 {note}</Text>}
               </View>
@@ -81,12 +84,12 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
           accessibilityRole="button"
           style={[styles.side, styles.right]}
         >
-          <Text style={[styles.close, { color: theme.text }]}>Kapat</Text>
+          <Text style={[styles.close, { color: theme.text }]}>{t('common.close')}</Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
-        {section('Yapıldı', done, true)}
-        {section('Yapılmadı', missed, false)}
+        {section(t('daySheet.done'), done, true)}
+        {section(t('daySheet.missed'), missed, false)}
       </ScrollView>
     </View>
   );

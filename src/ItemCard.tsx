@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
@@ -11,19 +12,29 @@ import {
   type DraftItem,
   type ListField,
 } from './templates';
+import { useT } from './i18n';
+import { muscleLabel, MUSCLES, presetMuscle, type MuscleId } from './muscles';
 import type { Theme } from './theme';
 
 type Props = {
   field: ListField;
   item: DraftItem;
   theme: Theme;
+  /** Hareketin kas grubu; seçilmediyse undefined */
+  muscle: MuscleId | undefined;
+  onMuscle: (muscle: MuscleId) => void;
   onChange: (item: DraftItem) => void;
   onRename: () => void;
   onDelete: () => void;
 };
 
 /** Liste öğesi (örn. hareket): adı, satır sayısı ve her satırın kendi değerleri */
-export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: Props) {
+export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRename, onDelete }: Props) {
+  const { t } = useT();
+  const [choosing, setChoosing] = useState(false);
+  // Hazır hareketlerin grubu bellidir; yalnızca kullanıcının ekledikleri değiştirilir.
+  const fixed = presetMuscle(item.name) !== undefined;
+  const tag = muscle ? muscleLabel(muscle) : t('item.muscleChoose');
   const { rows } = field;
   const count = parseCount(field, item.count);
   const visible = getVisibleRows(field, item);
@@ -54,7 +65,10 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
         hitSlop={6}
         accessibilityRole="button"
         accessibilityState={{ disabled }}
-        accessibilityLabel={`${item.name}, ${rows.label} ${step < 0 ? 'azalt' : 'artır'}`}
+        accessibilityLabel={t(step < 0 ? 'item.decrease' : 'item.increase', {
+          name: item.name,
+          row: rows.label,
+        })}
         style={[styles.step, { backgroundColor: theme.subtle }, disabled && styles.disabled]}
       >
         <Ionicons name={step < 0 ? 'remove' : 'add'} size={20} color={theme.text} />
@@ -68,7 +82,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
         <Pressable
           onPress={onRename}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, değiştir`}
+          accessibilityLabel={t('item.change', { name: item.name })}
           style={styles.name}
         >
           <Text style={[styles.title, { color: theme.text }]} numberOfLines={2}>
@@ -77,14 +91,49 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
           <Ionicons name="pencil" size={14} color={theme.muted} />
         </Pressable>
         <Pressable
+          onPress={() => setChoosing(!choosing)}
+          disabled={fixed}
+          hitSlop={10}
+          accessibilityRole={fixed ? 'text' : 'button'}
+          accessibilityLabel={t('item.muscleLabel', { name: item.name, muscle: tag })}
+          accessibilityState={fixed ? undefined : { expanded: choosing }}
+          style={[styles.tag, { backgroundColor: theme.subtle }]}
+        >
+          <Text style={[styles.tagText, { color: theme.text }]}>{tag}</Text>
+        </Pressable>
+        <Pressable
           onPress={onDelete}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, sil`}
+          accessibilityLabel={t('item.delete', { name: item.name })}
         >
           <Ionicons name="trash-outline" size={20} color={theme.danger} />
         </Pressable>
       </View>
+
+      {choosing && !fixed && (
+        <View style={styles.muscles}>
+          {MUSCLES.map((id) => {
+            const selected = id === muscle;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => {
+                  onMuscle(id);
+                  setChoosing(false);
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                style={[styles.muscle, { backgroundColor: selected ? theme.accent : theme.subtle }]}
+              >
+                <Text style={[styles.link, { color: selected ? theme.onAccent : theme.text }]}>
+                  {muscleLabel(id)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
 
       <View style={styles.row}>
         <Text style={[styles.countLabel, { color: theme.text }]}>{rows.countLabel}</Text>
@@ -109,7 +158,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
       </View>
       {item.count !== '' && count === null && (
         <Text style={[styles.note, { color: theme.danger }]}>
-          {`1 ile ${rows.max} arasında bir sayı gir.`}
+          {t('item.countRange', { max: rows.max })}
         </Text>
       )}
 
@@ -133,7 +182,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
                 maxFontSizeMultiplier={1.3}
                 style={[styles.rowLabel, styles.note, { color: theme.muted }]}
               >
-                {`${index + 1}. ${rows.label}`}
+                {t('item.rowLabel', { n: index + 1, row: rows.label })}
               </Text>
               {rows.fields.map((sub) => (
                 <TextInput
@@ -146,7 +195,12 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
                   placeholderTextColor={theme.muted}
                   maxLength={7}
                   selectTextOnFocus
-                  accessibilityLabel={`${item.name}, ${index + 1}. ${rows.label}, ${sub.label}`}
+                  accessibilityLabel={t('item.rowFieldLabel', {
+                    name: item.name,
+                    n: index + 1,
+                    row: rows.label,
+                    field: sub.label,
+                  })}
                   style={[
                     styles.input,
                     styles.cell,
@@ -160,7 +214,7 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
       )}
       {hasError && (
         <Text style={[styles.note, { color: theme.danger }]}>
-          Geçerli bir sayı gir (örn. 10 ya da 62,5).
+          {t('item.invalidNumber')}
         </Text>
       )}
       {canFill && (
@@ -168,10 +222,10 @@ export function ItemCard({ field, item, theme, onChange, onRename, onDelete }: P
           onPress={() => onChange(fillRows(item))}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`${item.name}, 1. ${rows.label} değerlerini hepsine uygula`}
+          accessibilityLabel={t('item.applyToAllLabel', { name: item.name, n: 1, row: rows.label })}
         >
           <Text style={[styles.link, { color: theme.text }]}>
-            {`1. ${rows.label} değerlerini hepsine uygula`}
+            {t('item.applyToAll', { n: 1, row: rows.label })}
           </Text>
         </Pressable>
       )}
@@ -201,5 +255,9 @@ const styles = StyleSheet.create({
   columnLabel: { flex: 1, fontSize: 13, textAlign: 'center' },
   cell: { flex: 1 },
   note: { fontSize: 14 },
+  tag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  tagText: { fontSize: 13, fontWeight: '600' },
+  muscles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  muscle: { borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
   link: { fontSize: 15, fontWeight: '600' },
 });

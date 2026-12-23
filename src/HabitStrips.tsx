@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { isDone, MONTHS } from './dates';
+import { isDone, monthNames } from './dates';
 import { isExpected } from './goals';
 import { getCardColors } from './habitColors';
 import type { Palette } from './palettes';
@@ -43,7 +43,7 @@ export function MonthBars({ habit, year, today, theme, palette }: Props & { year
   const { mark, track } = getCardColors(habit.color, palette, theme);
   return (
     <View style={styles.months}>
-      {MONTHS.map((name, month) => {
+      {monthNames().map((name, month) => {
         const stats = getHabitStats(habit, ...monthRange(year, month), today);
         return (
           <View key={name} style={styles.month}>
