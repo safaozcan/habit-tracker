@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -52,6 +52,7 @@ export default function HistoryScreen() {
   const [month, setMonth] = useState<number | null>(ay || gun ? toIndex((ay ?? gun)!) : null);
   const [selected, setSelected] = useState<string | null>(ay ? null : (gun ?? today));
   const [formVisible, setFormVisible] = useState(false);
+  const requestCloseRef = useRef(() => setFormVisible(false));
   const [noting, setNoting] = useState({ visible: false, day: today });
   const [editing, setEditing] = useState({ visible: false, day: today });
 
@@ -393,7 +394,7 @@ export default function HistoryScreen() {
         visible={formVisible}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setFormVisible(false)}
+        onRequestClose={() => requestCloseRef.current()}
       >
         <SafeAreaProvider>
           <HabitForm
@@ -412,6 +413,7 @@ export default function HistoryScreen() {
               goBack();
             }}
             onCancel={() => setFormVisible(false)}
+            requestCloseRef={requestCloseRef}
           />
         </SafeAreaProvider>
       </Modal>

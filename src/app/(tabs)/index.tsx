@@ -58,6 +58,7 @@ export default function TodayScreen() {
   );
 
   const closeForm = () => setAdding(false);
+  const requestCloseRef = useRef(closeForm);
 
   const saveNew = (draft: HabitDraft) => {
     const finish = (action: () => void) => () => {
@@ -233,7 +234,7 @@ export default function TodayScreen() {
         visible={adding}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={closeForm}
+        onRequestClose={() => requestCloseRef.current()}
       >
         <SafeAreaProvider>
           <NewHabit
@@ -242,6 +243,7 @@ export default function TodayScreen() {
             palette={palette}
             onSave={saveNew}
             onCancel={closeForm}
+            requestCloseRef={requestCloseRef}
           />
         </SafeAreaProvider>
       </Modal>
