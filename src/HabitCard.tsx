@@ -57,9 +57,9 @@ export function HabitCard({
   onMove,
 }: Props) {
   const { t, tp } = useT();
-  const colors = getCardColors(habit.color, palette, appTheme);
+  const colors = getCardColors(habit.color, palette);
   const { theme, mark, onMark: onMarkColor, tint, fill } = colors;
-  const check = getCheckColors(palette, appTheme.dark);
+  const check = getCheckColors(palette, theme.dark);
   const shows = (part: CardPart) => !hiddenParts.includes(part);
   const done = isDone(habit.done, selectedDay);
   const summary = getDaySummary(habit, selectedDay);

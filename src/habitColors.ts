@@ -4,7 +4,7 @@ import { HABIT_COLORS, type Theme } from './theme';
 
 /** Palette göre alışkanlık için seçilebilecek renkler */
 export function getHabitColors(palette: Palette): HabitColor[] {
-  return palette.habitColors ?? HABIT_COLORS;
+  return palette.habitColors;
 }
 
 /** Rengin etkin dildeki adı */
@@ -87,15 +87,6 @@ export function getHeatColors(theme: Theme): HeatColor[] {
   }));
 }
 
-/** Kartın üstündeki yazıları okunur bırakan en belirgin dolgu */
-function getFill({ card, text, muted }: Theme, mark: string): string {
-  for (let amount = 0.3; amount > 0.1; amount -= 0.02) {
-    const fill = mix(card, mark, amount);
-    if ([text, muted].every((color) => contrast(fill, color) >= 4.5)) return fill;
-  }
-  return mix(card, mark, 0.1);
-}
-
 /** Renk tonu (0-360), doygunluk ve açıklıktan (0-1) hex */
 function fromHsl(hue: number, saturation: number, lightness: number): string {
   const channel = (n: number) => {
@@ -120,12 +111,19 @@ function toHsl(hex: string): [number, number, number] {
   return [hue * 60, range / (1 - Math.abs(2 * lightness - 1)), lightness];
 }
 
-/** Pastel kartın dolgusu: koyu yazıyla karıştırmak çamurlaştırır, aynı tonun canlısı kullanılır. */
-function getVividFill(card: string, text: string): string {
+/** Bundan açık renkler pasteldir. */
+const PASTEL_LIGHTNESS = 0.72;
+
+/**
+ * Kartın dolan kısmı: aynı tonun koyusu. Pasteli yalnızca koyultmak çamurlaştırdığı için canlısı kullanılır;
+ * mat ve koyu renkler kendi doygunluğunda kalır.
+ */
+function getFill(card: string, text: string): string {
   const [hue, saturation, lightness] = toHsl(card);
+  const vivid = lightness > PASTEL_LIGHTNESS ? Math.max(saturation, 0.7) : saturation;
   let fill = card;
   for (let step = 0.02; step < 0.4; step += 0.01) {
-    const next = fromHsl(hue, Math.max(saturation, 0.7), lightness - step);
+    const next = fromHsl(hue, vivid, Math.max(lightness - step, 0));
     if (contrast(next, text) < 4.5) break;
     fill = next;
     if (contrast(fill, card) >= 1.35) break;
@@ -149,24 +147,14 @@ export type CardColors = {
 };
 
 /**
- * Alışkanlık kartının renkleri. Kendi alışkanlık renkleri olan paletlerde renk kartın zeminidir
- * ve üstündeki her şey açık temanın koyu yazı rengiyle çizilir (koyu modda da).
+ * Alışkanlık kartının renkleri. Renk kartın zeminidir ve üstündeki her şey tek bir yazı rengiyle çizilir;
+ * uygulamanın açık ya da koyu görünümü kartı değiştirmez.
  */
-export function getCardColors(color: string, palette: Palette, theme: Theme): CardColors {
-  if (!palette.habitColors) {
-    return {
-      theme,
-      mark: color,
-      onMark: readableOn(color, theme),
-      tint: color + '26',
-      track: color + '33',
-      fill: getFill(theme, color),
-      badge: color + '26',
-    };
-  }
-  const ink = palette.light.text;
+export function getCardColors(color: string, palette: Palette): CardColors {
+  const base = palette.darkCards ? palette.dark : palette.light;
+  const ink = base.text;
   const cardTheme = {
-    ...palette.light,
+    ...base,
     card: color,
     muted: ink,
     subtle: ink + '1F',
@@ -177,9 +165,9 @@ export function getCardColors(color: string, palette: Palette, theme: Theme): Ca
     theme: cardTheme,
     mark: ink,
     onMark: color,
-    tint: palette.light.card + '99',
+    tint: palette.darkCards ? ink + '26' : palette.light.card + '99',
     track: ink + '26',
-    fill: getVividFill(color, ink),
+    fill: getFill(color, ink),
     badge: color,
   };
 }

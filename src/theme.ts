@@ -10,6 +10,7 @@ export type Theme = {
   danger: string;
 };
 
+/** Hazır alışkanlıkların ve eski kayıtların renkleri; ekranda seçili paletteki karşılıkları görünür. */
 export const HABIT_COLORS = [
   { id: 'purple', hex: '#6D5BD0' },
   { id: 'blue', hex: '#2F6FDB' },

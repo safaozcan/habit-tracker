@@ -194,7 +194,6 @@ export function NewHabit({ takenNames, theme, palette, onSave, onCancel }: Props
                     backgroundColor: getCardColors(
                       resolveHabitColor(item.color, palette),
                       palette,
-                      theme,
                     ).badge,
                   },
                 ]}

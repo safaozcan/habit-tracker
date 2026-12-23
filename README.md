@@ -25,7 +25,7 @@ Veriler yalnızca telefonda (AsyncStorage) saklanır; uygulamanın hesabı ya da
 - Silinen alışkanlıkların geçmişi korunur, istenirse gizlenir ya da tamamen silinir
 - Her alışkanlık için aylık ve yıllık grafikler (haftalık düzen, miktar, hareket gelişimi, kitaplar)
 - Ana ekrandaki kartlarda nelerin görüneceğini seçme (bütün kartlar için ortak)
-- Seçilebilen 8 pastel renk paleti; sistem, açık ve koyu tema
+- Seçilebilen, her biri 20 renkli 8 tema; sistem, açık ve koyu görünüm
 
 ## Çalıştırma
 

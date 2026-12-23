@@ -17,10 +17,9 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
   return (
     <View style={styles.grid} accessibilityRole="radiogroup">
       {PALETTES.map((palette) => {
-        const { id, light, dark, habitColors } = palette;
+        const { id, habitColors } = palette;
         const name = paletteName(palette);
         const active = id === selected;
-        const colors = habitColors?.map(({ hex }) => hex) ?? [light.accent, dark.accent];
         return (
           <Pressable
             key={id}
@@ -43,9 +42,9 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
               </View>
             </View>
             <View style={styles.dots}>
-              {colors.map((hex, i) => (
+              {habitColors.map(({ hex }) => (
                 <View
-                  key={i}
+                  key={hex}
                   style={[styles.dot, { backgroundColor: hex, borderColor: theme.text + '26' }]}
                 />
               ))}
