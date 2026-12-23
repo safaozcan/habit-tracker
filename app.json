@@ -7,7 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.safaozcan.habittracker",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
