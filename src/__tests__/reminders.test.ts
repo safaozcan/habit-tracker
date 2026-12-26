@@ -105,9 +105,9 @@ describe('dile göre hatırlatıcı', () => {
   });
 
   test('gövde etkin dilde yazılır', () => {
-    expect(plan().body).toBe('Bugün henüz tamamlamadın.');
+    expect(plan().body).toBe('Bugünkü adımını atmaya ne dersin?');
     setLanguage('en');
-    expect(plan().body).toBe("You haven't completed this today.");
+    expect(plan().body).toBe("Ready for today's step?");
   });
 
   test('hazır alışkanlığın başlığı etkin dildeki adı taşır', () => {

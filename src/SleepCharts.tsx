@@ -4,7 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import { BarChart } from './BarChart';
 import {
   CompareNote,
+  describeProgress,
   describeRating,
+  describeReached,
   formatRating,
   RATING_TICKS,
   RowsCard,
@@ -33,6 +35,8 @@ import { StatTile } from './StatTile';
 import { getPeriods } from './workouts';
 
 const MEASURES: SleepMeasure[] = ['hours', 'quality', 'bed', 'wake'];
+/** Yatış saati ortalamadan en çok bu kadar oynuyorsa düzenlidir. */
+const STEADY_MINUTES = 45;
 const formatHours = (hours: number) => formatDuration(hours * 60);
 
 /** Uykunun özeti, düzeni, gelişimi ve rekorları */
@@ -45,6 +49,7 @@ export function SleepCharts({
   dailyTargets,
   color,
   theme,
+  pageTheme,
 }: OwnChartsProps) {
   const { t, tp } = useT();
   const [selected, setSelected] = useState<SleepMeasure>('hours');
@@ -92,12 +97,13 @@ export function SleepCharts({
   const amounts = getAmountSeries(habit, ...current);
 
   // --- Özet kutuları: ortalamalar ve önceki döneme göre dakika farkı ---
-  const describeGap = (measure: SleepMeasure, more: MessageKey, less: MessageKey, scale = 1) => {
+  // Yalnızca iyiye giden fark yazılır: daha uzun uyku, daha erken yatış ve kalkış.
+  const describeGap = (measure: SleepMeasure, better: MessageKey, sign: 1 | -1, scale = 1) => {
     const [now, old] = [getAverage(nights, measure), getAverage(before, measure)];
     if (now === null || old === null) return undefined;
-    const minutes = Math.round((now - old) * scale);
-    if (minutes === 0) return t('workout.same');
-    return t(minutes > 0 ? more : less, { time: formatDuration(Math.abs(minutes)) });
+    const minutes = Math.round((now - old) * scale) * sign;
+    if (minutes < 0) return undefined;
+    return minutes === 0 ? t('workout.same') : t(better, { time: formatDuration(minutes) });
   };
   const tile = (measure: SleepMeasure, label: string, note: string | undefined) => {
     const value = getAverage(nights, measure);
@@ -112,6 +118,12 @@ export function SleepCharts({
     );
   };
   const quality = getAverage(nights, 'quality');
+  const notes = {
+    hours: describeGap('hours', 'sleep.longer', 1, 60),
+    quality: quality === null ? undefined : describeRating(quality, getAverage(before, 'quality')),
+    bed: describeGap('bed', 'sleep.earlier', -1),
+    wake: describeGap('wake', 'sleep.earlier', -1),
+  };
 
   // --- Uyku düzeni: gece (yıllıkta ay ortalaması) başına bir çubuk ---
   const inBucket = ({ start, end }: { start: string; end: string }) =>
@@ -149,12 +161,7 @@ export function SleepCharts({
       })
     : [];
   const hints = [
-    points.length > 1
-      ? t('workout.range', {
-          first: format(points[0].value),
-          last: format(points[points.length - 1].value),
-        })
-      : points.length === 1 && format(points[0].value),
+    describeProgress(points.map(({ value }) => value), format, isClock),
     yearly && t('move.monthHint'),
   ].filter(Boolean);
   const lineTicks = isClock
@@ -179,22 +186,23 @@ export function SleepCharts({
 
   return (
     <>
-      {before.length > 0 && <CompareNote previous={previous} yearly={yearly} theme={theme} />}
+      {Object.values(notes).some(Boolean) && (
+        <CompareNote previous={previous} yearly={yearly} theme={pageTheme} />
+      )}
       <View style={styles.tiles}>
-        {tile('hours', t('sleep.average'), describeGap('hours', 'sleep.longer', 'sleep.shorter', 60))}
-        {quality !== null &&
-          tile('quality', labels.quality, describeRating(quality, getAverage(before, 'quality')))}
-        {tile('bed', t('sleep.averageBed'), describeGap('bed', 'sleep.later', 'sleep.earlier'))}
-        {tile('wake', t('sleep.averageWake'), describeGap('wake', 'sleep.later', 'sleep.earlier'))}
+        {tile('hours', t('sleep.average'), notes.hours)}
+        {tile('quality', labels.quality, notes.quality)}
+        {tile('bed', t('sleep.averageBed'), notes.bed)}
+        {tile('wake', t('sleep.averageWake'), notes.wake)}
       </View>
 
       {edges.length > 0 && (
         <RangeChart
           title={t('sleep.schedule')}
           summary={
-            spread === null
-              ? tp('sleep.nights', nights.length)
-              : t('sleep.spread', { time: formatDuration(spread) })
+            spread !== null && spread <= STEADY_MINUTES
+              ? t('sleep.steady', { time: formatDuration(spread) })
+              : tp('sleep.nights', nights.length)
           }
           bars={ranges}
           ticks={getClockTicks(edges)}
@@ -234,7 +242,7 @@ export function SleepCharts({
       {slept.length > 0 && dailyTargets && (
         <BarChart
           title={t('sleep.days')}
-          summary={t('move.targetDays', { reached, total: slept.length })}
+          summary={describeReached(reached, slept.length)}
           bars={toBars(buckets, amounts, 'sum')}
           target={dailyTargets}
           format={formatHours}

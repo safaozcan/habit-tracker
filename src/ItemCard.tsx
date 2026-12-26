@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
   fillRows,
@@ -14,6 +14,7 @@ import {
 } from './templates';
 import { useT } from './i18n';
 import { muscleLabel, MUSCLES, presetMuscle, type MuscleId } from './muscles';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 
 type Props = {
@@ -59,7 +60,7 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
     const next = (count ?? 0) + step;
     const disabled = next < 1 || next > rows.max;
     return (
-      <Pressable
+      <Tap
         onPress={() => onChange(setCount(field, item, String(next)))}
         disabled={disabled}
         hitSlop={6}
@@ -72,14 +73,14 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
         style={[styles.step, { backgroundColor: theme.subtle }, disabled && styles.disabled]}
       >
         <Ionicons name={step < 0 ? 'remove' : 'add'} size={20} color={theme.text} />
-      </Pressable>
+      </Tap>
     );
   };
 
   return (
     <View style={[styles.item, { backgroundColor: theme.card }]}>
       <View style={styles.row}>
-        <Pressable
+        <Tap
           onPress={onRename}
           accessibilityRole="button"
           accessibilityLabel={t('item.change', { name: item.name })}
@@ -89,8 +90,8 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
             {item.name}
           </Text>
           <Ionicons name="pencil" size={14} color={theme.muted} />
-        </Pressable>
-        <Pressable
+        </Tap>
+        <Tap
           onPress={() => setChoosing(!choosing)}
           disabled={fixed}
           hitSlop={10}
@@ -100,15 +101,15 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
           style={[styles.tag, { backgroundColor: theme.subtle }]}
         >
           <Text style={[styles.tagText, { color: theme.text }]}>{tag}</Text>
-        </Pressable>
-        <Pressable
+        </Tap>
+        <Tap
           onPress={onDelete}
           hitSlop={12}
           accessibilityRole="button"
           accessibilityLabel={t('item.delete', { name: item.name })}
         >
           <Ionicons name="trash-outline" size={20} color={theme.danger} />
-        </Pressable>
+        </Tap>
       </View>
 
       {choosing && !fixed && (
@@ -116,7 +117,7 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
           {MUSCLES.map((id) => {
             const selected = id === muscle;
             return (
-              <Pressable
+              <Tap
                 key={id}
                 onPress={() => {
                   onMuscle(id);
@@ -129,7 +130,7 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
                 <Text style={[styles.link, { color: selected ? theme.onAccent : theme.text }]}>
                   {muscleLabel(id)}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -218,7 +219,7 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
         </Text>
       )}
       {canFill && (
-        <Pressable
+        <Tap
           onPress={() => onChange(fillRows(item))}
           hitSlop={8}
           accessibilityRole="button"
@@ -227,7 +228,7 @@ export function ItemCard({ field, item, theme, muscle, onMuscle, onChange, onRen
           <Text style={[styles.link, { color: theme.text }]}>
             {t('item.applyToAll', { n: 1, row: rows.label })}
           </Text>
-        </Pressable>
+        </Tap>
       )}
     </View>
   );

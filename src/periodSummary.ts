@@ -98,10 +98,43 @@ export function getLevel({ done, tracked }: DayRate): number | null {
 export function describeDay({ day, done, tracked }: DayRate, today: string): string {
   const date = formatShort(day);
   if (tracked === 0) return t(day > today ? 'summary.dayNotYet' : 'summary.dayNoTracking', { date });
-  if (tracked === 1) return t(done ? 'summary.dayOneDone' : 'summary.dayOneMissed', { date });
-  if (done === 0) return t('summary.dayNoneDone', { date, tracked });
+  if (done === 0) return tp('summary.dayPlanned', tracked, { date });
+  if (tracked === 1) return t('summary.dayOneDone', { date });
   if (done === tracked) return t('summary.dayAllDone', { date, tracked });
   return t('summary.daySomeDone', { date, tracked, done });
+}
+
+// --- Özet cümlesi ---
+
+/** Yüzde bunun altındaysa cümle yüzdeyi değil, alışkanlık yapılan günleri anlatır. */
+const MIN_HEADLINE_PERCENT = 50;
+
+type Headline = {
+  year: number;
+  /** 0-11; yıllık özette null */
+  month: number | null;
+  percent: number;
+  /** En az bir alışkanlık yapılan gün sayısı */
+  activeDays: number;
+  isCurrent: boolean;
+};
+
+/**
+ * Dönemin özet cümlesi; hep yapılanı anlatır. Hiçbir şey yapılmadıysa süren dönemde ilk adıma
+ * çağırır, geçmiş dönemde null döner.
+ */
+export function getHeadline({ year, month, percent, activeDays, isCurrent }: Headline): string | null {
+  if (percent >= MIN_HEADLINE_PERCENT) {
+    if (month === null) return t('summary.hitYear', { year, percent });
+    return isCurrent
+      ? t('summary.hitCurrentMonth', { percent })
+      : t('summary.hitMonth', { month: monthName(month), percent });
+  }
+  if (activeDays === 0) return isCurrent ? t('summary.firstStep') : null;
+  if (month === null) return tp('summary.activeDays', activeDays);
+  return isCurrent
+    ? tp('summary.activeCurrentMonth', activeDays)
+    : tp('summary.activeMonth', activeDays, { month: monthName(month) });
 }
 
 // --- Önceki dönemle karşılaştırma ---
@@ -112,24 +145,25 @@ export type Comparison = {
   note: string | null;
 };
 
-/** Verilen aralığa göre puan farkı; o aralıkta takip yoksa null */
+/** Verilen aralığa göre puan farkı; o aralıkta takip yoksa ya da fark düşüşse null */
 function compare(
   habits: Habit[],
   start: string,
   end: string,
   today: string,
   percent: number,
-  describe: { better: (points: number) => string; worse: (points: number) => string; same: string },
+  describe: { better: (points: number) => string; same: string },
 ): string | null {
   const stats = habits.flatMap((habit) => getHabitStats(habit, start, end, today) ?? []);
   if (stats.length === 0) return null;
   const diff = percent - getOverallPercent(stats);
-  if (diff === 0) return describe.same;
-  return diff > 0 ? describe.better(diff) : describe.worse(-diff);
+  // Henüz bir şey yapılmadıysa "aynı" demek de bir şey anlatmaz.
+  if (diff < 0 || percent === 0) return null;
+  return diff === 0 ? describe.same : describe.better(diff);
 }
 
 /**
- * Önceki aya göre puan farkı; önceki ayda takip yoksa null. İçinde bulunulan ay, önceki ayın
+ * Önceki aya göre puan farkı; önceki ayda takip yoksa ya da ay daha iyi değilse null. İçinde bulunulan ay, önceki ayın
  * yalnızca aynı güne kadarki kısmıyla kıyaslanır.
  */
 export function getMonthComparison(
@@ -148,7 +182,6 @@ export function getMonthComparison(
   const previousName = monthName(previous);
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
     better: (points) => tp('summary.betterThanMonth', points, { month: previousName }),
-    worse: (points) => tp('summary.worseThanMonth', points, { month: previousName }),
     same: t('summary.sameAsMonth', { month: previousName }),
   });
   if (!text) return null;
@@ -160,7 +193,7 @@ export function getMonthComparison(
 }
 
 /**
- * Önceki yıla göre puan farkı; önceki yılda takip yoksa null. İçinde bulunulan yıl, önceki yılın
+ * Önceki yıla göre puan farkı; önceki yılda takip yoksa ya da yıl daha iyi değilse null. İçinde bulunulan yıl, önceki yılın
  * yalnızca aynı tarihe kadarki kısmıyla kıyaslanır.
  */
 export function getYearComparison(
@@ -177,7 +210,6 @@ export function getYearComparison(
   const previousYear = year - 1;
   const text = compare(habits, start, partial ? sameDay : end, today, percent, {
     better: (points) => tp('summary.betterThanYear', points, { year: previousYear }),
-    worse: (points) => tp('summary.worseThanYear', points, { year: previousYear }),
     same: t('summary.sameAsYear', { year: previousYear }),
   });
   if (!text) return null;
@@ -226,23 +258,18 @@ export function getMonthSummaries(
 export function describeMonth({ month, percent, tracked, active, isFuture }: MonthSummary): string {
   const name = monthName(month);
   if (percent === null) return t(isFuture ? 'summary.monthNotYet' : 'summary.monthNoTracking', { month: name });
-  if (active === 0) return tp('summary.monthNoneDone', tracked, { month: name });
+  if (active === 0) return tp('summary.monthTracked', tracked, { month: name });
   return tp('summary.monthSomeDone', tracked, { month: name, active, percent });
 }
 
-type RatedMonth = { month: number; percent: number };
-
-/** En iyi ve en zor ay; yüzdesi farklı iki ay yoksa null */
-export function getBestAndHardestMonth(
-  months: MonthSummary[],
-): { best: RatedMonth; hardest: RatedMonth } | null {
+/** En iyi ay; yüzdesi farklı iki ay yoksa null */
+export function getBestMonth(months: MonthSummary[]): { month: number; percent: number } | null {
   const rated = months.flatMap(({ month, percent }) =>
     percent === null ? [] : [{ month, percent }],
   );
   if (rated.length === 0) return null;
   const best = rated.reduce((a, b) => (b.percent > a.percent ? b : a));
-  const hardest = rated.reduce((a, b) => (b.percent < a.percent ? b : a));
-  return best.percent === hardest.percent ? null : { best, hardest };
+  return rated.every(({ percent }) => percent === best.percent) ? null : best;
 }
 
 // --- İçgörüler ---
@@ -281,7 +308,8 @@ const MIN_WEEKDAY_DAYS = 14;
 
 export type Insights = {
   best: { name: string; percent: number } | null;
-  hardest: { name: string; count: number; planned: number } | null;
+  /** En çok gün yapılan alışkanlık; en iyiyle aynıysa null */
+  most: { name: string; count: number } | null;
   streak: { name: string; days: number } | null;
   totals: { unit: string; total: number }[];
   weekday: { name: string; index: number; rates: number[] } | null;
@@ -299,7 +327,7 @@ export function getInsights(
     .map(({ habit, stats }) => ({ name: habitName(habit), percent: getPercent(stats), ...stats }))
     .sort((a, b) => b.percent - a.percent || b.count - a.count);
   const best = ranked[0];
-  const hardest = ranked[ranked.length - 1];
+  const [most] = [...ranked].sort((a, b) => b.count - a.count);
 
   const streak = items
     .map(({ habit }) => ({
@@ -321,8 +349,7 @@ export function getInsights(
 
   return {
     best: best && best.percent > 0 ? best : null,
-    // En iyiyle aynı yüzdedeyse (tek alışkanlık, hepsi %100) zorlanılan bir şey yoktur.
-    hardest: hardest && hardest.percent < best.percent ? hardest : null,
+    most: most && most.count > 0 && most !== best ? most : null,
     streak,
     totals: getUnitTotals(items),
     weekday: hasWeekday ? { name: weekdayLabels('long')[index], index, rates: averages } : null,
@@ -365,19 +392,15 @@ export function getSteadiest(
   return candidates[0] ?? null;
 }
 
-/** Yıl içinde eklenen ve bırakılan alışkanlık sayısı */
-export function getYearChanges(habits: Habit[], year: number): { added: number; dropped: number } {
+/** Yıl içinde eklenen alışkanlık sayısı */
+export function getAddedCount(habits: Habit[], year: number): number {
   const [start, end] = yearRange(year);
-  const inside = (day: string | undefined) => day !== undefined && day >= start && day <= end;
-  return {
-    added: habits.filter(({ createdOn }) => inside(createdOn)).length,
-    dropped: habits.filter(({ deletedOn }) => inside(deletedOn)).length,
-  };
+  return habits.filter(({ createdOn }) => createdOn >= start && createdOn <= end).length;
 }
 
 export type YearInsights = Insights & {
   steadiest: { name: string; lowest: number } | null;
-  changes: { added: number; dropped: number };
+  added: number;
 };
 
 /** Yılın öne çıkanları. rates: yılın bütün günleri */
@@ -391,6 +414,6 @@ export function getYearInsights(
   return {
     ...getInsights(items, rates, ...yearRange(year), today),
     steadiest: getSteadiest(habits, year, today),
-    changes: getYearChanges(habits, year),
+    added: getAddedCount(habits, year),
   };
 }

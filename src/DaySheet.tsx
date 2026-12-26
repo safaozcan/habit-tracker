@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
 import { getLanguageTag, useT } from './i18n';
 import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
+import { Sheet } from './Sheet';
+import { SheetHeader } from './SheetHeader';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
 import { habitName } from './habitName';
@@ -19,19 +21,12 @@ type Props = {
   onClose: () => void;
 };
 
-/** Bir günde yapılan ve yapılmayan alışkanlıklar; yalnızca gösterir. */
+/** Bir günde yapılanlar ve planda olan diğer alışkanlıklar; yalnızca gösterir. */
 export function DaySheet({ visible, onClose, ...content }: Props) {
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      <SafeAreaProvider>
-        <Content {...content} onClose={onClose} />
-      </SafeAreaProvider>
-    </Modal>
+    <Sheet visible={visible} onRequestClose={onClose}>
+      <Content {...content} onClose={onClose} />
+    </Sheet>
   );
 }
 
@@ -73,23 +68,14 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <View style={styles.side} />
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {formatLong(day)}
-        </Text>
-        <Pressable
-          onPress={onClose}
-          hitSlop={12}
-          accessibilityRole="button"
-          style={[styles.side, styles.right]}
-        >
-          <Text style={[styles.close, { color: theme.text }]}>{t('common.close')}</Text>
-        </Pressable>
-      </View>
+      <SheetHeader
+        title={formatLong(day)}
+        theme={theme}
+        right={{ label: t('common.close'), onPress: onClose }}
+      />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         {section(t('daySheet.done'), done, true)}
-        {section(t('daySheet.missed'), missed, false)}
+        {section(t('daySheet.planned'), missed, false)}
       </ScrollView>
     </View>
   );
@@ -97,16 +83,6 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  side: { minWidth: 64 },
-  right: { alignItems: 'flex-end', paddingVertical: 4 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
-  close: { fontSize: 16, fontWeight: '700' },
   content: { paddingHorizontal: 20 },
   section: { gap: 8, marginTop: 12 },
   label: { fontSize: 14, fontWeight: '600', marginLeft: 4 },

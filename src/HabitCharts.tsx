@@ -91,6 +91,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
       dailyTargets={month === null ? undefined : getDailyTargets(habit, buckets)}
       color={color}
       theme={theme}
+      pageTheme={appTheme}
     />
   ) : list && (
     <WorkoutCharts
@@ -103,6 +104,7 @@ export function HabitCharts({ habit, year, month, today, theme: appTheme, palett
       empty={empty}
       color={color}
       theme={theme}
+      pageTheme={appTheme}
     />
   );
 

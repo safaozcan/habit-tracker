@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -12,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatAmount } from './amount';
 import { formatLong } from './dates';
@@ -26,6 +25,9 @@ import { muscleOf, type CustomMuscles } from './muscles';
 import { OptionPicker } from './OptionPicker';
 import { getAmount } from './records';
 import { RatingInput } from './RatingInput';
+import { Sheet } from './Sheet';
+import { SheetHeader } from './SheetHeader';
+import { Tap } from './Tap';
 import { TimeInput } from './TimeInput';
 import type { Habit } from './storage';
 import {
@@ -77,26 +79,22 @@ export function DetailSheet({ visible, habit, day, theme, onSave, onClose }: Pro
   }
 
   return (
-    <Modal
+    <Sheet
       visible={visible && habit !== undefined}
-      animationType="slide"
-      presentationStyle="pageSheet"
       onRequestClose={() => requestCloseRef.current()}
     >
-      <SafeAreaProvider>
-        {habit && (
-          <Content
-            key={session.count}
-            habit={habit}
-            day={day}
-            theme={theme}
-            onSave={onSave}
-            onClose={onClose}
-            requestCloseRef={requestCloseRef}
-          />
-        )}
-      </SafeAreaProvider>
-    </Modal>
+      {habit && (
+        <Content
+          key={session.count}
+          habit={habit}
+          day={day}
+          theme={theme}
+          onSave={onSave}
+          onClose={onClose}
+          requestCloseRef={requestCloseRef}
+        />
+      )}
+    </Sheet>
   );
 }
 
@@ -127,6 +125,23 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
 
   const values = parseDraft(template, draft);
   const unit = (template.fixedUnit ? template.unit : habit.unit) ?? '';
+  const changed = JSON.stringify(draft) !== initial || Object.keys(muscles).length > 0;
+  const alertOptions = {
+    cancelable: true,
+    userInterfaceStyle: theme.dark ? 'dark' : 'light',
+  } as const;
+
+  const save = () => {
+    if (!values) return;
+    // Hiçbir şey girilmeden kaydedilen gün yapıldı sayılmasın.
+    if (!changed) onClose();
+    else {
+      onSave(
+        { template: template.id, values },
+        Object.keys(muscles).length > 0 ? muscles : undefined,
+      );
+    }
+  };
 
   const close = () => {
     if (picking) {
@@ -137,7 +152,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
       setCopying(null);
       return;
     }
-    if (JSON.stringify(draft) === initial && Object.keys(muscles).length === 0) {
+    if (!changed) {
       onClose();
       return;
     }
@@ -148,7 +163,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
         { text: t('common.keepEditing'), style: 'cancel' },
         { text: t('common.discard'), style: 'destructive', onPress: onClose },
       ],
-      { cancelable: true, userInterfaceStyle: theme.dark ? 'dark' : 'light' },
+      alertOptions,
     );
   };
   useEffect(() => {
@@ -161,6 +176,24 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
     setDraft((current) => ({ ...current, [key]: change(current[key] as DraftItem[]) }));
   const changeItem = (key: string, itemId: string, change: (item: DraftItem) => DraftItem) =>
     changeItems(key, (items) => items.map((item) => (item.id === itemId ? change(item) : item)));
+
+  /** Değer girilmiş hareket, yanlış dokunuşla kaybolmasın diye sorularak silinir. */
+  const removeItem = (key: string, item: DraftItem) => {
+    const remove = () => changeItems(key, (items) => items.filter(({ id }) => id !== item.id));
+    if (item.rows.every((row) => Object.values(row).every((text) => text.trim() === ''))) {
+      remove();
+      return;
+    }
+    Alert.alert(
+      t('item.deleteTitle', { name: item.name }),
+      t('item.deleteMessage'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('common.delete'), style: 'destructive', onPress: remove },
+      ],
+      alertOptions,
+    );
+  };
 
   const ratio = values && getDayRatio(template, values, unit);
 
@@ -325,7 +358,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
       const options = [...new Set([...field.options, ...used, ...(saved ? [saved] : [])])];
       const writing = typing === field.key || (text !== '' && !options.includes(text));
       const chip = (label: string, selected: boolean, onPress: () => void) => (
-        <Pressable
+        <Tap
           key={label}
           onPress={onPress}
           accessibilityRole="button"
@@ -338,7 +371,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           >
             {label}
           </Text>
-        </Pressable>
+        </Tap>
       );
       return (
         <View key={field.key}>
@@ -396,7 +429,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
           {recent.length > 0 && (
             <View style={styles.chips}>
               {recent.map((text) => (
-                <Pressable
+                <Tap
                   key={text}
                   onPress={() => setText(field.key, text)}
                   accessibilityRole="button"
@@ -405,7 +438,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
                   <Text style={[styles.chipText, { color: theme.text }]} numberOfLines={1}>
                     {text}
                   </Text>
-                </Pressable>
+                </Tap>
               ))}
             </View>
           )}
@@ -476,9 +509,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
             }
             onChange={(next) => changeItem(field.key, item.id, () => next)}
             onRename={() => setPicking({ field, itemId: item.id })}
-            onDelete={() =>
-              changeItems(field.key, (current) => current.filter(({ id }) => id !== item.id))
-            }
+            onDelete={() => removeItem(field.key, item)}
           />
         ))}
 
@@ -511,38 +542,13 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
       behavior={Platform.OS === 'android' ? 'height' : undefined}
       style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}
     >
-      <View style={styles.header}>
-        <Pressable onPress={close} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.headerButton, { color: theme.muted }]}>
-            {t('common.cancel')}
-          </Text>
-        </Pressable>
-        <View style={styles.headerTexts}>
-          <Text
-            style={[styles.title, { color: theme.text }]}
-            accessibilityRole="header"
-            numberOfLines={1}
-          >
-            {habit.emoji} {habitName(habit)}
-          </Text>
-          <Text style={[styles.note, { color: theme.muted }]}>{formatLong(day)}</Text>
-        </View>
-        <Pressable
-          onPress={() => values && onSave(
-              { template: template.id, values },
-              Object.keys(muscles).length > 0 ? muscles : undefined,
-            )}
-          disabled={!values}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !values }}
-          style={[styles.side, styles.right, !values && styles.disabled]}
-        >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
-            {t('common.save')}
-          </Text>
-        </Pressable>
-      </View>
+      <SheetHeader
+        title={`${habit.emoji} ${habitName(habit)}`}
+        note={formatLong(day)}
+        theme={theme}
+        left={{ label: t('common.cancel'), onPress: close }}
+        right={{ label: t('common.save'), onPress: save, disabled: !values }}
+      />
       <ScrollView
         {...scrollProps}
         keyboardShouldPersistTaps="handled"
@@ -567,19 +573,7 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  side: { minWidth: 64 },
-  right: { alignItems: 'flex-end' },
-  headerTexts: { flex: 1, alignItems: 'center' },
-  headerButton: { fontSize: 16 },
   title: { fontSize: 17, fontWeight: '700' },
-  bold: { fontWeight: '700' },
-  disabled: { opacity: 0.35 },
   pressed: { opacity: 0.6 },
   content: { paddingHorizontal: 20 },
   label: { fontSize: 14, fontWeight: '600', marginTop: 20, marginBottom: 8, marginLeft: 4 },

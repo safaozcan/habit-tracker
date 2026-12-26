@@ -17,7 +17,7 @@ type Props = {
 
 /** Ayın her gününü, o gün yapılanların oranına göre renklendiren takvim */
 export function MonthCalendar({ rates, today, theme, onSelect }: Props) {
-  const { t, tp } = useT();
+  const { tp } = useT();
   const heat = getHeatColors(theme);
   const perfect = rates.filter((rate) => getLevel(rate) === 4).length;
 
@@ -83,9 +83,11 @@ export function MonthCalendar({ rates, today, theme, onSelect }: Props) {
       ))}
 
       <View style={styles.footer}>
-        <Text style={[styles.perfect, { color: theme.text }]}>
-          {perfect > 0 ? tp('calendar.perfectDays', perfect) : t('calendar.noPerfectDay')}
-        </Text>
+        {perfect > 0 && (
+          <Text style={[styles.perfect, { color: theme.text }]}>
+            {tp('calendar.perfectDays', perfect)}
+          </Text>
+        )}
         <HeatLegend theme={theme} />
       </View>
     </View>

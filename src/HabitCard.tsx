@@ -118,7 +118,7 @@ export function HabitCard({
             <Text style={styles.emoji}>{habit.emoji}</Text>
           </View>
           <View style={styles.texts}>
-            <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+            <Text style={[styles.name, { color: theme.text }]} numberOfLines={3}>
               {habitName(habit)}
             </Text>
             {paused && (

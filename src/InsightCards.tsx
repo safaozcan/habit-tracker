@@ -22,29 +22,32 @@ type Props = {
 export function InsightCards({ insights, period, theme }: Props) {
   const { t, tp } = useT();
   const { fontScale } = useWindowDimensions();
-  const { best, hardest, streak, totals, weekday, steadiest, changes } = insights;
-  const changeText = [
-    changes?.added ? t('insight.changesAdded', { count: changes.added }) : '',
-    changes?.dropped ? t('insight.changesDropped', { count: changes.dropped }) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const isEmpty = !best && !hardest && !streak && totals.length === 0 && !weekday;
-  if (isEmpty && !steadiest && !changeText) return null;
+  const { best, most, streak, totals, weekday, steadiest, added } = insights;
+  const isEmpty = !best && !most && !streak && totals.length === 0 && !weekday;
+  if (isEmpty && !steadiest && !added) return null;
 
   // Büyük yazıda iki sütun dar kalır.
   const wide = fontScale > 1.3;
-  const card = (title: string, value: string, note?: string, children?: ReactNode) => (
+  const card = (title: string, value: string | string[], note?: string, children?: ReactNode) => (
     <View
       key={title}
       accessible
-      accessibilityLabel={[title, value, note].filter(Boolean).join(', ')}
+      accessibilityLabel={[title, value, note].flat().filter(Boolean).join(', ')}
       style={[styles.card, { backgroundColor: theme.card }, (wide || children !== undefined) && styles.full]}
     >
       <Text style={[styles.title, { color: theme.muted }]}>{title}</Text>
-      <Text style={[styles.value, { color: theme.text }]} numberOfLines={children ? undefined : 3}>
-        {value}
-      </Text>
+      {[value].flat().map((line) => (
+        <Text
+          key={line}
+          style={[styles.value, { color: theme.text }]}
+          // Alt alta yazılanlar bölünmez, sığmazsa biraz küçülür.
+          numberOfLines={Array.isArray(value) ? 1 : children ? undefined : 3}
+          adjustsFontSizeToFit={Array.isArray(value)}
+          minimumFontScale={0.7}
+        >
+          {line}
+        </Text>
+      ))}
       {note && <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>}
       {children}
     </View>
@@ -55,12 +58,7 @@ export function InsightCards({ insights, period, theme }: Props) {
   return (
     <View style={styles.grid}>
       {best && card(t('insight.best'), best.name, t('common.percent', { value: best.percent }))}
-      {hardest &&
-        card(
-          t('insight.hardest'),
-          hardest.name,
-          tp('insight.hardestNote', hardest.planned, { done: hardest.count }),
-        )}
+      {most && card(t('insight.most'), most.name, tp('common.days', most.count))}
       {streak &&
         card(
           t(period === 'month' ? 'insight.streakMonth' : 'insight.streakYear'),
@@ -70,8 +68,7 @@ export function InsightCards({ insights, period, theme }: Props) {
       {totals.length > 0 &&
         card(
           t('insight.totals'),
-          // Sayı ile birimi ayrı satırlara düşmesin.
-          totals.map(({ unit, total }) => `${formatAmount(total)}\u00a0${unitLabel(unit, total)}`).join(' · '),
+          totals.map(({ unit, total }) => `${formatAmount(total)} ${unitLabel(unit, total)}`),
         )}
       {steadiest &&
         card(
@@ -81,7 +78,7 @@ export function InsightCards({ insights, period, theme }: Props) {
             ? t('insight.steadyAll')
             : t('insight.steadyMin', { percent: steadiest.lowest }),
         )}
-      {changeText !== '' && card(t('insight.changesTitle'), changeText)}
+      {!!added && card(t('insight.changesTitle'), tp('insight.changesAdded', added))}
       {weekday &&
         card(
           t('insight.weekdayTitle'),

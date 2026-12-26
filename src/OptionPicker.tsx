@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from './i18n';
 import { fold } from './presets';
+import { SheetHeader } from './SheetHeader';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 
 type Props = {
@@ -30,15 +32,11 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={onCancel} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.back, { color: theme.muted }]}>{t('common.back')}</Text>
-        </Pressable>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {title}
-        </Text>
-        <View style={styles.side} />
-      </View>
+      <SheetHeader
+        title={title}
+        theme={theme}
+        left={{ label: t('common.back'), onPress: onCancel }}
+      />
       <TextInput
         value={query}
         onChangeText={setQuery}
@@ -61,15 +59,15 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
         ListHeaderComponent={
           isNew ? (
-            <Pressable
+            <Tap
               onPress={() => onSelect(customName)}
               accessibilityRole="button"
               style={[styles.row, { backgroundColor: theme.accent }]}
             >
-              <Text style={[styles.name, { color: theme.onAccent }]} numberOfLines={1}>
+              <Text style={[styles.name, { color: theme.onAccent }]} numberOfLines={2}>
                 {t('picker.add', { name: customName })}
               </Text>
-            </Pressable>
+            </Tap>
           ) : undefined
         }
         renderItem={({ item }) => (
@@ -98,15 +96,6 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  side: { minWidth: 72 },
-  back: { fontSize: 16 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
   search: {
     borderRadius: 16,
     paddingHorizontal: 16,

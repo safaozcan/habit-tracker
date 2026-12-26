@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { monthName } from './dates';
 import { getHeatColors } from './habitColors';
 import { useT } from './i18n';
-import { getBestAndHardestMonth, type MonthSummary } from './periodSummary';
+import { getBestMonth, type MonthSummary } from './periodSummary';
 import type { Theme } from './theme';
 
 const BAR_AREA = 96;
@@ -18,7 +18,7 @@ type Props = {
 export function YearTrend({ months, theme, onSelectMonth }: Props) {
   const { t } = useT();
   const heat = getHeatColors(theme);
-  const extremes = getBestAndHardestMonth(months);
+  const best = getBestMonth(months);
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
@@ -27,7 +27,7 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
       </Text>
       <View style={styles.columns}>
         {months.map(({ month, percent, isFuture }) => {
-          const isBest = month === extremes?.best.month;
+          const isBest = month === best?.month;
           return (
             <Pressable
               key={month}
@@ -48,7 +48,7 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
                       numberOfLines={1}
                       style={[styles.small, { color: theme.text }]}
                     >
-                      {percent}
+                      {percent > 0 ? percent : ''}
                     </Text>
                     <View
                       style={[
@@ -79,14 +79,9 @@ export function YearTrend({ months, theme, onSelectMonth }: Props) {
           );
         })}
       </View>
-      {extremes && (
+      {best && (
         <Text style={[styles.sentence, { color: theme.text }]}>
-          {t('trend.extremes', {
-            best: monthName(extremes.best.month),
-            bestPercent: extremes.best.percent,
-            hardest: monthName(extremes.hardest.month),
-            hardestPercent: extremes.hardest.percent,
-          })}
+          {t('trend.best', { month: monthName(best.month), percent: best.percent })}
         </Text>
       )}
     </View>

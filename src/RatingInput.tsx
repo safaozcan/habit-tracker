@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { useT } from './i18n';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 
 const FACES = ['😞', '🙁', '😐', '🙂', '😄'];
@@ -24,7 +25,7 @@ export function RatingInput({ label, value, theme, onChange }: Props) {
         {FACES.map((face, i) => {
           const selected = value === i + 1;
           return (
-            <Pressable
+            <Tap
               key={face}
               onPress={() => onChange(selected ? 0 : i + 1)}
               accessibilityRole="button"
@@ -39,7 +40,7 @@ export function RatingInput({ label, value, theme, onChange }: Props) {
               <Text maxFontSizeMultiplier={1.3} style={styles.emoji}>
                 {face}
               </Text>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>

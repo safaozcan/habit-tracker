@@ -7,7 +7,9 @@ import {
   ChipRow,
   CompareNote,
   describeChange,
+  describeProgress,
   describeRating,
+  describeReached,
   formatRating,
   RATING_TICKS,
   RowsCard,
@@ -20,7 +22,7 @@ import { dailyTargetOn } from './goals';
 import { GroupBars } from './GroupBars';
 import { useT, type MessageKey } from './i18n';
 import { LineChart, Sparkline } from './LineChart';
-import { formatChange, formatScore, MoodChart } from './MoodChart';
+import { formatRise, formatScore, MoodChart } from './MoodChart';
 import { Segments } from './Segments';
 import {
   average,
@@ -76,6 +78,7 @@ export function SessionCharts({
   dailyTargets,
   color,
   theme,
+  pageTheme,
 }: OwnChartsProps) {
   const { t } = useT();
   const { keys, ...texts } = habit.template === 'meditation' ? MEDITATION : STUDY;
@@ -192,12 +195,7 @@ export function SessionCharts({
     return value === null ? [] : [{ at: i / (buckets.length - 1), name, value }];
   });
   const hints = [
-    points.length > 1
-      ? t('workout.range', {
-          first: format(points[0].value),
-          last: format(points[points.length - 1].value),
-        })
-      : points.length === 1 && format(points[0].value),
+    describeProgress(points.map(({ value }) => value), format),
     yearly && t('move.monthHint'),
   ].filter(Boolean);
 
@@ -218,7 +216,7 @@ export function SessionCharts({
         title={titles[inHours ? 1 : 0]}
         summary={
           goals
-            ? t('move.targetDays', { reached, total: sessions.length })
+            ? describeReached(reached, sessions.length)
             : t('chart.total', { amount: formatDuration(totals.minutes) })
         }
         bars={bars.map((bar) => ({ ...bar, value: bar.value * scale }))}
@@ -237,11 +235,18 @@ export function SessionCharts({
 
   const moods = getMoods(sessions);
   const [mood] = moods;
+  const rise = mood ? formatRise(mood) : null;
+  const ratingNote =
+    totals.rating === null || rise ? undefined : describeRating(totals.rating, before.rating);
+  const compares =
+    (['minutes', 'count', 'average'] as const).some(
+      (key) => describeChange(totals[key], before[key]).note,
+    ) || ratingNote !== undefined;
   const textFields = fields.filter((field) => field.kind === 'text');
 
   return (
     <>
-      {before.count > 0 && <CompareNote previous={previous} yearly={yearly} theme={theme} />}
+      {compares && <CompareNote previous={previous} yearly={yearly} theme={pageTheme} />}
       <View style={styles.tiles}>
         <StatTile
           label={t('session.total')}
@@ -263,10 +268,10 @@ export function SessionCharts({
           {...describeChange(totals.average, before.average)}
           theme={theme}
         />
-        {mood && (
+        {mood && rise && (
           <StatTile
             label={t('mood.change')}
-            value={formatChange(mood.after - mood.before)}
+            value={rise}
             note={t('mood.beforeAfter', {
               before: formatScore(mood.before),
               after: formatScore(mood.after),
@@ -274,11 +279,11 @@ export function SessionCharts({
             theme={theme}
           />
         )}
-        {totals.rating !== null && !mood && (
+        {totals.rating !== null && !rise && (
           <StatTile
             label={labelOf(keys.rating)}
             value={formatRating(totals.rating)}
-            note={describeRating(totals.rating, before.rating)}
+            note={ratingNote}
             theme={theme}
           />
         )}

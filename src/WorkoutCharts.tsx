@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { BarChart } from './BarChart';
-import { ChipRow, CompareNote, describeChange, RowsCard } from './chartParts';
+import { ChipRow, CompareNote, describeChange, describeProgress, RowsCard } from './chartParts';
 import { getAmountSeries, getBuckets, getMonthWeeks, toBars } from './charts';
 import { formatDate, formatShort } from './dates';
 import { GroupBars } from './GroupBars';
@@ -14,6 +14,7 @@ import { RadarChart } from './RadarChart';
 import { Segments } from './Segments';
 import { StatTile } from './StatTile';
 import type { Habit } from './storage';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 import {
   compareLastSameType,
@@ -41,6 +42,8 @@ type Props = {
   empty: boolean;
   color: string;
   theme: Theme;
+  /** Kartların dışındaki yazılar için sayfanın renkleri */
+  pageTheme: Theme;
 };
 
 const SHORT_RECORDS = 5;
@@ -48,7 +51,7 @@ const SHORT_RECORDS = 5;
 const formatWeight = (value: number) => `${formatAmount(value)} kg`;
 
 /** Ağırlık antrenmanının özeti, gelişimi, rekorları ve dağılımları */
-export function WorkoutCharts({ habit, title, year, month, today, empty, color, theme }: Props) {
+export function WorkoutCharts({ habit, title, year, month, today, empty, color, theme, pageTheme }: Props) {
   const { t, tp } = useT();
   const [exercise, setExercise] = useState<string | null>(null);
   const [measure, setMeasure] = useState<Measure>('max');
@@ -71,7 +74,7 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
       theme={theme}
     >
       {records.length > SHORT_RECORDS && (
-        <Pressable
+        <Tap
           onPress={() => setAllRecords(!allRecords)}
           hitSlop={8}
           accessibilityRole="button"
@@ -79,7 +82,7 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
           <Text style={[styles.strong, { color: theme.text }]}>
             {t(allRecords ? 'workout.showLess' : 'workout.showAll')}
           </Text>
-        </Pressable>
+        </Tap>
       )}
     </RowsCard>
   );
@@ -91,9 +94,8 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
   const before = getTotals(habit, ...previous);
   const amounts = getAmountSeries(habit, ...current);
   const buckets = getBuckets(year, month);
-  const compares = before.workouts > 0;
-
   const change = (key: keyof typeof totals) => describeChange(totals[key], before[key]);
+  const compares = (['volume', 'workouts', 'sets', 'reps'] as const).some((key) => change(key).note);
 
   const names = getExerciseNames(workouts);
   const name = names.find((item) => item === exercise) ?? names[0];
@@ -133,7 +135,7 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
 
   return (
     <>
-      {compares && <CompareNote previous={previous} yearly={month === null} theme={theme} />}
+      {compares && <CompareNote previous={previous} yearly={month === null} theme={pageTheme} />}
       <View style={styles.tiles}>
         <StatTile
           label={t('workout.volume')}
@@ -173,10 +175,7 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
           title={title}
           summary={
             points.length > 1
-              ? t('workout.range', {
-                  first: formatMeasure(points[0].value),
-                  last: formatMeasure(points[points.length - 1].value),
-                })
+              ? describeProgress(points.map(({ value }) => value), formatMeasure)
               : t('chart.barValue', {
                   name: measureLabels[shown],
                   value: formatMeasure(points[0].value),
@@ -246,16 +245,15 @@ export function WorkoutCharts({ habit, title, year, month, today, empty, color, 
             previous: formatShort(comparison.previousDay),
             last: formatShort(comparison.day),
           })}
-          rows={comparison.exercises.map((item) => {
+          rows={comparison.exercises.flatMap((item) => {
             const format = (value: number) =>
               item.weighted ? formatWeight(value) : tp('workout.repsCount', value);
             const difference = Math.round((item.value - item.previous) * 100) / 100;
+            // Yalnızca ilerleyen ve yerini koruyan hareketler yazılır.
+            if (difference < 0) return [];
             return {
               name: item.name,
-              value:
-                difference === 0
-                  ? t('workout.same')
-                  : `${difference > 0 ? '+' : '−'}${format(Math.abs(difference))}`,
+              value: difference === 0 ? t('workout.same') : `+${format(difference)}`,
               note: `${format(item.previous)} → ${format(item.value)}`,
             };
           })}

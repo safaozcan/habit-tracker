@@ -3,7 +3,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { BarChart } from './BarChart';
-import { ChipRow, CompareNote, describeChange, RowsCard, type OwnChartsProps } from './chartParts';
+import {
+  ChipRow,
+  CompareNote,
+  describeChange,
+  describeProgress,
+  describeReached,
+  RowsCard,
+  type OwnChartsProps,
+} from './chartParts';
 import { getAmountSeries, getBuckets, getMonthWeeks, round, toBars } from './charts';
 import { formatDate, formatShort } from './dates';
 import { formatDuration } from './duration';
@@ -35,7 +43,7 @@ import { getPeriods } from './workouts';
 type Shown = Metric | 'pace';
 
 /** Koşu ve yürüyüşün özeti, gelişimi, rekorları ve türleri */
-export function MoveCharts({ habit, year, month, today, empty, dailyTargets, color, theme }: OwnChartsProps) {
+export function MoveCharts({ habit, year, month, today, empty, dailyTargets, color, theme, pageTheme }: OwnChartsProps) {
   const { t } = useT();
   const [selected, setSelected] = useState<Shown | null>(null);
   const [type, setType] = useState<string | null>(null);
@@ -68,10 +76,11 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
       ? t('move.seconds', { count: seconds })
       : t('move.minuteSeconds', { time: formatTime(seconds / 60) });
   };
-  const describePace = (now: number, before: number) =>
-    Math.round((now - before) * 60) === 0
-      ? t('workout.same')
-      : t(now < before ? 'move.faster' : 'move.slower', { time: formatGap(now - before) });
+  /** Tempo yavaşladıysa yazılmaz. */
+  const describePace = (now: number, before: number) => {
+    if (Math.round((now - before) * 60) === 0) return t('workout.same');
+    return now < before ? t('move.faster', { time: formatGap(now - before) }) : undefined;
+  };
 
   // --- Rekorlar: tüm zamanlar ---
   const all = getMoves(habit);
@@ -142,6 +151,13 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
     duration: t('move.totalDuration'),
     steps: t('move.totalSteps'),
   };
+  const paceNote =
+    pace === null || before.pace === null ? undefined : describePace(pace, before.pace);
+  const showsPace = pace !== null && (isRun || others.length < 2);
+  const compares =
+    [main, ...others].some((metric) => describeChange(totals[metric], before[metric]).note) ||
+    describeChange(totals.count, before.count).note !== undefined ||
+    (showsPace && paceNote !== undefined);
   const spark = toBars(buckets, amounts, 'sum').flatMap(({ value }) => (value > 0 ? [value] : []));
   const totalTile = (metric: Metric, line = false) => (
     <StatTile
@@ -176,12 +192,7 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
       })
     : [];
   const hints = [
-    points.length > 1
-      ? t('workout.range', {
-          first: formats[shown](points[0].value),
-          last: formats[shown](points[points.length - 1].value),
-        })
-      : points.length === 1 && formats[shown](points[0].value),
+    describeProgress(points.map(({ value }) => value), formats[shown], shown === 'pace'),
     shown === 'pace' && points.length > 1 && t('move.paceHint'),
     month === null && t('move.monthHint'),
   ].filter(Boolean);
@@ -204,20 +215,22 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
             ? (value: number) => t('move.minuteSeconds', { time: formatTime(value) })
             : formats[item];
         const difference = round(now - old);
-        const sign = difference > 0 ? '+' : '−';
+        // Yalnızca ilerleyen ve yerini koruyan ölçüler yazılır.
+        if (item !== 'pace' && difference < 0) return [];
         const value =
           item === 'pace'
             ? describePace(now, old)
             : difference === 0
               ? t('workout.same')
-              : `${sign}${item === 'duration' ? formatGap(now - old) : format(Math.abs(difference))}`;
+              : `+${item === 'duration' ? formatGap(now - old) : format(difference)}`;
+        if (value === undefined) return [];
         return [{ name: labels[item], value, note: `${format(old)} → ${format(now)}` }];
       })
     : [];
 
   return (
     <>
-      {before.count > 0 && <CompareNote previous={previous} yearly={month === null} theme={theme} />}
+      {compares && <CompareNote previous={previous} yearly={month === null} theme={pageTheme} />}
       <View style={styles.tiles}>
         {totalTile(main, true)}
         <StatTile
@@ -227,11 +240,11 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
           theme={theme}
         />
         {others.map((metric) => totalTile(metric))}
-        {pace !== null && (isRun || others.length < 2) && (
+        {showsPace && (
           <StatTile
             label={t('move.averagePace')}
             value={formatPace(pace)}
-            note={before.pace === null ? undefined : describePace(pace, before.pace)}
+            note={paceNote}
             theme={theme}
           />
         )}
@@ -288,7 +301,7 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
       {totals[main] > 0 && dailyTargets && (
         <BarChart
           title={t('move.days', { label: labels[main] })}
-          summary={t('move.targetDays', { reached, total: Object.keys(amounts).length })}
+          summary={describeReached(reached, Object.keys(amounts).length)}
           bars={toBars(buckets, amounts, 'sum')}
           target={dailyTargets}
           format={formats[main]}

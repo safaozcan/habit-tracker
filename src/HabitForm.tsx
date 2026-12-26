@@ -24,7 +24,9 @@ import { isSameName } from './presets';
 import { getAmountKey, getDefaultStep } from './quickAdd';
 import { DEFAULT_REMINDER, ReminderFields } from './ReminderFields';
 import { Segments } from './Segments';
+import { SheetHeader } from './SheetHeader';
 import type { Habit, HabitDraft } from './storage';
+import { Tap } from './Tap';
 import { getRelevantTemplates, getTemplate } from './templates';
 import { HABIT_EMOJIS, type Theme } from './theme';
 import { Toggle } from './Toggle';
@@ -253,33 +255,12 @@ export function HabitForm({
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable
-          onPress={close}
-          hitSlop={12}
-          accessibilityRole="button"
-          style={styles.headerSide}
-        >
-          <Text style={[styles.headerButton, { color: theme.muted }]}>
-            {habit ? t('common.cancel') : t('common.back')}
-          </Text>
-        </Pressable>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
-          {habit ? t('form.edit') : t('form.new')}
-        </Text>
-        <Pressable
-          onPress={save}
-          disabled={!canSave}
-          hitSlop={12}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !canSave }}
-          style={[styles.headerSide, styles.headerRight, !canSave && styles.disabled]}
-        >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
-            {t('common.save')}
-          </Text>
-        </Pressable>
-      </View>
+      <SheetHeader
+        title={habit ? t('form.edit') : t('form.new')}
+        theme={theme}
+        left={{ label: habit ? t('common.cancel') : t('common.back'), onPress: close }}
+        right={{ label: t('common.save'), onPress: save, disabled: !canSave }}
+      />
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -343,7 +324,7 @@ export function HabitForm({
               {emojis.map((item) => {
                 const selected = item === emoji;
                 return (
-                  <Pressable
+                  <Tap
                     key={item}
                     onPress={() => setEmoji(item)}
                     accessibilityRole="radio"
@@ -359,7 +340,7 @@ export function HabitForm({
                     >
                       <Text style={styles.emoji}>{item}</Text>
                     </View>
-                  </Pressable>
+                  </Tap>
                 );
               })}
             </View>
@@ -368,7 +349,7 @@ export function HabitForm({
               {colors.map((item) => {
                 const selected = item.hex === color;
                 return (
-                  <Pressable
+                  <Tap
                     key={item.hex}
                     onPress={() => setColor(item.hex)}
                     accessibilityRole="radio"
@@ -388,7 +369,7 @@ export function HabitForm({
                         </Text>
                       )}
                     </View>
-                  </Pressable>
+                  </Tap>
                 );
               })}
             </View>
@@ -439,7 +420,7 @@ export function HabitForm({
 
         {!skipAmount && !fixedUnit && (
           <>
-            <Pressable
+            <Tap
               onPress={() => setChoosingUnit(!choosingUnit)}
               accessibilityRole="button"
               accessibilityState={{ expanded: choosingUnit }}
@@ -457,7 +438,7 @@ export function HabitForm({
                 size={18}
                 color={theme.muted}
               />
-            </Pressable>
+            </Tap>
             {choosingUnit && (
               <View
                 style={[styles.panel, styles.chips, styles.units, { backgroundColor: theme.card }]}
@@ -565,7 +546,7 @@ export function HabitForm({
             const byDay = goalMode === 'days';
             const selected = byDay ? weekdays.includes(count - 1) : count === weeklyTarget;
             return (
-              <Pressable
+              <Tap
                 key={count}
                 onPress={() => (byDay ? toggleWeekday(count - 1) : setWeeklyTarget(count))}
                 accessibilityRole={byDay ? 'checkbox' : 'radio'}
@@ -587,7 +568,7 @@ export function HabitForm({
                 >
                   {byDay ? dayName(count % 7, 'short') : count}
                 </Text>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>
@@ -685,13 +666,13 @@ export function HabitForm({
         </View>
 
         {habit && (
-          <Pressable
+          <Tap
             onPress={confirmDelete}
             accessibilityRole="button"
             style={[styles.delete, { backgroundColor: theme.card }]}
           >
             <Text style={[styles.deleteText, { color: theme.danger }]}>{t('form.deleteHabit')}</Text>
-          </Pressable>
+          </Tap>
         )}
       </ScrollView>
     </View>
@@ -702,7 +683,7 @@ type ChipProps = { label: string; selected: boolean; theme: Theme; onPress: () =
 
 function Chip({ label, selected, theme, onPress }: ChipProps) {
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
@@ -715,24 +696,12 @@ function Chip({ label, selected, theme, onPress }: ChipProps) {
       <Text style={[styles.chipText, { color: selected ? theme.onAccent : theme.text }]}>
         {label}
       </Text>
-    </Pressable>
+    </Tap>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  headerSide: { minWidth: 72 },
-  headerRight: { alignItems: 'flex-end' },
-  headerButton: { fontSize: 16 },
-  title: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
-  bold: { fontWeight: '700' },
-  disabled: { opacity: 0.35 },
   content: { paddingHorizontal: 20 },
   label: { fontSize: 14, fontWeight: '600', marginTop: 20, marginBottom: 8, marginLeft: 4 },
   input: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },

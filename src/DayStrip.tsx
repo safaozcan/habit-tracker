@@ -7,6 +7,7 @@ import { useT } from './i18n';
 import { getCheckColors, type Palette } from './palettes';
 import { ProgressRing } from './ProgressRing';
 import type { Habit } from './storage';
+import { Tap } from './Tap';
 import type { Theme } from './theme';
 
 /** Yedişer günlük sayfalar: 0 son 7 gün, 1 ondan önceki 7 gün... Yaklaşık iki yıl geriye gider. */
@@ -43,7 +44,7 @@ export function DayStrip({ habits, today, day, theme, palette, onSelect }: Props
           {formatMonth(pageDays(today, page)[3])}
         </Text>
         {(page !== 0 || day !== today) && (
-          <Pressable
+          <Tap
             onPress={() => {
               onSelect(today);
               list.current?.scrollToOffset({ offset: 0, animated: true });
@@ -52,7 +53,7 @@ export function DayStrip({ habits, today, day, theme, palette, onSelect }: Props
             accessibilityRole="button"
           >
             <Text style={[styles.back, { color: theme.text }]}>{t('dayStrip.backToToday')}</Text>
-          </Pressable>
+          </Tap>
         )}
       </View>
       <FlatList

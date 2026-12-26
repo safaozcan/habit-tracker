@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
 import { useT } from './i18n';
+import { Sheet } from './Sheet';
+import { SheetHeader } from './SheetHeader';
 import type { Theme } from './theme';
 
 const MAX_LENGTH = 300;
@@ -47,16 +49,9 @@ export function NoteSheet({ visible, ...content }: Props) {
   };
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={close}
-    >
-      <SafeAreaProvider>
-        <Content {...content} text={text} onChange={setText} onClose={close} />
-      </SafeAreaProvider>
-    </Modal>
+    <Sheet visible={visible} onRequestClose={close}>
+      <Content {...content} text={text} onChange={setText} onClose={close} />
+    </Sheet>
   );
 }
 
@@ -70,31 +65,13 @@ function Content({ title, day, theme, text, onChange, onSave, onClose }: Content
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.screen, { backgroundColor: theme.background, paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <Pressable onPress={onClose} hitSlop={12} accessibilityRole="button" style={styles.side}>
-          <Text style={[styles.headerButton, { color: theme.muted }]}>{t('common.cancel')}</Text>
-        </Pressable>
-        <View style={styles.headerTexts}>
-          <Text
-            style={[styles.title, { color: theme.text }]}
-            accessibilityRole="header"
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-          <Text style={[styles.date, { color: theme.muted }]}>{formatLong(day)}</Text>
-        </View>
-        <Pressable
-          onPress={() => onSave(text)}
-          hitSlop={12}
-          accessibilityRole="button"
-          style={[styles.side, styles.right]}
-        >
-          <Text style={[styles.headerButton, styles.bold, { color: theme.text }]}>
-            {t('common.save')}
-          </Text>
-        </Pressable>
-      </View>
+      <SheetHeader
+        title={title}
+        note={formatLong(day)}
+        theme={theme}
+        left={{ label: t('common.cancel'), onPress: onClose }}
+        right={{ label: t('common.save'), onPress: () => onSave(text) }}
+      />
       <TextInput
         value={text}
         onChangeText={onChange}
@@ -116,19 +93,6 @@ function Content({ title, day, theme, text, onChange, onSave, onClose }: Content
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  side: { minWidth: 64 },
-  right: { alignItems: 'flex-end' },
-  headerTexts: { flex: 1, alignItems: 'center' },
-  headerButton: { fontSize: 16 },
-  bold: { fontWeight: '700' },
-  title: { fontSize: 17, fontWeight: '700' },
-  date: { fontSize: 14 },
   input: {
     marginHorizontal: 20,
     marginTop: 12,
