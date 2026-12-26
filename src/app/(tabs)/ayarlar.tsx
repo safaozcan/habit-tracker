@@ -5,14 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AboutLinks } from '../../AboutLinks';
 import { BackupSection } from '../../BackupSection';
-import { CARD_PARTS } from '../../cardParts';
+import { CardPartToggles } from '../../CardPartToggles';
 import { useHabits } from '../../HabitsContext';
 import { LANGUAGES, useT } from '../../i18n';
 import { paletteName } from '../../palettes';
 import { Segments } from '../../Segments';
 import { StatusBarCover } from '../../StatusBarCover';
 import type { ThemeMode } from '../../storage';
-import { Toggle } from '../../Toggle';
 
 /** Seçimler hemen uygulanır ve saklanır. */
 export default function SettingsScreen() {
@@ -30,8 +29,6 @@ export default function SettingsScreen() {
     selectThemeMode,
     languageChoice,
     selectLanguage,
-    hiddenParts,
-    setPartVisible,
   } = useHabits();
   return (
     <>
@@ -81,22 +78,7 @@ export default function SettingsScreen() {
         />
 
         <Text style={[styles.label, { color: theme.muted }]}>{t('settings.cardParts')}</Text>
-        <View style={[styles.panel, { backgroundColor: theme.card }]}>
-          {CARD_PARTS.map(({ id, label, note }) => (
-            <View key={id} style={styles.row}>
-              <View style={styles.texts}>
-                <Text style={[styles.name, { color: theme.text }]}>{label}</Text>
-                <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>
-              </View>
-              <Toggle
-                value={!hiddenParts.includes(id)}
-                label={t('settings.cardPartToggle', { part: label })}
-                theme={theme}
-                onChange={(visible) => setPartVisible(id, visible)}
-              />
-            </View>
-          ))}
-        </View>
+        <CardPartToggles />
         <Text style={[styles.note, styles.footnote, { color: theme.muted }]}>
           {t('settings.cardPartsNote')}
         </Text>

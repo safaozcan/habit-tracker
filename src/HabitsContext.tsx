@@ -38,13 +38,16 @@ import {
   loadHiddenParts,
   loadLanguageChoice,
   loadPaletteId,
+  loadSetupDone,
   keepBeforeRestore,
   loadThemeMode,
+  needsSetup,
   removeFromBackups,
   saveHabits,
   saveHiddenParts,
   saveLanguageChoice,
   savePaletteId,
+  saveSetupDone,
   saveThemeMode,
   type Habit,
   type HabitDraft,
@@ -75,6 +78,9 @@ type HabitsValue = {
   /** Ana ekrandaki bütün kartlarda gizlenen bölümler */
   hiddenParts: CardPart[];
   setPartVisible: (part: CardPart, visible: boolean) => void;
+  /** Yeni kişiye sayfalardan önce ilk kurulum gösterilir. */
+  showSetup: boolean;
+  finishSetup: () => void;
   /** Bütün alışkanlıkların ve ayarların yedek dosyasına yazılacak metni */
   getBackup: () => string;
   /** Yedeği şu anki alışkanlıkların ve ayarların yerine koyar. */
@@ -119,8 +125,13 @@ export function useHabits(): HabitsValue {
   return value;
 }
 
+type ProviderProps = PropsWithChildren<{
+  /** İlk okuma bitince çağrılır; okunamamış olsa da. */
+  onLoaded?: () => void;
+}>;
+
 /** Veriler yüklenene kadar sayfalar yerine yükleniyor/hata ekranını gösterir. */
-export function HabitsProvider({ children }: PropsWithChildren) {
+export function HabitsProvider({ children, onLoaded }: ProviderProps) {
   const today = useToday();
   const { t } = useT();
   const systemScheme = useColorScheme();
@@ -129,6 +140,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const [paletteId, setPaletteId] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [showSetup, setShowSetup] = useState(false);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   // Diskte zaten bulunan liste; yalnızca ondan farklı olan değişiklikler yazılır.
   const persisted = useRef<Habit[] | null>(null);
@@ -156,14 +168,18 @@ export function HabitsProvider({ children }: PropsWithChildren) {
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
+        loadSetupDone(),
       ])
-        .then(([storedHabits, storedMode, storedLanguage, storedPalette, storedParts]) => {
+        .then(([storedHabits, storedMode, storedLanguage, storedPalette, storedParts, setupDone]) => {
           persisted.current = storedHabits;
           setHabits(storedHabits);
           setThemeMode(storedMode);
           setLanguageChoice(storedLanguage);
           setPaletteId(storedPalette);
           setHiddenParts(storedParts);
+          setShowSetup(needsSetup(setupDone, storedHabits.length));
+          // Var olan kullanıcı, bütün alışkanlıklarını sonradan silse de kurulumu görmez.
+          if (!setupDone && storedHabits.length > 0) saveSetupDone().catch(() => {});
           setStatus('ready');
         })
         // Okunamayan verinin üzerine boş liste yazmamak için burada duruyoruz.
@@ -174,6 +190,10 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (status !== 'loading') onLoaded?.();
+  }, [status, onLoaded]);
 
   useEffect(() => {
     if (status !== 'ready' || persisted.current === habits) return;
@@ -264,6 +284,11 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     setPartVisible: (part, visible) => {
       const others = hiddenParts.filter((item) => item !== part);
       changeHiddenParts(visible ? others : [...others, part]);
+    },
+    showSetup,
+    finishSetup: () => {
+      setShowSetup(false);
+      saveSetupDone().catch(() => {});
     },
     // Kayıtlı renkler yazılır; `allHabits` seçili paletteki karşılıklarını taşır.
     getBackup: () =>
