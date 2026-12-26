@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
+  DEFAULT_LANGUAGE_CHOICE,
   FALLBACK_LANGUAGE,
   LANGUAGES,
   type Language,
@@ -7,7 +8,7 @@ import {
 } from './languages';
 import tr from './locales/tr.json';
 
-export { LANGUAGES, type Language, type LanguageChoice };
+export { DEFAULT_LANGUAGE_CHOICE, LANGUAGES, type Language, type LanguageChoice };
 
 type PluralMessage = { one?: string; other: string; [category: string]: string | undefined };
 type Message = string | string[] | PluralMessage;

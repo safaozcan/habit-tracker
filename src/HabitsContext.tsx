@@ -24,7 +24,7 @@ import { createBackup, type Backup } from './backup';
 import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
-import { resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
+import { DEFAULT_LANGUAGE_CHOICE, resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
 import type { CustomMuscles } from './muscles';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
@@ -36,8 +36,7 @@ import { hasHistory } from './stats';
 import {
   loadHabits,
   loadHiddenParts,
-  initialLanguageChoice,
-  loadStoredLanguageChoice,
+  loadLanguageChoice,
   loadPaletteId,
   keepBeforeRestore,
   loadThemeMode,
@@ -126,7 +125,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
   const { t } = useT();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
-  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>('system');
+  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>(DEFAULT_LANGUAGE_CHOICE);
   const [paletteId, setPaletteId] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -153,7 +152,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
       Promise.all([
         loadHabits(),
         loadThemeMode(),
-        loadStoredLanguageChoice(),
+        loadLanguageChoice(),
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
@@ -162,10 +161,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
           persisted.current = storedHabits;
           setHabits(storedHabits);
           setThemeMode(storedMode);
-          const choice = initialLanguageChoice(storedLanguage, storedHabits.length > 0);
-          // Dil özelliğinden önce kurulmuş kurulum Türkçe kalır; seçim bir kez yazılır.
-          if (storedLanguage === null && choice !== 'system') saveLanguageChoice(choice).catch(() => {});
-          setLanguageChoice(choice);
+          setLanguageChoice(storedLanguage);
           setPaletteId(storedPalette);
           setHiddenParts(storedParts);
           setStatus('ready');

@@ -57,5 +57,8 @@ export const LANGUAGES = [
 export type Language = (typeof LANGUAGES)[number]['id'];
 export type LanguageChoice = 'system' | Language;
 
+/** Dil seçilmediyse uygulama, telefonun dili ne olursa olsun İngilizce açılır. */
+export const DEFAULT_LANGUAGE_CHOICE: LanguageChoice = 'en';
+
 /** Telefon dili desteklenmiyorsa kullanılan dil */
 export const FALLBACK_LANGUAGE: Language = 'en';
