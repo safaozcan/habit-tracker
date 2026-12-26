@@ -10,7 +10,6 @@ import {
   countWeek,
   dayShort,
   formatLong,
-  formatShort,
   isDone,
   weekDays,
   weekStart,
@@ -18,9 +17,10 @@ import {
 import { formatWeekdays, getWeekTarget, isPaused } from './goals';
 import { getCardColors } from './habitColors';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import { getCheckColors, type Palette } from './palettes';
 import { getQuickStep } from './quickAdd';
-import { getAmount, getDailyGoal, getDaySummary, getProgress } from './records';
+import { getAmount, getDailyGoal, getDaySummary, getProgress, getShortSummary } from './records';
 import { getStreak, getWeeklyStreak } from './stats';
 import type { Habit } from './storage';
 import type { Theme } from './theme';
@@ -65,7 +65,7 @@ export function HabitCard({
   const summary = getDaySummary(habit, selectedDay);
   const goal = getDailyGoal(habit, selectedDay);
   // Detay yoksa özet zaten yalnızca miktardır; hedefle birlikte tek satırda yazılır.
-  const dayText = habit.details?.[selectedDay] ? summary : (goal ?? summary);
+  const dayText = habit.details?.[selectedDay] ? getShortSummary(habit, selectedDay) : (goal ?? summary);
   const isPast = selectedDay !== today;
   const note = habit.notes?.[selectedDay];
   const progress = getProgress(habit, selectedDay);
@@ -118,16 +118,16 @@ export function HabitCard({
             <Text style={styles.emoji}>{habit.emoji}</Text>
           </View>
           <View style={styles.texts}>
-            <Text style={[styles.name, { color: theme.text }]} numberOfLines={3}>
+            <OneLine style={[styles.name, { color: theme.text }]}>
               {habitName(habit)}
-            </Text>
+            </OneLine>
             {paused && (
-              <Text style={[styles.detail, styles.streak, { color: theme.text }]}>
+              <OneLine style={[styles.detail, styles.streak, { color: theme.text }]}>
                 {t('card.paused')}
-              </Text>
+              </OneLine>
             )}
             {shows('week') && !paused && (
-              <Text style={[styles.detail, { color: theme.muted }]}>
+              <OneLine style={[styles.detail, { color: theme.muted }]}>
                 {tp(
                   isThisWeek ? 'card.weekProgress' : 'card.otherWeekProgress',
                   weekTarget > 0 ? weekTarget : weekCount,
@@ -135,25 +135,22 @@ export function HabitCard({
                 )}
                 {weekTarget > 0 && weekCount >= weekTarget ? ' ✓' : ''}
                 {habit.weekdays ? ` · ${formatWeekdays(habit.weekdays)}` : ''}
-              </Text>
+              </OneLine>
             )}
             {shows('streak') && streakText !== '' && (
-              <Text style={[styles.detail, styles.streak, { color: theme.text }]}>
+              <OneLine style={[styles.detail, styles.streak, { color: theme.text }]}>
                 {streakText}
-              </Text>
+              </OneLine>
             )}
             {shows('today') && dayText && (
-              <Text style={[styles.detail, { color: theme.muted }]}>
-                {t('card.dayLine', {
-                  day: isPast ? formatShort(selectedDay) : t('today.dayToday'),
-                  text: dayText,
-                })}
-              </Text>
+              <OneLine style={[styles.detail, { color: theme.muted }]}>
+                {dayText}
+              </OneLine>
             )}
             {shows('today') && goal && goal !== dayText && (
-              <Text style={[styles.detail, { color: theme.muted }]}>
+              <OneLine style={[styles.detail, { color: theme.muted }]}>
                 {t('card.dailyGoal', { goal })}
-              </Text>
+              </OneLine>
             )}
             {shows('today') && note && (
               <Text style={[styles.detail, { color: theme.muted }]} numberOfLines={1}>

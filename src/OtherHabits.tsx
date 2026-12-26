@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatWeekdays, goalOn } from './goals';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import type { Habit } from './storage';
 import { Tap } from './Tap';
 import type { Theme } from './theme';
@@ -29,9 +30,9 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
         accessibilityState={{ expanded: open }}
         style={styles.toggle}
       >
-        <Text style={[styles.title, { color: theme.muted }]}>
+        <OneLine style={[styles.title, { color: theme.muted }]}>
           {t('otherHabits.title', { count: habits.length })}
-        </Text>
+        </OneLine>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.muted} />
       </Tap>
       {open &&
@@ -50,9 +51,9 @@ export function OtherHabits({ habits, day, theme, onOpen }: Props) {
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+              <OneLine style={[styles.name, { color: theme.text }]}>
                 {habit.emoji} {habitName(habit)}
-              </Text>
+              </OneLine>
               <Text style={[styles.days, { color: theme.muted }]}>{days}</Text>
               <Ionicons name="chevron-forward" size={16} color={theme.muted} />
             </Pressable>

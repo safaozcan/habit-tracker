@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate } from './dates';
 import { getCardColors } from './habitColors';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import type { Palette } from './palettes';
 import { getPercent, type HabitStats } from './stats';
 import type { Habit } from './storage';
@@ -49,9 +50,9 @@ export function HabitStripRow({
       >
         <Text style={styles.emoji}>{habit.emoji}</Text>
         <View style={styles.middle}>
-          <Text style={[styles.name, { color: theme.text }]} numberOfLines={3}>
+          <OneLine style={[styles.name, { color: theme.text }]} minimumFontScale={0.75}>
             {habitName(habit)}
-          </Text>
+          </OneLine>
           {children}
         </View>
         <Text style={[styles.percent, { color: theme.text }]}>
@@ -61,9 +62,9 @@ export function HabitStripRow({
 
       {habit.deletedOn && (
         <View style={[styles.deleted, { borderTopColor: theme.subtle }]}>
-          <Text style={[styles.note, { color: theme.muted }]}>
+          <OneLine style={[styles.note, { color: theme.muted }]}>
             {t('strip.deletedOn', { date: formatDate(habit.deletedOn) })}
-          </Text>
+          </OneLine>
           <Pressable
             onPress={onHide}
             accessibilityRole="button"

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { formatTick, getTicks, thinLabels, type Bar, type Target } from './charts';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import type { Theme } from './theme';
 
 const PLOT_HEIGHT = 120;
@@ -49,13 +50,13 @@ export function BarChart({ title, summary, bars, format, color, theme, target, c
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
-      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+      <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
         {title}
-      </Text>
+      </OneLine>
       {children}
-      <Text style={[styles.summary, { color: theme.muted }]} accessibilityLiveRegion="polite">
+      <OneLine style={[styles.summary, { color: theme.muted }]} accessibilityLiveRegion="polite">
         {selected === null ? summary : describe(bars[selected])}
-      </Text>
+      </OneLine>
 
       <View style={styles.chart}>
         <View style={styles.ticks}>
@@ -149,7 +150,7 @@ export function BarChart({ title, summary, bars, format, color, theme, target, c
           {[0, 1, 2].map((i) => (
             <View key={i} style={[styles.dash, { backgroundColor: theme.muted }]} />
           ))}
-          <Text style={[styles.legendText, { color: theme.muted }]}>{target.label}</Text>
+          <OneLine style={[styles.legendText, { color: theme.muted }]}>{target.label}</OneLine>
         </View>
       )}
     </View>

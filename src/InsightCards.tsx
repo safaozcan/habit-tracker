@@ -5,6 +5,7 @@ import { formatAmount } from './amount';
 import { weekdayLabels } from './dates';
 import { getHeatColors } from './habitColors';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import type { Insights, YearInsights } from './periodSummary';
 import type { Theme } from './theme';
 import { unitLabel } from './units';
@@ -35,20 +36,17 @@ export function InsightCards({ insights, period, theme }: Props) {
       accessibilityLabel={[title, value, note].flat().filter(Boolean).join(', ')}
       style={[styles.card, { backgroundColor: theme.card }, (wide || children !== undefined) && styles.full]}
     >
-      <Text style={[styles.title, { color: theme.muted }]}>{title}</Text>
+      <OneLine style={[styles.title, { color: theme.muted }]}>{title}</OneLine>
       {[value].flat().map((line) => (
-        <Text
+        <OneLine
           key={line}
           style={[styles.value, { color: theme.text }]}
-          // Alt alta yazılanlar bölünmez, sığmazsa biraz küçülür.
-          numberOfLines={Array.isArray(value) ? 1 : children ? undefined : 3}
-          adjustsFontSizeToFit={Array.isArray(value)}
           minimumFontScale={0.7}
         >
           {line}
-        </Text>
+        </OneLine>
       ))}
-      {note && <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>}
+      {note && <OneLine style={[styles.note, { color: theme.muted }]}>{note}</OneLine>}
       {children}
     </View>
   );

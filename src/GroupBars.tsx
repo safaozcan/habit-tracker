@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { OneLine } from './OneLine';
 import type { Theme } from './theme';
 
 type Props = {
@@ -22,16 +23,16 @@ export function GroupBars({ title, groups, format, max: full, color, theme, chil
   const max = full ?? Math.max(...groups.map(({ value }) => value));
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
-      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+      <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
         {title}
-      </Text>
+      </OneLine>
       {children}
       {groups.map(({ name, value }) => (
         <View key={name} accessible style={styles.group}>
           <View style={styles.texts}>
-            <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+            <OneLine style={[styles.name, { color: theme.text }]}>
               {name}
-            </Text>
+            </OneLine>
             <Text style={[styles.value, { color: theme.text }]}>{format(value)}</Text>
           </View>
           <View style={[styles.bar, { backgroundColor: color, width: `${(value / max) * 100}%` }]} />

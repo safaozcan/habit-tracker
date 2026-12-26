@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong, formatMonth } from './dates';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import { SheetHeader } from './SheetHeader';
 import { Tap } from './Tap';
 import type { CopyDay, ListField, Row } from './templates';
@@ -117,9 +118,9 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
                       </View>
                     ))
                   ) : (
-                    <Text style={[styles.text, { color: theme.muted }]} numberOfLines={2}>
+                    <OneLine style={[styles.text, { color: theme.muted }]}>
                       {item.items.map(({ name }) => name).join(', ')}
-                    </Text>
+                    </OneLine>
                   )}
                 </Tap>
                 {open && (
