@@ -125,6 +125,11 @@ export function allMessages(key: MessageKey): string[] {
   return LANGUAGES.map((lang) => (MESSAGES[lang.id][key] ?? MESSAGES[SOURCE_LANGUAGE][key]) as string);
 }
 
+/** Listenin verilen dildeki hâli; listenin sırası bütün dillerde aynıdır. */
+export function listIn(lang: Language, key: ListKey): string[] {
+  return (MESSAGES[lang][key] ?? MESSAGES[SOURCE_LANGUAGE][key]) as string[];
+}
+
 /** Ekranlar dile abone olur; dil değişince yeniden çizilir. */
 export function useT() {
   const language = useSyncExternalStore(subscribeLanguage, getLanguage, getLanguage);
