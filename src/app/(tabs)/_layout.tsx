@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Tabs, usePathname } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useHabits } from '../../HabitsContext';
@@ -10,11 +11,14 @@ export default function TabLayout() {
   const { theme } = useHabits();
   const { t } = useT();
   const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
   const onToday = usePathname() === '/';
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Sayfa, dokunulan sekmenin yönünden hafifçe kayarak gelir.
+        animation: reduced ? 'none' : 'shift',
         sceneStyle: { backgroundColor: theme.background },
         tabBarStyle: {
           backgroundColor: theme.card,

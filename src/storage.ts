@@ -105,6 +105,7 @@ const THEME_KEY = 'theme.v1';
 const LANGUAGE_KEY = 'language.v1';
 const PALETTE_KEY = 'palette.v1';
 const HIDDEN_PARTS_KEY = 'hiddenCardParts.v1';
+const SETUP_KEY = 'setupDone.v1';
 /** Ayara hiç dokunulmadıysa günler gizlidir; kartlar kısa kalır, daha çoğu ekrana sığar. */
 const DEFAULT_HIDDEN_PARTS: CardPart[] = ['days'];
 
@@ -222,6 +223,17 @@ export function initialLanguageChoice(stored: LanguageChoice | null, hasHabits: 
   return hasHabits ? 'tr' : 'system';
 }
 
+/**
+ * Açılıştaki dil seçimi. İlk bulunan seçim saklanır; yoksa yeni kullanıcı, alışkanlık ekledikten sonraki
+ * açılışta eski kullanıcı sayılıp Türkçeye geçerdi.
+ */
+export async function openLanguageChoice(hasHabits: boolean): Promise<LanguageChoice> {
+  const stored = await loadStoredLanguageChoice();
+  const choice = initialLanguageChoice(stored, hasHabits);
+  if (stored === null) await saveLanguageChoice(choice).catch(() => {});
+  return choice;
+}
+
 export function saveLanguageChoice(choice: LanguageChoice): Promise<void> {
   return AsyncStorage.setItem(LANGUAGE_KEY, choice);
 }
@@ -245,4 +257,22 @@ export async function loadHiddenParts(): Promise<CardPart[]> {
 
 export function saveHiddenParts(parts: CardPart[]): Promise<void> {
   return AsyncStorage.setItem(HIDDEN_PARTS_KEY, JSON.stringify(parts));
+}
+
+/** İlk kurulum bitirildi mi? Okunamazsa bitmiş sayılır; kimse ikinci kez görmesin. */
+export async function loadSetupDone(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(SETUP_KEY)) !== null;
+  } catch {
+    return true;
+  }
+}
+
+export function saveSetupDone(): Promise<void> {
+  return AsyncStorage.setItem(SETUP_KEY, 'true');
+}
+
+/** İlk kurulum yalnızca yeni kişiye görünür; silinmiş alışkanlıklar da kayıt sayılır. */
+export function needsSetup(done: boolean, habitCount: number): boolean {
+  return !done && habitCount === 0;
 }
