@@ -8,7 +8,7 @@ import { CardPartToggles } from './CardPartToggles';
 import { HabitCard } from './HabitCard';
 import { resolveHabitColor } from './habitColors';
 import { useHabits } from './HabitsContext';
-import { useT } from './i18n';
+import { LANGUAGES, useT } from './i18n';
 import { OneLine } from './OneLine';
 import { PalettePicker } from './PalettePicker';
 import { getSampleHabit } from './sampleHabit';
@@ -18,7 +18,7 @@ import { Tap } from './Tap';
 
 const nothing = () => {};
 
-/** Yeni kişiye bir kez gösterilen iki adım: renk ve kart görünümü. Seçimler hemen uygulanır ve saklanır. */
+/** Yeni kişiye bir kez gösterilen iki adım: dil ve renk, sonra kart görünümü. Seçimler hemen uygulanır ve saklanır. */
 export function Setup() {
   const insets = useSafeAreaInsets();
   const { t } = useT();
@@ -96,7 +96,16 @@ export function Setup() {
 
 function ColorStep() {
   const { t } = useT();
-  const { theme, isDark, themeMode, selectThemeMode, palette, selectPalette } = useHabits();
+  const {
+    theme,
+    isDark,
+    language,
+    selectLanguage,
+    themeMode,
+    selectThemeMode,
+    palette,
+    selectPalette,
+  } = useHabits();
   const modes: { id: ThemeMode; label: string }[] = [
     { id: 'system', label: t('theme.system') },
     { id: 'light', label: t('theme.light') },
@@ -110,7 +119,15 @@ function ColorStep() {
         </OneLine>
         <OneLine style={[styles.subtitle, { color: theme.muted }]}>{t('setup.color')}</OneLine>
       </View>
-      <Segments options={modes} selected={themeMode} theme={theme} onSelect={selectThemeMode} />
+      <View style={styles.choices}>
+        <Segments
+          options={LANGUAGES.map(({ id, label }) => ({ id, label }))}
+          selected={language}
+          theme={theme}
+          onSelect={selectLanguage}
+        />
+        <Segments options={modes} selected={themeMode} theme={theme} onSelect={selectThemeMode} />
+      </View>
       <PalettePicker selected={palette.id} theme={theme} isDark={isDark} onSelect={selectPalette} />
     </>
   );
@@ -170,6 +187,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 20 },
   title: { fontSize: 28, fontWeight: '800' },
   subtitle: { fontSize: 18, marginTop: 4 },
+  choices: { gap: 10 },
   sample: { pointerEvents: 'none' },
   note: { fontSize: 14, marginLeft: 4, marginTop: -12 },
   bottom: { paddingHorizontal: 20, paddingTop: 12 },

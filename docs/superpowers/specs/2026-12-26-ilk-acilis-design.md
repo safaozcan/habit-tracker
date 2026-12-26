@@ -21,7 +21,7 @@ seçsin, kaybolmasın. Sürüm 1 yayınlanmadan önce biter.
 | | 1. adım | 2. adım |
 |---|---|---|
 | Başlık | Hoş geldin 👋 / Rengini seç 🎨 | Kartında ne olsun? 👀 |
-| İçerik | Sistem, Açık, Koyu; altında kaydırılan sekiz palet | Örnek kart; altında dört aç/kapa ayarı |
+| İçerik | Türkçe, English; Sistem, Açık, Koyu; altında kaydırılan sekiz palet | Örnek kart; altında dört aç/kapa ayarı |
 | Alt | Devam | "Sonra Ayarlar'dan değiştirebilirsin." ve Başla 🎉 |
 | Üst | 1 / 2, Geç | Geri, 2 / 2, Geç |
 
@@ -33,7 +33,7 @@ seçsin, kaybolmasın. Sürüm 1 yayınlanmadan önce biter.
 - Kurulumun bittiği okunamazsa kurulum gösterilmez; kimse iki kez karşılaşmasın.
 - Örnek kart gerçek kart bileşenidir (📚 Kitap oku, 🔥 ve 🏆 serileriyle). Dokunulmaz, kaydedilmez, sayılmaz.
 - Kurulumdan sonra bugünkü boş Bugün sayfası ve "+ ile ekle" yazısı görünür.
-- Dil sorulmaz; uygulama İngilizce açılır, dil Ayarlar'dan değişir. Bildirim izni istenmez; ilk hatırlatıcıda istenmeye devam eder.
+- Uygulama İngilizce açılır; ilk adımda tek dokunuşla Türkçeye geçilir. Bildirim izni istenmez; ilk hatırlatıcıda istenmeye devam eder.
 - Kurulumun bittiği bilgisi yedek dosyasına girmez.
 
 ## 3. Sekme geçişi
@@ -67,7 +67,7 @@ Sayfa, dokunulan sekmenin yönünden hafifçe kayarak gelir. Bugün açıkken "+
 - Açılış resminden animasyona geçiş Expo Go'da görünmez; TestFlight sürümünde iPhone'da denenir.
 
 ## Hedef dışı
-Alışkanlık seçtirme adımı, tanıtım turu, dil sorusu, kurulumu yeniden gösterme düğmesi, kurulumdan yedek yükleme
+Alışkanlık seçtirme adımı, tanıtım turu, kurulumu yeniden gösterme düğmesi, kurulumdan yedek yükleme
 (Ayarlar'da duruyor).
 
 ## Sıra
