@@ -13,7 +13,7 @@ import { Tap } from '../Tap';
 export default function PalettesScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useT();
-  const { theme, palette, selectPalette } = useHabits();
+  const { theme, isDark, palette, selectPalette } = useHabits();
   return (
     <>
       <ScrollView
@@ -37,7 +37,7 @@ export default function PalettesScreen() {
             {t('settings.paletteSelect')}
           </Text>
         </View>
-        <PalettePicker selected={palette.id} theme={theme} onSelect={selectPalette} />
+        <PalettePicker selected={palette.id} theme={theme} isDark={isDark} onSelect={selectPalette} />
       </ScrollView>
       <StatusBarCover theme={theme} />
     </>

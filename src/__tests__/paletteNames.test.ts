@@ -15,7 +15,7 @@ describe('palet ve renk adları', () => {
       'Mor', 'Mavi', 'Turkuaz', 'Yeşil', 'Turuncu', 'Kırmızı', 'Pembe', 'Gri',
     ]);
     const rainbow = PALETTES.find((palette) => palette.id === 'gokkusagi')!.habitColors;
-    expect(rainbow.map(colorName).slice(0, 3)).toEqual(['Şerbet Pembe', 'Karpuz', 'Mercan']);
+    expect(rainbow.map(colorName).slice(0, 3)).toEqual(['Şeker Pembesi', 'Karpuz', 'Kayısı']);
   });
 
   it('her palet ve renk İngilizcede de adlandırılmış, kayıtlı renk kodları değişmedi', () => {

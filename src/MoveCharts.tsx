@@ -194,7 +194,6 @@ export function MoveCharts({ habit, year, month, today, empty, dailyTargets, col
   const hints = [
     describeProgress(points.map(({ value }) => value), formats[shown], shown === 'pace'),
     shown === 'pace' && points.length > 1 && t('move.paceHint'),
-    month === null && t('move.monthHint'),
   ].filter(Boolean);
 
   // --- Dönem çubukları ---

@@ -162,7 +162,6 @@ export function SleepCharts({
     : [];
   const hints = [
     describeProgress(points.map(({ value }) => value), format, isClock),
-    yearly && t('move.monthHint'),
   ].filter(Boolean);
   const lineTicks = isClock
     ? getClockTicks(points.map(({ value }) => value))

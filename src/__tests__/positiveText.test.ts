@@ -20,36 +20,25 @@ const TODAY = '2026-12-21';
 afterEach(() => setLanguage('tr'));
 
 describe('özet cümlesi', () => {
-  const december = { year: 2026, month: 11, isCurrent: true };
-  const march = { year: 2026, month: 2, isCurrent: false };
-  const year = { year: 2026, month: null, isCurrent: true };
+  const current = { isCurrent: true };
+  const past = { isCurrent: false };
 
   test('yarısı ve üstü yapıldıysa yüzdeyi yazar', () => {
-    expect(getHeadline({ ...december, percent: 50, activeDays: 12 })).toBe("Bu ay hedeflerinin %50'sini tuttun");
-    expect(getHeadline({ ...march, percent: 74, activeDays: 12 })).toBe("Mart'ta hedeflerinin %74'ünü tuttun");
-    expect(getHeadline({ ...year, percent: 80, activeDays: 12 })).toBe("2026'da hedeflerinin %80'ini tuttun");
+    expect(getHeadline({ ...current, percent: 50, activeDays: 12 })).toBe("Hedeflerinin %50'si tamam");
+    expect(getHeadline({ ...past, percent: 74, activeDays: 12 })).toBe("Hedeflerinin %74'ü tamam");
+    expect(getHeadline({ ...current, percent: 80, activeDays: 12 })).toBe("Hedeflerinin %80'i tamam");
   });
 
   test('altında kaldıysa yapılan günleri yazar', () => {
-    expect(getHeadline({ ...december, percent: 49, activeDays: 9 })).toBe(
-      'Bu ay 9 gün alışkanlıklarına zaman ayırdın',
-    );
-    expect(getHeadline({ ...march, percent: 10, activeDays: 3 })).toBe(
-      "Mart'ta 3 gün alışkanlıklarına zaman ayırdın",
-    );
-    expect(getHeadline({ ...year, percent: 10, activeDays: 40 })).toBe(
-      'Yılın 40 gününde en az bir alışkanlık yaptın',
-    );
+    expect(getHeadline({ ...current, percent: 49, activeDays: 9 })).toBe('9 gün alışkanlık yaptın');
+    expect(getHeadline({ ...past, percent: 10, activeDays: 3 })).toBe('3 gün alışkanlık yaptın');
     setLanguage('en');
-    expect(getHeadline({ ...march, percent: 10, activeDays: 1 })).toBe(
-      'You made time for your habits on 1 day in March',
-    );
+    expect(getHeadline({ ...past, percent: 10, activeDays: 1 })).toBe('Habits done on 1 day');
   });
 
   test('kayıt yoksa süren dönemde ilk adıma çağırır, geçmiş dönemde susar', () => {
-    expect(getHeadline({ ...december, percent: 0, activeDays: 0 })).toBe('Küçük bir adımla başla');
-    expect(getHeadline({ ...year, percent: 0, activeDays: 0 })).toBe('Küçük bir adımla başla');
-    expect(getHeadline({ ...march, percent: 0, activeDays: 0 })).toBeNull();
+    expect(getHeadline({ ...current, percent: 0, activeDays: 0 })).toBe('Küçük bir adımla başla');
+    expect(getHeadline({ ...past, percent: 0, activeDays: 0 })).toBeNull();
   });
 });
 
@@ -115,12 +104,12 @@ describe('grafik notları', () => {
 
   test('gelişim çizgisi gerilediyse dönemin en iyisini yazar', () => {
     const kg = (value: number) => `${value} kg`;
-    expect(describeProgress([40, 45, 50], kg)).toBe('İlk 40 kg, son 50 kg');
+    expect(describeProgress([40, 45, 50], kg)).toBe('40 kg → 50 kg');
     expect(describeProgress([40, 55, 35], kg)).toBe('En iyisi 55 kg');
     expect(describeProgress([40], kg)).toBe('40 kg');
     expect(describeProgress([], kg)).toBe('');
     // Tempoda küçük olan iyidir.
-    expect(describeProgress([6, 5.5], kg, true)).toBe('İlk 6 kg, son 5.5 kg');
+    expect(describeProgress([6, 5.5], kg, true)).toBe('6 kg → 5.5 kg');
     expect(describeProgress([6, 5.5, 7], kg, true)).toBe('En iyisi 5.5 kg');
   });
 

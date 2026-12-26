@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { thinLabels } from './charts';
+import { OneLine } from './OneLine';
 import type { Theme } from './theme';
 
 const PLOT_HEIGHT = 150;
@@ -51,12 +52,12 @@ export function RangeChart({ title, summary, bars, ticks, tickLabel, color, them
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
-      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+      <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
         {title}
-      </Text>
-      <Text style={[styles.summary, { color: theme.muted }]} accessibilityLiveRegion="polite">
+      </OneLine>
+      <OneLine style={[styles.summary, { color: theme.muted }]} accessibilityLiveRegion="polite">
         {selected === null ? summary : bars[selected].text}
-      </Text>
+      </OneLine>
       <View style={styles.chart}>
         <View style={styles.ticks}>
           {ticks.map((tick) => (

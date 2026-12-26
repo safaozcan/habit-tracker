@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { OneLine } from './OneLine';
 import type { Theme } from './theme';
 
 type Props = {
@@ -22,9 +23,9 @@ export function StatTile({ label, value, note, noteLabel, theme, children }: Pro
       accessibilityLabel={[label, value, noteLabel ?? note].filter(Boolean).join(', ')}
       style={[styles.tile, { backgroundColor: theme.card }]}
     >
-      <Text style={[styles.label, { color: theme.muted }]}>{label}</Text>
-      <Text style={[styles.value, { color: theme.text }]}>{value}</Text>
-      {note && <Text style={[styles.label, { color: theme.muted }]}>{note}</Text>}
+      <OneLine style={[styles.label, { color: theme.muted }]}>{label}</OneLine>
+      <OneLine style={[styles.value, { color: theme.text }]}>{value}</OneLine>
+      {note && <OneLine style={[styles.label, { color: theme.muted }]}>{note}</OneLine>}
       {children}
     </View>
   );

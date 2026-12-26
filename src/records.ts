@@ -87,6 +87,11 @@ export function getDaySummary(habit: Habit, day: string): string | null {
   return amount && !habit.skipAmount ? `${formatAmount(amount)} ${unitLabel(habit.unit, amount)}` : null;
 }
 
+/** Karttaki kısa hâli: özetin ilk iki bilgisi. Tamamı alışkanlığın sayfasında görünür. */
+export function getShortSummary(habit: Habit, day: string): string | null {
+  return getDaySummary(habit, day)?.split(' · ').slice(0, 2).join(' · ') ?? null;
+}
+
 /** Günün notunu değiştirir; boş not kaydı siler. */
 export function setNote(habit: Habit, day: string, text: string): Habit {
   const notes = { ...habit.notes };

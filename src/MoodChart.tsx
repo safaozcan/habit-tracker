@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { formatAmount } from './amount';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import type { Mood } from './sessions';
 import type { Theme } from './theme';
 
@@ -38,10 +39,10 @@ export function MoodChart({ moods, color, theme }: Props) {
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
       <View>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+        <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
           {t('mood.title')}
-        </Text>
-        <Text style={[styles.note, { color: theme.muted }]}>{tp('mood.note', moods[0].count)}</Text>
+        </OneLine>
+        <OneLine style={[styles.note, { color: theme.muted }]}>{tp('mood.note', moods[0].count)}</OneLine>
       </View>
       {moods.map((mood) => {
         const { name, before, after } = mood;
@@ -59,9 +60,9 @@ export function MoodChart({ moods, color, theme }: Props) {
             style={styles.group}
           >
             <View style={styles.texts}>
-              <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+              <OneLine style={[styles.name, { color: theme.text }]}>
                 {label}
-              </Text>
+              </OneLine>
               {rise && <Text style={[styles.value, { color: theme.text }]}>{rise}</Text>}
             </View>
             <View style={styles.track}>

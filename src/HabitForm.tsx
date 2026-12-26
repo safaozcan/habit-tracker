@@ -18,6 +18,7 @@ import { dayName } from './dates';
 import { isSameGoal, toGoal } from './goals';
 import { colorName, getCardColors, getHabitColors, readableOn, resolveHabitColor } from './habitColors';
 import { requestReminderPermission } from './notifications';
+import { OneLine } from './OneLine';
 import type { Palette } from './palettes';
 import { habitName, resolvePresetId } from './habitName';
 import { isSameName } from './presets';
@@ -268,9 +269,9 @@ export function HabitForm({
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
       >
         {missing.length > 0 && (
-          <Text style={[styles.note, { color: theme.muted }]}>
+          <OneLine style={[styles.note, { color: theme.muted }]}>
             {t('form.required', { items: missing.join(', ') })}
-          </Text>
+          </OneLine>
         )}
 
         <Text style={labelStyle}>{t('form.name')}</Text>
@@ -312,9 +313,9 @@ export function HabitForm({
           />
         </View>
         {nameTaken && (
-          <Text style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
+          <OneLine style={[styles.note, { color: theme.danger }]} accessibilityLiveRegion="polite">
             {t('form.nameTaken')}
-          </Text>
+          </OneLine>
         )}
 
         {choosingLook && (

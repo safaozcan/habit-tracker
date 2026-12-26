@@ -5,6 +5,7 @@ import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-nativ
 import { formatTick, getLabelStep, getRangeTicks } from './charts';
 import { smoothPath, type Point } from './curve';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import type { Theme } from './theme';
 
 const HEIGHT = 130;
@@ -134,11 +135,11 @@ export function LineChart({
 
   return (
     <View style={[styles.card, { backgroundColor: theme.card }]}>
-      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+      <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
         {title}
-      </Text>
+      </OneLine>
       {children}
-      <Text style={[styles.summary, { color: theme.muted }]}>{text}</Text>
+      <OneLine style={[styles.summary, { color: theme.muted }]}>{text}</OneLine>
       <View style={styles.chart}>
         <View style={styles.ticks}>
           {ticks.map((tick) => (

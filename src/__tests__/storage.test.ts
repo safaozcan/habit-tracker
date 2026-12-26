@@ -1,11 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
-  initialLanguageChoice,
   loadHabits,
   loadHiddenParts,
   loadLanguageChoice,
-  loadStoredLanguageChoice,
   removeFromBackups,
   saveHabits,
   saveHiddenParts,
@@ -104,27 +102,15 @@ test('kaydedilen dil seçimi geri okunur', async () => {
   expect(await loadLanguageChoice()).toBe('en');
 });
 
-test('dil seçimi kayıtsız ya da geçersizse sistemdir', async () => {
-  expect(await loadLanguageChoice()).toBe('system');
+test('dil seçimi kayıtsız ya da geçersizse İngilizcedir', async () => {
+  expect(await loadLanguageChoice()).toBe('en');
   await AsyncStorage.setItem('language.v1', 'xx');
-  expect(await loadLanguageChoice()).toBe('system');
+  expect(await loadLanguageChoice()).toBe('en');
 });
 
-test('ilk açılışta dil seçimi: alışkanlığı olan ama seçimi olmayan Türkçe kalır', async () => {
-  expect(await loadStoredLanguageChoice()).toBeNull();
-  expect(initialLanguageChoice(null, true)).toBe('tr');
-  expect(initialLanguageChoice(null, false)).toBe('system');
-  expect(initialLanguageChoice('en', true)).toBe('en');
-  expect(initialLanguageChoice('system', true)).toBe('system');
-  await saveLanguageChoice('en');
-  expect(await loadStoredLanguageChoice()).toBe('en');
-});
-
-test('açıkça seçilen Sistem seçimi korunur, alışkanlık olsa da', async () => {
-  await saveLanguageChoice('system');
-  const stored = await loadStoredLanguageChoice();
-  expect(stored).toBe('system');
-  expect(initialLanguageChoice(stored, true)).toBe('system');
+test.each(['system', 'tr'] as const)('açıkça seçilen %s korunur', async (choice) => {
+  await saveLanguageChoice(choice);
+  expect(await loadLanguageChoice()).toBe(choice);
 });
 
 test('eski hazır alışkanlığın detay türü dil İngilizce iken de bulunur', async () => {
@@ -150,6 +136,16 @@ describe('hazır kimliği olmayan eski kayıtlar', () => {
   test('başka dildeki hazır adla da eşleşir', async () => {
     await store([{ ...FIRST_VERSION, name: 'Read a book' }]);
     expect((await loadHabits())[0].presetId).toBe('read-book');
+  });
+
+  test('adı sonradan kısaltılan hazır alışkanlık eski adıyla tanınır', async () => {
+    await store([{ ...FIRST_VERSION, name: 'Daha çok su iç' }]);
+    expect((await loadHabits())[0].presetId).toBe('drink-more-water');
+  });
+
+  test.each(['Su iç', 'Gym', 'Podcast'])('kendi yazılan kısa ad kimlik almaz: %s', async (name) => {
+    await store([{ ...FIRST_VERSION, name }]);
+    expect((await loadHabits())[0].presetId).toBeUndefined();
   });
 
   test('kendi yazılan ad kimlik almaz', async () => {

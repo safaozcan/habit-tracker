@@ -58,7 +58,7 @@ describe('İngilizce çıktı', () => {
     const habit = makeHabit({ createdOn: '2026-11-01', done: doneOn('2026-11-25') });
     expect(getMonthComparison([habit], 2026, 11, TODAY, 40)).toEqual({
       text: '40 points better than November',
-      note: 'Only the first 21 days of each month are compared',
+      note: 'Comparing the first 21 days',
     });
     expect(getMonthComparison([habit], 2026, 11, TODAY, 1)?.text).toBe('1 point better than November');
   });

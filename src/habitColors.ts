@@ -1,4 +1,5 @@
 import { t, type MessageKey } from './i18n';
+import { OLD_HABIT_COLORS } from './oldHabitColors';
 import { PALETTES, type HabitColor, type Palette } from './palettes';
 import { HABIT_COLORS, type Theme } from './theme';
 
@@ -29,11 +30,10 @@ export function resolveHabitColor(hex: string, palette: Palette): string {
   const base = target.find((item) => item.id === baseId);
   if (base) return base.hex;
 
-  const source = [HABIT_COLORS, ...PALETTES.map(getHabitColors)].find((list) =>
-    list.some((item) => item.hex === hex),
-  );
+  const lists = [HABIT_COLORS, ...PALETTES.map(getHabitColors)].map((list) => list.map((item) => item.hex));
+  const source = [...lists, ...OLD_HABIT_COLORS].find((list) => list.includes(hex));
   if (source) {
-    const index = source.findIndex((item) => item.hex === hex);
+    const index = source.indexOf(hex);
     return target[Math.round((index / (source.length - 1)) * (target.length - 1))].hex;
   }
 

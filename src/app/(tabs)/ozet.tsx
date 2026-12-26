@@ -12,6 +12,7 @@ import { useT } from '../../i18n';
 import { DaySquares, MonthBars } from '../../HabitStrips';
 import { InsightCards } from '../../InsightCards';
 import { MonthCalendar } from '../../MonthCalendar';
+import { OneLine } from '../../OneLine';
 import {
   getActiveDays,
   getDayRates,
@@ -91,7 +92,7 @@ export default function SummaryScreen() {
         mode,
         rates,
         months: getMonthSummaries(habits, rates, year, today),
-        headline: getHeadline({ year, month: null, percent, activeDays, isCurrent }),
+        headline: getHeadline({ percent, activeDays, isCurrent }),
         activeText: activeDays > 0 ? tp('summary.activeDays', activeDays) : null,
         comparison: getYearComparison(habits, year, today, percent),
         // Birkaç günlük veriden sonuç çıkarılmaz.
@@ -102,7 +103,7 @@ export default function SummaryScreen() {
       mode,
       rates,
       days: rates.map(({ day }) => day),
-      headline: getHeadline({ year, month, percent, activeDays, isCurrent }),
+      headline: getHeadline({ percent, activeDays, isCurrent }),
       comparison: getMonthComparison(habits, year, month, today, percent),
       // Tek günlük veriden sonuç çıkarılmaz.
       insights: start === today ? null : getInsights(items, rates, start, end, today),
@@ -162,18 +163,18 @@ export default function SummaryScreen() {
         <>
           <View style={styles.sentence}>
             {summary.headline && (
-              <Text style={[styles.sentenceText, { color: theme.text }]}>{summary.headline}</Text>
+              <OneLine style={[styles.sentenceText, { color: theme.text }]}>{summary.headline}</OneLine>
             )}
             {summary.comparison && (
-              <Text style={[styles.comparison, { color: theme.text }]}>
+              <OneLine style={[styles.comparison, { color: theme.text }]}>
                 {summary.comparison.text}
-              </Text>
+              </OneLine>
             )}
             {summary.comparison?.note && (
-              <Text style={[styles.note, { color: theme.muted }]}>{summary.comparison.note}</Text>
+              <OneLine style={[styles.note, { color: theme.muted }]}>{summary.comparison.note}</OneLine>
             )}
             {summary.mode === 'year' && summary.activeText !== summary.headline && (
-              <Text style={[styles.comparison, { color: theme.text }]}>{summary.activeText}</Text>
+              <OneLine style={[styles.comparison, { color: theme.text }]}>{summary.activeText}</OneLine>
             )}
           </View>
           {summary.mode === 'year' ? (

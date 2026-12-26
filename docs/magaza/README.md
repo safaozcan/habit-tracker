@@ -37,7 +37,7 @@ Apple destek sayfasında gerçek iletişim bilgisi ister. GitHub sayfası yeterl
 
 ## Görselleri yeniden üretme
 
-Ham görüntüler `tr-1.png` … `en-5.png` adıyla bir klasöre konur. Sırası: Bugün, ağırlık grafikleri, aylık özet, renk paletleri, koyu görünümde Bugün.
+Ham görüntüler `tr-1.png` … `en-5.png` adıyla bir klasöre konur. Sırası ve temaları: Bugün (Nane), ağırlık grafikleri (Gökkuşağı), aylık özet (Lavanta), renk paletleri (Makaron), koyu görünümde Bugün (Gece).
 
 ```bash
 node docs/magaza/olustur.js <ham klasörü> google-play

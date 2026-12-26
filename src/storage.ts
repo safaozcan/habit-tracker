@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CARD_PARTS, type CardPart } from './cardParts';
 import { toKey } from './dates';
-import { LANGUAGES, type LanguageChoice } from './i18n/languages';
+import { DEFAULT_LANGUAGE_CHOICE, LANGUAGES, type LanguageChoice } from './i18n/languages';
 import type { CustomMuscles } from './muscles';
 import { getPalette, type PaletteId } from './palettes';
 import { findPresetId, getPresetTemplate, isSkipAmountPreset } from './presets';
@@ -201,25 +201,11 @@ export function saveThemeMode(mode: ThemeMode): Promise<void> {
   return AsyncStorage.setItem(THEME_KEY, mode);
 }
 
-/** Kayıtlı geçerli seçim; kayıt yoksa ya da geçersizse null. */
-export async function loadStoredLanguageChoice(): Promise<LanguageChoice | null> {
+/** Kayıt yoksa ya da geçersizse varsayılan dil */
+export async function loadLanguageChoice(): Promise<LanguageChoice> {
   const stored = await AsyncStorage.getItem(LANGUAGE_KEY);
   if (stored === 'system') return 'system';
-  return LANGUAGES.find((lang) => lang.id === stored)?.id ?? null;
-}
-
-/** Kayıt yoksa ya da geçersizse telefonun dili izlenir. */
-export async function loadLanguageChoice(): Promise<LanguageChoice> {
-  return (await loadStoredLanguageChoice()) ?? 'system';
-}
-
-/**
- * İlk açılışta dil seçimi: kayıtlı seçim korunur; seçimi olmayan ama alışkanlığı olan (dil özelliğinden
- * önce kurulmuş) kullanıcı Türkçe kalır; yeni kullanıcı telefonun dilini izler.
- */
-export function initialLanguageChoice(stored: LanguageChoice | null, hasHabits: boolean): LanguageChoice {
-  if (stored) return stored;
-  return hasHabits ? 'tr' : 'system';
+  return LANGUAGES.find((lang) => lang.id === stored)?.id ?? DEFAULT_LANGUAGE_CHOICE;
 }
 
 export function saveLanguageChoice(choice: LanguageChoice): Promise<void> {

@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getCardColors, resolveHabitColor } from './habitColors';
 import { HabitForm } from './HabitForm';
+import { OneLine } from './OneLine';
 import type { Palette } from './palettes';
 import { useT } from './i18n';
 import {
@@ -162,13 +163,13 @@ export function NewHabit({
               customTaken && styles.disabled,
             ]}
           >
-            <Text style={[styles.customText, { color: theme.onAccent }]} numberOfLines={2}>
+            <OneLine style={[styles.customText, { color: theme.onAccent }]}>
               {customTaken
                 ? t('newHabit.alreadyAdded', { name: customName })
                 : customName
                   ? t('newHabit.create', { name: customName })
                   : t('newHabit.createOwn')}
-            </Text>
+            </OneLine>
           </Pressable>
         }
         renderSectionHeader={({ section }) => (
@@ -213,9 +214,9 @@ export function NewHabit({
               >
                 <Text style={styles.emoji}>{item.emoji}</Text>
               </View>
-              <Text style={[styles.name, { color: theme.text }]} numberOfLines={2}>
+              <OneLine style={[styles.name, { color: theme.text }]} minimumFontScale={0.8}>
                 {name}
-              </Text>
+              </OneLine>
               <Text style={[styles.unit, { color: theme.muted }]}>
                 {isTaken(name)
                   ? t('newHabit.added')

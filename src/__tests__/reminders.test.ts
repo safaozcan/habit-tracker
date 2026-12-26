@@ -111,11 +111,11 @@ describe('dile göre hatırlatıcı', () => {
   });
 
   test('hazır alışkanlığın başlığı etkin dildeki adı taşır', () => {
-    const preset = { ...habit, presetId: 'drink-more-water', name: 'Su iç' };
+    const preset = { ...habit, presetId: 'drink-more-water', name: 'Daha çok su iç' };
     const title = () => planReminders([preset], NOW, 1)[0].title;
     const tr = title();
     setLanguage('en');
     expect(title()).not.toBe(tr);
-    expect(title()).toBe(`${habit.emoji} Drink more water`);
+    expect(title()).toBe(`${habit.emoji} Drink water`);
   });
 });
