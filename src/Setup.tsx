@@ -9,6 +9,7 @@ import { HabitCard } from './HabitCard';
 import { resolveHabitColor } from './habitColors';
 import { useHabits } from './HabitsContext';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import { PalettePicker } from './PalettePicker';
 import { getSampleHabit } from './sampleHabit';
 import { Segments } from './Segments';
@@ -65,7 +66,7 @@ export function Setup() {
         </Text>
         <View style={[styles.side, styles.right]}>
           <Tap onPress={finishSetup} hitSlop={12} accessibilityRole="button">
-            <Text style={[styles.skip, { color: theme.text }]}>{t('setup.skip')}</Text>
+            <OneLine style={[styles.skip, { color: theme.text }]}>{t('setup.skip')}</OneLine>
           </Tap>
         </View>
       </View>
@@ -84,9 +85,9 @@ export function Setup() {
           accessibilityRole="button"
           style={[styles.button, { backgroundColor: theme.accent }]}
         >
-          <Text style={[styles.buttonText, { color: theme.onAccent }]}>
+          <OneLine style={[styles.buttonText, { color: theme.onAccent }]}>
             {step === 1 ? t('setup.next') : t('setup.start')}
-          </Text>
+          </OneLine>
         </Tap>
       </View>
     </View>
@@ -104,10 +105,10 @@ function ColorStep() {
   return (
     <>
       <View>
-        <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+        <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
           {t('setup.welcome')}
-        </Text>
-        <Text style={[styles.subtitle, { color: theme.muted }]}>{t('setup.color')}</Text>
+        </OneLine>
+        <OneLine style={[styles.subtitle, { color: theme.muted }]}>{t('setup.color')}</OneLine>
       </View>
       <Segments options={modes} selected={themeMode} theme={theme} onSelect={selectThemeMode} />
       <PalettePicker selected={palette.id} theme={theme} isDark={isDark} onSelect={selectPalette} />
@@ -124,9 +125,9 @@ function CardStep() {
   }, [today, palette]);
   return (
     <>
-      <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
+      <OneLine style={[styles.title, { color: theme.text }]} accessibilityRole="header">
         {t('setup.card')}
-      </Text>
+      </OneLine>
       {/* Yalnızca örnektir: dokunulmaz, ekran okuyucu da atlar. */}
       <View
         style={styles.sample}
@@ -146,7 +147,7 @@ function CardStep() {
         />
       </View>
       <CardPartToggles />
-      <Text style={[styles.note, { color: theme.muted }]}>{t('setup.later')}</Text>
+      <OneLine style={[styles.note, { color: theme.muted }]}>{t('setup.later')}</OneLine>
     </>
   );
 }

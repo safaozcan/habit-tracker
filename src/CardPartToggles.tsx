@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CARD_PARTS } from './cardParts';
 import { useHabits } from './HabitsContext';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import { Toggle } from './Toggle';
 
 /** Kartlarda görünecek bölümlerin aç/kapa listesi; Ayarlar ve ilk kurulum ortak kullanır. */
@@ -14,8 +15,8 @@ export function CardPartToggles() {
       {CARD_PARTS.map(({ id, label, note }) => (
         <View key={id} style={styles.row}>
           <View style={styles.texts}>
-            <Text style={[styles.name, { color: theme.text }]}>{label}</Text>
-            <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>
+            <OneLine style={[styles.name, { color: theme.text }]}>{label}</OneLine>
+            <OneLine style={[styles.note, { color: theme.muted }]}>{note}</OneLine>
           </View>
           <Toggle
             value={!hiddenParts.includes(id)}
