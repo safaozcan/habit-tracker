@@ -1,5 +1,5 @@
 import { allMessages, t, type MessageKey } from './i18n';
-import { REMOVED_SKIP_AMOUNT_NAMES } from './i18n/legacy';
+import { OLD_PRESET_NAMES, REMOVED_SKIP_AMOUNT_NAMES } from './i18n/legacy';
 import tr from './i18n/locales/tr.json';
 import type { HabitDraft } from './storage';
 import type { TemplateId } from './templates';
@@ -167,13 +167,21 @@ export function presetNames(id: string): string[] {
   return HABIT_PRESETS.some((item) => item.id === id) ? allMessages(nameKey(id)) : [];
 }
 
-/** Adı (yazım farkı gözetmeden, herhangi bir dilde) bir hazır alışkanlığınkiyle aynıysa onun kimliği. */
+/**
+ * Adı (yazım farkı gözetmeden, herhangi bir dilde) bir hazır alışkanlığınkiyle aynıysa onun kimliği.
+ * Türkçe adı sonradan kısaltılanlar yalnızca eski adıyla tanınır; yoksa kullanıcının kendi yazdığı
+ * "Su iç" ya da "Gym" gibi kısa adlar hazır alışkanlık sanılırdı.
+ */
 export function findPresetId(name: string): string | undefined {
-  return HABIT_PRESETS.find((item) => presetNames(item.id).some((other) => isSameName(other, name)))?.id;
+  return HABIT_PRESETS.find((item) => {
+    const oldName = OLD_PRESET_NAMES[item.id];
+    return (oldName ? [oldName] : presetNames(item.id)).some((other) => isSameName(other, name));
+  })?.id;
 }
 
-/** Eski kayıtlar hep Türkçedir; adlarıyla eşleştirme tr.json'dan yapılır. */
-const legacyName = (item: HabitPreset) => (tr as Record<string, unknown>)[nameKey(item.id)] as string;
+/** Eski kayıtlar hep Türkçedir; adı sonradan kısaltılanlar eski adıyla, diğerleri tr.json'daki adıyla eşleşir. */
+const legacyName = (item: HabitPreset) =>
+  OLD_PRESET_NAMES[item.id] ?? ((tr as Record<string, unknown>)[nameKey(item.id)] as string);
 
 /** Bu isim, hazır listede miktar sorulmayan bir alışkanlık mı? */
 export function isSkipAmountPreset(name: string): boolean {

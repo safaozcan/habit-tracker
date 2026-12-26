@@ -2,17 +2,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useT } from './i18n';
-import { PALETTES, paletteName, type PaletteId } from './palettes';
+import { getTheme, PALETTES, paletteName, type PaletteId } from './palettes';
 import type { Theme } from './theme';
 
 type Props = {
   selected: PaletteId;
   theme: Theme;
+  /** Seçili görünüm koyu mu; kartlar paletlerin o görünümdeki zeminini gösterir. */
+  isDark: boolean;
   onSelect: (id: PaletteId) => void;
 };
 
-/** Renk paletlerini örnek renkleriyle gösteren kartlar */
-export function PalettePicker({ selected, theme, onSelect }: Props) {
+/** Renk paletlerini kendi zemini ve renkleriyle gösteren kartlar */
+export function PalettePicker({ selected, theme, isDark, onSelect }: Props) {
   const { t } = useT();
   return (
     <View style={styles.grid} accessibilityRole="radiogroup">
@@ -20,6 +22,7 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
         const { id, habitColors } = palette;
         const name = paletteName(palette);
         const active = id === selected;
+        const own = getTheme(id, isDark);
         return (
           <Pressable
             key={id}
@@ -29,23 +32,24 @@ export function PalettePicker({ selected, theme, onSelect }: Props) {
             accessibilityLabel={t('palette.label', { name })}
             style={({ pressed }) => [
               styles.card,
-              { backgroundColor: theme.card, borderColor: active ? theme.text : theme.card },
+              { backgroundColor: own.background, borderColor: active ? theme.text : own.background },
               pressed && styles.pressed,
             ]}
           >
             <View style={styles.row}>
-              <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
+              <Text style={[styles.name, { color: own.text }]} numberOfLines={1}>
                 {name}
               </Text>
-              <View style={[styles.check, active && { backgroundColor: theme.accent }]}>
-                {active && <Ionicons name="checkmark" size={14} color={theme.onAccent} />}
+              {/* key: zemin sonradan eklenince Android köşeleri yuvarlamıyor; seçim değişince kutu baştan çizilir. */}
+              <View key={String(active)} style={[styles.check, active && { backgroundColor: own.accent }]}>
+                {active && <Ionicons name="checkmark" size={14} color={own.onAccent} />}
               </View>
             </View>
             <View style={styles.dots}>
               {habitColors.map(({ hex }) => (
                 <View
                   key={hex}
-                  style={[styles.dot, { backgroundColor: hex, borderColor: theme.text + '26' }]}
+                  style={[styles.dot, { backgroundColor: hex, borderColor: own.text + '26' }]}
                 />
               ))}
             </View>

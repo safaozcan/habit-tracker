@@ -1,5 +1,6 @@
 import { contrast, getCardColors, getHabitColors, resolveHabitColor } from '../habitColors';
 import { DEFAULT_PALETTE_ID, getCheckColors, getPalette, PALETTES } from '../palettes';
+import { OLD_HABIT_COLORS } from '../oldHabitColors';
 import { HABIT_COLORS } from '../theme';
 
 /** İki rengin gözle görülen uzaklığı (OKLab, 0-100) */
@@ -69,18 +70,39 @@ describe.each(PALETTES)('$id', (palette) => {
   test.each(['light', 'dark'] as const)('%s görünümü okunur', (mode) => {
     const theme = palette[mode];
     const check = palette.check[mode];
-    expect(theme.dark).toBe(mode === 'dark');
+    // Koyu kartlı Gece, açık görünümde de koyudur.
+    expect(theme.dark).toBe(mode === 'dark' || palette.darkCards === true);
     expect(contrast(theme.text, theme.background)).toBeGreaterThanOrEqual(7);
     expect(contrast(theme.muted, theme.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(theme.muted, theme.background)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.onAccent, theme.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(theme.danger, theme.card)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(check.onColor, check.color)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
-test('Makaron ve Gökkuşağının renkleri değişmedi', () => {
+test('temalar ilk bakışta ayrılır: zeminleri birbirine yakın değil', () => {
+  expect(closest(PALETTES.map(({ light }) => light.background))).toBeGreaterThanOrEqual(4);
+  expect(closest(PALETTES.map(({ dark }) => dark.background))).toBeGreaterThanOrEqual(2.5);
+});
+
+test('tema değişince hazır alışkanlıkların en çok biri benzer renkte kalır', () => {
+  // Bulut, Lavanta ve Limon'da birer beyaza yakın kart vardır.
+  for (const [i, a] of PALETTES.entries()) {
+    for (const b of PALETTES.slice(i + 1)) {
+      const similar = HABIT_COLORS.filter(
+        ({ hex }) => distance(resolveHabitColor(hex, a), resolveHabitColor(hex, b)) < 4.5,
+      );
+      expect({ themes: `${a.id}-${b.id}`, ok: similar.length <= 1 }).toEqual({ themes: `${a.id}-${b.id}`, ok: true });
+    }
+  }
+});
+
+test('Makaron değişmedi', () => {
+  const { light, dark } = getPalette('makaron');
+  expect([light.background, light.accent, dark.background, dark.card]).toEqual(['#FFF5DD', '#F4C6D3', '#17121A', '#221B25']);
   expect(hexes('makaron').slice(0, 3)).toEqual(['#F4C6D3', '#EBA3B4', '#F8D5DC']);
-  expect(hexes('gokkusagi').slice(-2)).toEqual(['#F2C2EC', '#FFA8E0']);
+  expect(hexes('makaron').slice(-2)).toEqual(['#D2BFAE', '#C9CDDB']);
   expect(getCardColors('#F4C6D3', getPalette('makaron')).fill).toBe('#ee9eb5');
 });
 
@@ -94,12 +116,24 @@ test('eski 8 renkle kaydedilen alışkanlıklar her temada ayrı renk alır, tem
     expect(new Set(resolved).size).toBe(HABIT_COLORS.length);
   }
   const night = getPalette('gece');
-  // Hazır alışkanlıklar kendi tonunda kalır: su mavi, koşu turuncu.
+  // Hazır alışkanlıklar paletin birbirinden en ayrı renklerini alır.
   const [, blue, , , orange] = HABIT_COLORS;
-  expect(resolveHabitColor(blue.hex, night)).toBe('#1F55A8');
-  expect(resolveHabitColor(orange.hex, night)).toBe('#A84A22');
+  expect(resolveHabitColor(blue.hex, night)).toBe('#5B3FD0');
+  expect(resolveHabitColor(orange.hex, night)).toBe('#8E2A7B');
   expect(resolveHabitColor(blue.hex, getPalette('makaron'))).toBe('#F8BFA9');
   const [first] = hexes('makaron');
   expect(hexes('gece')).toContain(resolveHabitColor(first, night));
   expect(resolveHabitColor(first, getPalette('makaron'))).toBe(first);
+});
+
+test('paletlerin eski renkleriyle kaydedilen alışkanlıklar her temada ayrı renk alır', () => {
+  expect(OLD_HABIT_COLORS).toHaveLength(PALETTES.length - 1);
+  for (const old of OLD_HABIT_COLORS) {
+    expect(new Set(old).size).toBe(20);
+    for (const palette of PALETTES) {
+      const resolved = old.map((hex) => resolveHabitColor(hex, palette));
+      for (const hex of resolved) expect(hexes(palette.id)).toContain(hex);
+      expect(new Set(resolved).size).toBe(20);
+    }
+  }
 });

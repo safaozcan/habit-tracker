@@ -2,6 +2,7 @@ import { setLanguage } from '../i18n';
 import en from '../i18n/locales/en.json';
 import tr from '../i18n/locales/tr.json';
 import { habitName, resolvePresetId } from '../habitName';
+import { OLD_PRESET_NAMES } from '../i18n/legacy';
 import {
   getPresetTemplate,
   HABIT_PRESETS,
@@ -32,6 +33,12 @@ describe('hazır alışkanlık kimlikleri', () => {
     for (const category of PRESET_CATEGORIES) {
       expect(typeof messages[lang][`presetCategory.${category.id}`]).toBe('string');
     }
+  });
+
+  it.each(['tr', 'en'])('%s: adlar kısadır ve birbirinden farklıdır', (lang) => {
+    const names = HABIT_PRESETS.map((item) => messages[lang][`preset.${item.id}.name`] as string);
+    expect(new Set(names.map((name) => name.toLowerCase())).size).toBe(names.length);
+    for (const name of names) expect(name.length).toBeLessThanOrEqual(28);
   });
 
   it('birimleri bilinen birim kimlikleridir; para birimi hariç', () => {
@@ -119,6 +126,12 @@ describe('searchPresets', () => {
     expect(searchPresets('sinav').map((item) => item.id)).toContain('study');
   });
 
+  it('adı kısaltılan alışkanlık eski adındaki kelimelerle de bulunur', () => {
+    expect(searchPresets('karbonhidrat').map((item) => item.id)).toEqual(['slow-carb-diet']);
+    setLanguage('en');
+    expect(searchPresets('stand up').map((item) => item.id)).toContain('good-posture');
+  });
+
   it('boş aramada hepsini döner', () => {
     expect(searchPresets('  ')).toEqual(HABIT_PRESETS);
   });
@@ -133,6 +146,13 @@ describe('eski kayıtların eşleşmesi', () => {
     expect(getPresetTemplate('Kitap oku', 'sayfa')).toBe('reading');
     expect(getPresetTemplate('Koş', 'km')).toBe('run');
     expect(getPresetTemplate('Kitap oku', 'dakika')).toBe('amount');
+  });
+
+  it('adı kısaltılan alışkanlığın eski kaydı eski adıyla tanınır', () => {
+    for (const id of Object.keys(OLD_PRESET_NAMES)) expect(presetName(id)).not.toBe(OLD_PRESET_NAMES[id]);
+    expect(isSkipAmountPreset('Yavaş karbonhidrat diyeti yap')).toBe(true);
+    expect(getPresetTemplate('Meditasyon yap', 'dakika')).toBe('meditation');
+    expect(getPresetTemplate('Daha çok su iç', 'bardak')).toBe('water');
   });
 
   it('İngilizce adı eski kayıt saymaz', () => {

@@ -62,6 +62,8 @@ type HabitsValue = {
   allHabits: Habit[];
   today: string;
   theme: Theme;
+  /** Seçili görünüm koyu mu? Gece teması açık görünümde de koyu olduğu için theme.dark'tan ayrıdır. */
+  isDark: boolean;
   themeMode: ThemeMode;
   selectThemeMode: (mode: ThemeMode) => void;
   /** Ayarlardaki seçim: Sistem, Türkçe ya da English */
@@ -254,6 +256,7 @@ export function HabitsProvider({ children }: PropsWithChildren) {
     allHabits,
     today,
     theme,
+    isDark,
     themeMode,
     selectThemeMode,
     languageChoice,

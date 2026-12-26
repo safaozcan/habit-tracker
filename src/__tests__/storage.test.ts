@@ -152,6 +152,16 @@ describe('hazır kimliği olmayan eski kayıtlar', () => {
     expect((await loadHabits())[0].presetId).toBe('read-book');
   });
 
+  test('adı sonradan kısaltılan hazır alışkanlık eski adıyla tanınır', async () => {
+    await store([{ ...FIRST_VERSION, name: 'Daha çok su iç' }]);
+    expect((await loadHabits())[0].presetId).toBe('drink-more-water');
+  });
+
+  test.each(['Su iç', 'Gym', 'Podcast'])('kendi yazılan kısa ad kimlik almaz: %s', async (name) => {
+    await store([{ ...FIRST_VERSION, name }]);
+    expect((await loadHabits())[0].presetId).toBeUndefined();
+  });
+
   test('kendi yazılan ad kimlik almaz', async () => {
     await store([{ ...FIRST_VERSION, name: 'Bahçeyi sula' }]);
     expect((await loadHabits())[0].presetId).toBeUndefined();
