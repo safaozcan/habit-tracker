@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatLong } from './dates';
 import { getLanguageTag, useT } from './i18n';
+import { OneLine } from './OneLine';
 import { getDayHabits } from './periodSummary';
 import { getDaySummary } from './records';
 import { Sheet } from './Sheet';
@@ -55,9 +56,9 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
             >
               <Text style={styles.emoji}>{habit.emoji}</Text>
               <View style={styles.texts}>
-                <Text style={[styles.name, { color: theme.text }]}>{habitName(habit)}</Text>
-                {summary && <Text style={[styles.note, { color: theme.muted }]}>{summary}</Text>}
-                {note && <Text style={[styles.note, { color: theme.muted }]}>📝 {note}</Text>}
+                <OneLine style={[styles.name, { color: theme.text }]}>{habitName(habit)}</OneLine>
+                {summary && <OneLine style={[styles.note, { color: theme.muted }]}>{summary}</OneLine>}
+                {note && <OneLine style={[styles.note, { color: theme.muted }]}>📝 {note}</OneLine>}
               </View>
               {isDone && <Ionicons name="checkmark" size={20} color={theme.text} />}
             </View>

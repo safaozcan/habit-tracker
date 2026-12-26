@@ -15,6 +15,7 @@ import { dailyTargetOn } from './goals';
 import { GroupBars } from './GroupBars';
 import { useT } from './i18n';
 import { LineChart, Sparkline } from './LineChart';
+import { OneLine } from './OneLine';
 import { getGrowth, getProgress, getSum } from './savings';
 import { getBestMonth, getBestWeek } from './sessions';
 import { StatTile } from './StatTile';
@@ -57,16 +58,16 @@ function GoalCard({ goal, today, progress, format, color, theme }: GoalCardProps
         <View style={[styles.fill, { backgroundColor: color, width: `${ratio * 100}%` }]} />
       </View>
       <View style={styles.row}>
-        <Text style={[styles.amount, { color: theme.text }]}>
+        <OneLine style={[styles.amount, { color: theme.text }]}>
           {t('savings.goalAmount', { total: formatAmount(total), goal: format(goal) })}
-        </Text>
+        </OneLine>
         {!reached && (
-          <Text style={[styles.note, { color: theme.muted }]}>
+          <OneLine style={[styles.note, { color: theme.muted }]}>
             {t('savings.left', { amount: format(round(goal - total)) })}
-          </Text>
+          </OneLine>
         )}
       </View>
-      <Text style={[styles.note, { color: theme.muted }]}>{forecast}</Text>
+      <OneLine style={[styles.note, { color: theme.muted }]}>{forecast}</OneLine>
     </View>
   );
 }

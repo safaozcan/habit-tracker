@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { OneLine } from './OneLine';
 import { Tap } from './Tap';
 import type { Theme } from './theme';
 
@@ -43,18 +44,18 @@ export function SheetHeader({ title, note, theme, left, right }: Props) {
     <View style={styles.header}>
       {button(left, false)}
       <View style={styles.texts}>
-        <Text
+        <OneLine
           maxFontSizeMultiplier={1.3}
-          numberOfLines={2}
+          minimumFontScale={0.75}
           style={[styles.title, { color: theme.text }]}
           accessibilityRole="header"
         >
           {title}
-        </Text>
+        </OneLine>
         {note && (
-          <Text maxFontSizeMultiplier={1.3} style={[styles.note, { color: theme.muted }]}>
+          <OneLine maxFontSizeMultiplier={1.3} style={[styles.note, { color: theme.muted }]}>
             {note}
-          </Text>
+          </OneLine>
         )}
       </View>
       {button(right, true)}

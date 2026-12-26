@@ -110,9 +110,6 @@ export function describeDay({ day, done, tracked }: DayRate, today: string): str
 const MIN_HEADLINE_PERCENT = 50;
 
 type Headline = {
-  year: number;
-  /** 0-11; yıllık özette null */
-  month: number | null;
   percent: number;
   /** En az bir alışkanlık yapılan gün sayısı */
   activeDays: number;
@@ -123,18 +120,10 @@ type Headline = {
  * Dönemin özet cümlesi; hep yapılanı anlatır. Hiçbir şey yapılmadıysa süren dönemde ilk adıma
  * çağırır, geçmiş dönemde null döner.
  */
-export function getHeadline({ year, month, percent, activeDays, isCurrent }: Headline): string | null {
-  if (percent >= MIN_HEADLINE_PERCENT) {
-    if (month === null) return t('summary.hitYear', { year, percent });
-    return isCurrent
-      ? t('summary.hitCurrentMonth', { percent })
-      : t('summary.hitMonth', { month: monthName(month), percent });
-  }
+export function getHeadline({ percent, activeDays, isCurrent }: Headline): string | null {
+  if (percent >= MIN_HEADLINE_PERCENT) return t('summary.hit', { percent });
   if (activeDays === 0) return isCurrent ? t('summary.firstStep') : null;
-  if (month === null) return tp('summary.activeDays', activeDays);
-  return isCurrent
-    ? tp('summary.activeCurrentMonth', activeDays)
-    : tp('summary.activeMonth', activeDays, { month: monthName(month) });
+  return tp('summary.activeDays', activeDays);
 }
 
 // --- Önceki dönemle karşılaştırma ---

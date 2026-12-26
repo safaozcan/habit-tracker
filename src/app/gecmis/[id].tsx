@@ -21,6 +21,7 @@ import { HabitForm } from '../../HabitForm';
 import { useHabits } from '../../HabitsContext';
 import { getCardColors } from '../../habitColors';
 import { NoteSheet } from '../../NoteSheet';
+import { OneLine } from '../../OneLine';
 import { confirmUnmark, getDailyGoal, getDaySummary, getRemaining } from '../../records';
 import { Segments } from '../../Segments';
 import { Sheet } from '../../Sheet';
@@ -141,13 +142,13 @@ export default function HistoryScreen() {
     return (
       <>
         <Text style={[styles.recordDate, { color: theme.text }]}>{formatLong(day)}</Text>
-        <Text style={[styles.text, { color: theme.muted }]}>
+        <OneLine style={[styles.text, { color: theme.muted }]}>
           {done ? (getDaySummary(habit, day) ?? t('daySheet.done')) : openText(day)}
-        </Text>
+        </OneLine>
         {goal && (
-          <Text style={[styles.text, { color: theme.muted }]}>
+          <OneLine style={[styles.text, { color: theme.muted }]}>
             {t('card.dailyGoal', { goal })}
-          </Text>
+          </OneLine>
         )}
         {details &&
           describeItems(details).map((line, i) => (
@@ -238,13 +239,13 @@ export default function HistoryScreen() {
           >
             <Ionicons name="arrow-back" size={20} color={theme.text} />
           </Tap>
-          <Text
+          <OneLine
             style={[styles.title, { color: theme.text }]}
+            minimumFontScale={0.75}
             accessibilityRole="header"
-            numberOfLines={2}
           >
             {habit.emoji} {habitName(habit)}
-          </Text>
+          </OneLine>
           {!readOnly && (
             <Tap
               onPress={() => setFormVisible(true)}
@@ -345,14 +346,14 @@ export default function HistoryScreen() {
               <View style={[styles.card, { backgroundColor: theme.card }]}>
                 {renderRecord(selected)}
                 {isPaused(habit, selected) && (
-                  <Text style={[styles.text, { color: theme.muted }]}>
+                  <OneLine style={[styles.text, { color: theme.muted }]}>
                     {t('history.pausedNote')}
-                  </Text>
+                  </OneLine>
                 )}
                 {!readOnly && selected < first && (
-                  <Text style={[styles.text, { color: theme.muted }]}>
+                  <OneLine style={[styles.text, { color: theme.muted }]}>
                     {t('history.beforeStartNote')}
-                  </Text>
+                  </OneLine>
                 )}
                 {!readOnly && renderActions(selected)}
               </View>

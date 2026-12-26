@@ -5,6 +5,7 @@ import { formatAmount } from './amount';
 import { formatDate, formatShort } from './dates';
 import { t, useT } from './i18n';
 import type { Target } from './charts';
+import { OneLine } from './OneLine';
 import type { Habit } from './storage';
 import { Tap } from './Tap';
 import type { Theme } from './theme';
@@ -79,9 +80,9 @@ export function CompareNote({ previous, yearly, theme }: CompareNoteProps) {
   const { t } = useT();
   const format = yearly ? formatDate : formatShort;
   return (
-    <Text style={[styles.note, styles.center, { color: theme.muted }]}>
+    <OneLine style={[styles.note, styles.center, { color: theme.muted }]}>
       {t('workout.compareNote', { start: format(previous[0]), end: format(previous[1]) })}
-    </Text>
+    </OneLine>
   );
 }
 
@@ -139,14 +140,14 @@ export function RowsCard({ title, note, rows, theme, children }: RowsCardProps) 
         <Text style={[styles.title, { color: theme.text }]} accessibilityRole="header">
           {title}
         </Text>
-        <Text style={[styles.note, { color: theme.muted }]}>{note}</Text>
+        <OneLine style={[styles.note, { color: theme.muted }]}>{note}</OneLine>
       </View>
       {rows.map((row) => (
         <View key={row.name} accessible style={[styles.row, stacked && styles.stacked, { borderTopColor: theme.subtle }]}>
-          <Text style={[styles.name, stacked && styles.fit, { color: theme.text }]}>{row.name}</Text>
+          <OneLine style={[styles.name, stacked && styles.fit, { color: theme.text }]}>{row.name}</OneLine>
           <View style={[styles.texts, stacked && styles.start]}>
-            <Text style={[styles.value, { color: theme.text }]}>{row.value}</Text>
-            <Text style={[styles.note, { color: theme.muted }]}>{row.note}</Text>
+            <OneLine style={[styles.value, { color: theme.text }]}>{row.value}</OneLine>
+            <OneLine style={[styles.note, { color: theme.muted }]}>{row.note}</OneLine>
           </View>
         </View>
       ))}

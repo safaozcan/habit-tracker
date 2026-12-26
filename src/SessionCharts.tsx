@@ -196,7 +196,6 @@ export function SessionCharts({
   });
   const hints = [
     describeProgress(points.map(({ value }) => value), format),
-    yearly && t('move.monthHint'),
   ].filter(Boolean);
 
   // --- Çubuklar: kısa süreler dakika, uzunlar saat ---

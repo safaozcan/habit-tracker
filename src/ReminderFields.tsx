@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { dayName } from './dates';
 import { formatWeekdays } from './goals';
 import { useT } from './i18n';
+import { OneLine } from './OneLine';
 import { Segments } from './Segments';
 import type { DayTimes, ReminderTimes } from './storage';
 import { Tap } from './Tap';
@@ -126,9 +127,9 @@ export function ReminderFields({ value, goalDays, theme, onChange }: Props) {
             }}
           />
           {goalDays && (
-            <Text style={[styles.inset, styles.note, { color: theme.muted }]}>
+            <OneLine style={[styles.inset, styles.note, { color: theme.muted }]}>
               {t('reminder.onGoalDays', { days: formatWeekdays(goalDays) })}
-            </Text>
+            </OneLine>
           )}
         </>
       )}
