@@ -5,7 +5,7 @@ import { setLanguage } from '../i18n';
 import { habitName } from '../habitName';
 import { getSampleHabit } from '../sampleHabit';
 import { getStreak, getWeeklyStreak } from '../stats';
-import { loadSetupDone, needsSetup, openLanguageChoice, saveSetupDone } from '../storage';
+import { loadSetupDone, needsSetup, saveSetupDone } from '../storage';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -30,18 +30,6 @@ describe('ilk kurulum', () => {
   test('kayıt okunamazsa bitmiş sayılır; kimse ikinci kez görmez', async () => {
     jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error('okunamadı'));
     expect(await loadSetupDone()).toBe(true);
-  });
-});
-
-describe('açılışta dil seçimi', () => {
-  test('yeni kişide alışkanlık eklendikten sonra da telefonun dili izlenir', async () => {
-    expect(await openLanguageChoice(false)).toBe('system');
-    expect(await openLanguageChoice(true)).toBe('system');
-  });
-
-  test('dil özelliğinden önceki kullanıcı Türkçe kalır', async () => {
-    expect(await openLanguageChoice(true)).toBe('tr');
-    expect(await openLanguageChoice(false)).toBe('tr');
   });
 });
 

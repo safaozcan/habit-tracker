@@ -1,11 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
-  initialLanguageChoice,
   loadHabits,
   loadHiddenParts,
   loadLanguageChoice,
-  loadStoredLanguageChoice,
   removeFromBackups,
   saveHabits,
   saveHiddenParts,
@@ -104,27 +102,15 @@ test('kaydedilen dil seçimi geri okunur', async () => {
   expect(await loadLanguageChoice()).toBe('en');
 });
 
-test('dil seçimi kayıtsız ya da geçersizse sistemdir', async () => {
-  expect(await loadLanguageChoice()).toBe('system');
+test('dil seçimi kayıtsız ya da geçersizse İngilizcedir', async () => {
+  expect(await loadLanguageChoice()).toBe('en');
   await AsyncStorage.setItem('language.v1', 'xx');
-  expect(await loadLanguageChoice()).toBe('system');
+  expect(await loadLanguageChoice()).toBe('en');
 });
 
-test('ilk açılışta dil seçimi: alışkanlığı olan ama seçimi olmayan Türkçe kalır', async () => {
-  expect(await loadStoredLanguageChoice()).toBeNull();
-  expect(initialLanguageChoice(null, true)).toBe('tr');
-  expect(initialLanguageChoice(null, false)).toBe('system');
-  expect(initialLanguageChoice('en', true)).toBe('en');
-  expect(initialLanguageChoice('system', true)).toBe('system');
-  await saveLanguageChoice('en');
-  expect(await loadStoredLanguageChoice()).toBe('en');
-});
-
-test('açıkça seçilen Sistem seçimi korunur, alışkanlık olsa da', async () => {
-  await saveLanguageChoice('system');
-  const stored = await loadStoredLanguageChoice();
-  expect(stored).toBe('system');
-  expect(initialLanguageChoice(stored, true)).toBe('system');
+test.each(['system', 'tr'] as const)('açıkça seçilen %s korunur', async (choice) => {
+  await saveLanguageChoice(choice);
+  expect(await loadLanguageChoice()).toBe(choice);
 });
 
 test('eski hazır alışkanlığın detay türü dil İngilizce iken de bulunur', async () => {

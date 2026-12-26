@@ -33,7 +33,7 @@ seçsin, kaybolmasın. Sürüm 1 yayınlanmadan önce biter.
 - Kurulumun bittiği okunamazsa kurulum gösterilmez; kimse iki kez karşılaşmasın.
 - Örnek kart gerçek kart bileşenidir (📚 Kitap oku, 🔥 ve 🏆 serileriyle). Dokunulmaz, kaydedilmez, sayılmaz.
 - Kurulumdan sonra bugünkü boş Bugün sayfası ve "+ ile ekle" yazısı görünür.
-- Dil sorulmaz, telefondan alınır ve sonraki açılışlarda da öyle kalır. Bildirim izni istenmez; ilk hatırlatıcıda istenmeye devam eder.
+- Dil sorulmaz; uygulama İngilizce açılır, dil Ayarlar'dan değişir. Bildirim izni istenmez; ilk hatırlatıcıda istenmeye devam eder.
 - Kurulumun bittiği bilgisi yedek dosyasına girmez.
 
 ## 3. Sekme geçişi
@@ -60,8 +60,8 @@ Sayfa, dokunulan sekmenin yönünden hafifçe kayarak gelir. Bugün açıkken "+
 3. Hazır video ya da Lottie açılışı: yeni paket ve dosya ister; logodaki halka kodla çizilebildiği için gereksiz.
 
 ## Denetim
-- Birim testi: kurulumun kime gösterileceği (yeni, var olan, bitirmiş, okunamayan kayıt), dilin ikinci
-  açılışta korunduğu ve örnek kartın haftanın her günü aynı serileri gösterdiği.
+- Birim testi: kurulumun kime gösterileceği (yeni, var olan, bitirmiş, okunamayan kayıt) ve
+  örnek kartın haftanın her günü aynı serileri gösterdiği.
 - Web derlemesinde iki dil, açık ve koyu görünüm, Gece teması (açık görünümde de koyudur) ve küçük ekran.
 - Lint, tip denetimi ve bütün testler.
 - Açılış resminden animasyona geçiş Expo Go'da görünmez; TestFlight sürümünde iPhone'da denenir.

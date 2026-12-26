@@ -24,7 +24,7 @@ import { createBackup, type Backup } from './backup';
 import type { CardPart } from './cardParts';
 import { changeDailyTarget, changeGoal, pauseFrom, resumeFrom } from './goals';
 import { resolveHabitColor } from './habitColors';
-import { resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
+import { DEFAULT_LANGUAGE_CHOICE, resolveLanguage, setLanguage, useT, type Language, type LanguageChoice } from './i18n';
 import type { CustomMuscles } from './muscles';
 import { useReminders } from './notifications';
 import { DEFAULT_PALETTE_ID, getPalette, getTheme, type Palette, type PaletteId } from './palettes';
@@ -36,12 +36,12 @@ import { hasHistory } from './stats';
 import {
   loadHabits,
   loadHiddenParts,
+  loadLanguageChoice,
   loadPaletteId,
   loadSetupDone,
   keepBeforeRestore,
   loadThemeMode,
   needsSetup,
-  openLanguageChoice,
   removeFromBackups,
   saveHabits,
   saveHiddenParts,
@@ -136,7 +136,7 @@ export function HabitsProvider({ children, onLoaded }: ProviderProps) {
   const { t } = useT();
   const systemScheme = useColorScheme();
   const [themeMode, setThemeMode] = useState<ThemeMode>('system');
-  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>('system');
+  const [languageChoice, setLanguageChoice] = useState<LanguageChoice>(DEFAULT_LANGUAGE_CHOICE);
   const [paletteId, setPaletteId] = useState<PaletteId>(DEFAULT_PALETTE_ID);
   const [hiddenParts, setHiddenParts] = useState<CardPart[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -162,26 +162,24 @@ export function HabitsProvider({ children, onLoaded }: ProviderProps) {
   const load = useCallback(
     () =>
       Promise.all([
-        loadHabits().then(async (stored) => ({
-          habits: stored,
-          language: await openLanguageChoice(stored.length > 0),
-        })),
+        loadHabits(),
         loadThemeMode(),
+        loadLanguageChoice(),
         loadPaletteId(),
         // Görünüm ayarı okunamazsa alışkanlıklar yine de açılsın.
         loadHiddenParts().catch(() => []),
         loadSetupDone(),
       ])
-        .then(([stored, storedMode, storedPalette, storedParts, setupDone]) => {
-          persisted.current = stored.habits;
-          setHabits(stored.habits);
+        .then(([storedHabits, storedMode, storedLanguage, storedPalette, storedParts, setupDone]) => {
+          persisted.current = storedHabits;
+          setHabits(storedHabits);
           setThemeMode(storedMode);
-          setLanguageChoice(stored.language);
+          setLanguageChoice(storedLanguage);
           setPaletteId(storedPalette);
           setHiddenParts(storedParts);
-          setShowSetup(needsSetup(setupDone, stored.habits.length));
+          setShowSetup(needsSetup(setupDone, storedHabits.length));
           // Var olan kullanıcı, bütün alışkanlıklarını sonradan silse de kurulumu görmez.
-          if (!setupDone && stored.habits.length > 0) saveSetupDone().catch(() => {});
+          if (!setupDone && storedHabits.length > 0) saveSetupDone().catch(() => {});
           setStatus('ready');
         })
         // Okunamayan verinin üzerine boş liste yazmamak için burada duruyoruz.
