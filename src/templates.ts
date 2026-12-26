@@ -1,5 +1,5 @@
 import { formatAmount, parseAmount } from './amount';
-import { allMessages, t, tl, tp, type MessageKey } from './i18n';
+import { allLanguages, allMessages, listIn, t, tl, tp, type Language, type ListKey, type MessageKey } from './i18n';
 import { formatDuration } from './duration';
 import { fold } from './presets';
 import { unitId, unitLabel, type UnitId } from './units';
@@ -721,6 +721,43 @@ export function upgradeDetails(details: Details): Details {
     return { name, sets: Array.from({ length: Math.min(sets, 20) }, () => ({ ...row })) };
   });
   return { ...details, values: { ...details.values, exercises } };
+}
+
+/** Hazır seçeneğin bütün dillerdeki adından listedeki sırası; anahtar `fold(ad)` */
+const optionIndexes = new Map<ListKey, Map<string, number>>();
+
+function getOptionIndexes(key: ListKey): Map<string, number> {
+  let indexes = optionIndexes.get(key);
+  if (!indexes) {
+    const lists = allLanguages((lang) => listIn(lang, key));
+    indexes = new Map(lists.flatMap((names) => names.map((name, i) => [fold(name), i] as const)));
+    optionIndexes.set(key, indexes);
+  }
+  return indexes;
+}
+
+/**
+ * Kayıttaki hazır seçenekleri verilen dildeki adlarıyla gösterir: "Rahat" → "Easy". Kullanıcının
+ * kendi yazdıkları değişmez.
+ */
+export function localizeDetails(details: Details, language: Language): Details {
+  let values = details.values;
+  for (const field of getTemplate(details.template).fields) {
+    const value = values[field.key];
+    if ((field.kind !== 'text' && field.kind !== 'list') || !field.options || value === undefined) continue;
+    const key = `template.${details.template}.${field.key}.options` as ListKey;
+    const translate = (name: string) => {
+      const index = getOptionIndexes(key).get(fold(name.trim()));
+      return index === undefined ? name : listIn(language, key)[index];
+    };
+    if (typeof value === 'string') {
+      const name = translate(value);
+      if (name !== value) values = { ...values, [field.key]: name };
+    } else if (Array.isArray(value) && value.some(({ name }) => translate(name) !== name)) {
+      values = { ...values, [field.key]: value.map((item) => ({ ...item, name: translate(item.name) })) };
+    }
+  }
+  return values === details.values ? details : { ...details, values };
 }
 
 const round = (value: number) => Math.round(value * 100) / 100;

@@ -53,7 +53,7 @@ import {
   type HabitDraft,
   type ThemeMode,
 } from './storage';
-import type { Details } from './templates';
+import { localizeDetails, type Details } from './templates';
 import type { Theme } from './theme';
 import { useToday } from './useToday';
 
@@ -153,10 +153,22 @@ export function HabitsProvider({ children, onLoaded }: ProviderProps) {
   const theme = getTheme(paletteId, isDark);
   const palette = getPalette(paletteId);
 
-  // Sayfalar renkleri seçili paletteki karşılığıyla görür; kayıtlı renkler değişmez.
+  // Sayfalar renkleri seçili paletteki, hazır seçenekleri seçili dildeki karşılığıyla görür; kayıtlar değişmez.
+  const localized = useMemo(
+    () =>
+      habits.map((habit) => ({
+        ...habit,
+        details:
+          habit.details &&
+          Object.fromEntries(
+            Object.entries(habit.details).map(([day, details]) => [day, localizeDetails(details, language)]),
+          ),
+      })),
+    [habits, language],
+  );
   const allHabits = useMemo(
-    () => habits.map((habit) => ({ ...habit, color: resolveHabitColor(habit.color, palette) })),
-    [habits, palette],
+    () => localized.map((habit) => ({ ...habit, color: resolveHabitColor(habit.color, palette) })),
+    [localized, palette],
   );
 
   const load = useCallback(
