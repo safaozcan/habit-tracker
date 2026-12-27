@@ -546,8 +546,8 @@ function Content({ habit, day, theme, onSave, onClose, requestCloseRef }: Conten
         title={`${habit.emoji} ${habitName(habit)}`}
         note={formatLong(day)}
         theme={theme}
-        left={{ label: t('common.cancel'), onPress: close }}
-        right={{ label: t('common.save'), onPress: save, disabled: !values }}
+        left={{ kind: 'cancel', onPress: close }}
+        right={{ kind: 'save', onPress: save, disabled: !values }}
       />
       <ScrollView
         {...scrollProps}

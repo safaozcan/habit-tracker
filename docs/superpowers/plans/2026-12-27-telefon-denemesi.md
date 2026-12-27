@@ -35,40 +35,41 @@ görev görev işlenir.
 **Dosyalar:** `src/SheetHeader.tsx`, onu kullanan `CopyDayPicker`, `DaySheet`, `DetailSheet`, `HabitForm`, `NewHabit`,
 `NoteSheet`, `OptionPicker`
 
-- [ ] `Action` tipi `{ kind: 'save' | 'cancel' | 'close' | 'back'; onPress: () => void; disabled?: boolean }` olur.
+- [x] `Action` tipi `{ kind: 'save' | 'cancel' | 'close' | 'back'; onPress: () => void; disabled?: boolean }` olur.
   İkonlar (Ionicons): `checkmark`, `close`, `close`, `chevron-back`.
-- [ ] Ekran okuyucu adı `common.save`, `common.cancel`, `common.close`, `common.back` metnidir.
-- [ ] Görünüm: 40×40 daire. Kaydet `theme.text` zemin, `theme.background` ikon; diğerleri `theme.card` zemin,
+- [x] Ekran okuyucu adı `common.save`, `common.cancel`, `common.close`, `common.back` metnidir.
+- [x] Görünüm: 40×40 daire. Kaydet `theme.text` zemin, `theme.background` ikon; diğerleri `theme.card` zemin,
   `theme.text` ikon. Dokunma alanı en az 44. Kapalı kaydet soluk kalır. Başlık her durumda ortalıdır.
-- [ ] `HabitForm`: kayıtlı tür `water` iken tür seçenekleri görünüyorsa `amount` seçili çizilir; kayıtlı tür değişmez.
+- [x] `HabitForm`: kayıtlı tür `water` iken tür seçenekleri görünüyorsa `amount` seçili çizilir; kayıtlı tür değişmez.
 
 ## Görev 2: Haftalık hedef
 
 **Dosyalar:** `src/goals.ts`, `src/HabitCard.tsx`, `src/__tests__/goals.test.ts`
 
-- [ ] Önce test: 7 olan hedef Pazar 2026-12-27'de 4 yapılınca `getWeekTarget(changed, '2026-12-21')` 4,
+- [x] Önce test: 7 olan hedef Pazar 2026-12-27'de 4 yapılınca `getWeekTarget(changed, '2026-12-21')` 4,
   `getWeekTarget(changed, '2026-12-14')` 7 döner. Haftanın her günü için aynı sonuç çıkar.
-- [ ] `goalOn(habit, day)` hedefi günün değil, o günün haftasının pazarına göre seçer. `goalHistory` biçimi değişmez.
-- [ ] Günlük miktar hedefi (`dailyTargetOn`) gün gün kalır.
-- [ ] Kart, seçili haftanın günlerini `goalOn(...)` ile yazar.
+- [x] `goalOn(habit, day)` hedefi günün değil, o günün haftasının pazarına göre seçer. `goalHistory` biçimi değişmez.
+- [x] Günlük miktar hedefi (`dailyTargetOn`) gün gün kalır.
+- [x] Kart, seçili haftanın günlerini `goalOn(...)` ile yazar.
+- [x] `isScheduled` o günkü plana bakmayı sürdürür: hafta ortasında değişen plan 🔥 seriyi bozmaz. (Uygularken eklendi)
 
 ## Görev 3: Su, hazır alışkanlıklar ve metinler
 
 **Dosyalar:** `src/templates.ts`, `src/presets.ts`, `src/reminders.ts`, `src/i18n/locales/tr.json`, `en.json`,
 `src/__tests__/templates.test.ts`, `presets.test.ts`, `reminders.test.ts`
 
-- [ ] `getRelevantTemplates` `water` türünü hiçbir zaman döndürmez; kayıtlı tür `water` olsa da. "Su iç" için sonuç `[]`.
-- [ ] `drink-more-water` hazırında `dailyTarget: 8`. `HabitPreset` tipi `dailyTarget` alanını da taşır.
-- [ ] `water-first-thing`, `take-vitamins`, `take-medication` `skipAmount: true` ile gelir, birimleri değişmez.
+- [x] `getRelevantTemplates` `water` türünü hiçbir zaman döndürmez; kayıtlı tür `water` olsa da. "Su iç" için sonuç `[]`.
+- [x] `drink-more-water` hazırında `dailyTarget: 8`. `HabitPreset` tipi `dailyTarget` alanını da taşır.
+- [x] `water-first-thing`, `take-vitamins`, `take-medication` `skipAmount: true` ile gelir, birimleri değişmez.
   `isSkipAmountPreset` bu üçünü saymaz.
-- [ ] `reminder.body` yerine liste `reminder.bodies`; `reminderBody(day: string): string` takvim gününe göre sırayla seçer.
+- [x] `reminder.body` yerine liste `reminder.bodies`; `reminderBody(day: string): string` takvim gününe göre sırayla seçer.
   - en: "You've got this today." · "Small steps add up." · "Let's make today count."
   - tr: "Sen yaparsın!" · "Damlaya damlaya göl olur." · "Aynen devam!"
-- [ ] en `form.notify`: "Remind me"; en `form.notifyNote`: "Skipped once you're done for the day". Türkçeleri kalır.
-- [ ] `form.goalChangeNote` en: "Starts this week; past weeks stay the same."
+- [x] en `form.notify`: "Remind me"; en `form.notifyNote`: "Skipped once you're done for the day". Türkçeleri kalır.
+- [x] `form.goalChangeNote` en: "Starts this week; past weeks stay the same."
   tr: "Bu haftadan başlar, eski haftalar aynı kalır."
 
 ## Son denetim
 
-- [ ] Bütün denetimler geçer; web önizlemesinde form, not sayfası, su formu ve kart açık ve koyu görünümde bakılır.
+- [x] Bütün denetimler geçer; web önizlemesinde form, not sayfası, su formu ve kart açık ve koyu görünümde bakılır.
 - [ ] Tek PR açılır; telefonda denenmeden birleştirilmez.

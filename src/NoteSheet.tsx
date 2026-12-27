@@ -69,8 +69,8 @@ function Content({ title, day, theme, text, onChange, onSave, onClose }: Content
         title={title}
         note={formatLong(day)}
         theme={theme}
-        left={{ label: t('common.cancel'), onPress: onClose }}
-        right={{ label: t('common.save'), onPress: () => onSave(text) }}
+        left={{ kind: 'cancel', onPress: onClose }}
+        right={{ kind: 'save', onPress: () => onSave(text) }}
       />
       <TextInput
         value={text}

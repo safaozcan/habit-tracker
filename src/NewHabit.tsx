@@ -92,7 +92,7 @@ export function NewHabit({
       <SheetHeader
         title={t('newHabit.title')}
         theme={theme}
-        left={{ label: t('common.cancel'), onPress: onCancel }}
+        left={{ kind: 'cancel', onPress: onCancel }}
       />
 
       <TextInput

@@ -90,6 +90,8 @@ export function HabitForm({
   const [template, setTemplate] = useState(initial.template ?? 'amount');
   const { fixedUnit, units } = getTemplate(template);
   const templates = getRelevantTemplates(name, template);
+  // Listede olmayan eski tür (su) miktar olarak görünür; dokunulmadıkça kayıtlı tür değişmez.
+  const shownTemplate = templates.some(({ id }) => id === template) ? template : 'amount';
   const [weeklyTarget, setWeeklyTarget] = useState(initial.weeklyTarget ?? 7);
   // İki seçim de saklanır; türler arasında gidip gelince girilen kaybolmaz.
   const [goalMode, setGoalMode] = useState<'count' | 'days'>(initial.weekdays ? 'days' : 'count');
@@ -259,8 +261,8 @@ export function HabitForm({
       <SheetHeader
         title={habit ? t('form.edit') : t('form.new')}
         theme={theme}
-        left={{ label: habit ? t('common.cancel') : t('common.back'), onPress: close }}
-        right={{ label: t('common.save'), onPress: save, disabled: !canSave }}
+        left={{ kind: habit ? 'cancel' : 'back', onPress: close }}
+        right={{ kind: 'save', onPress: save, disabled: !canSave }}
       />
 
       <ScrollView
@@ -402,7 +404,7 @@ export function HabitForm({
                 <Chip
                   key={item.id}
                   label={item.label}
-                  selected={template === item.id}
+                  selected={shownTemplate === item.id}
                   theme={theme}
                   onPress={() => {
                     setTemplate(item.id);

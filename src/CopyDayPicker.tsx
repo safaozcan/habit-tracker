@@ -40,7 +40,7 @@ export function CopyDayPicker({ field, days, taken, theme, onSelect, onCancel }:
       <SheetHeader
         title={t('copyDay.title')}
         theme={theme}
-        left={{ label: t('common.back'), onPress: onCancel }}
+        left={{ kind: 'back', onPress: onCancel }}
       />
 
       {types.length > 1 && (
