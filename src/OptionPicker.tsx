@@ -35,7 +35,7 @@ export function OptionPicker({ title, used, options, theme, onSelect, onCancel }
       <SheetHeader
         title={title}
         theme={theme}
-        left={{ label: t('common.back'), onPress: onCancel }}
+        left={{ kind: 'back', onPress: onCancel }}
       />
       <TextInput
         value={query}

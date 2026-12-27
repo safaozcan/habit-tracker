@@ -35,7 +35,10 @@ export function categoryLabel(id: PresetCategory): string {
  * `id` kayıtlarda saklandığı için bir kez yayımlandıktan sonra asla değişmez.
  * Ad ve anahtar kelimeler `preset.<id>.name` ve `preset.<id>.keywords` anahtarlarındadır.
  */
-export type HabitPreset = Pick<HabitDraft, 'emoji' | 'color' | 'skipAmount' | 'template'> & {
+export type HabitPreset = Pick<
+  HabitDraft,
+  'emoji' | 'color' | 'skipAmount' | 'template' | 'dailyTarget'
+> & {
   id: string;
   category: PresetCategory;
   /** 'currency': para birimi dile göre değil kullanıcının parasına göre değişir; birim kimliği değildir. */
@@ -47,6 +50,8 @@ const nameKey = (id: string) => `preset.${id}.name` as MessageKey;
 const keywordsKey = (id: string) => `preset.${id}.keywords` as MessageKey;
 
 const [purple, blue, teal, green, orange, red, pink, gray] = HABIT_COLORS.map((item) => item.hex);
+
+const isCountedInTimes = (unit: HabitPreset['unit']) => unit !== 'currency' && isTimesUnit(unit);
 
 const preset = (
   id: string,
@@ -62,9 +67,12 @@ const preset = (
   unit,
   color,
   // "kez" ile sayılanlar yapıldı/yapılmadı türündedir; miktar sormaya gerek yok.
-  skipAmount: unit !== 'currency' && isTimesUnit(unit),
+  skipAmount: isCountedInTimes(unit),
   template,
 });
+
+/** Birimi olduğu hâlde tek dokunuşla işaretlenen; "Miktar gir" açılırsa birim hazır gelir. */
+const oneTap = (item: HabitPreset): HabitPreset => ({ ...item, skipAmount: true });
 
 export const HABIT_PRESETS: HabitPreset[] = [
   preset('meditate', 'mind', '🧘', 'minute', purple, 'meditation'),
@@ -75,11 +83,11 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('write-journal', 'mind', '📔', 'page', purple),
   preset('practice-gratitude', 'mind', '🙏', 'times', pink),
   preset('floss', 'health', '🦷', 'times', teal),
-  preset('drink-more-water', 'food', '💧', 'glass', blue, 'water'),
+  { ...preset('drink-more-water', 'food', '💧', 'glass', blue, 'water'), dailyTarget: 8 },
   preset('daily-priorities', 'order', '🎯', 'piece', red),
   preset('go-to-gym', 'sport', '💪', 'minute', orange),
   preset('three-good-things', 'mind', '😊', 'piece', pink),
-  preset('take-vitamins', 'health', '💊', 'piece', green),
+  oneTap(preset('take-vitamins', 'health', '💊', 'piece', green)),
   preset('pray', 'mind', '🤲', 'minute', purple),
   preset('brush-teeth-morning', 'health', '🪥', 'times', teal),
   preset('study', 'learn', '📝', 'minute', blue, 'study'),
@@ -103,7 +111,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('inbox-zero', 'order', '📥', 'times', gray),
   preset('slow-carb-diet', 'food', '🫘', 'times', green),
   preset('keep-in-touch', 'social', '👋', 'times', pink),
-  preset('take-medication', 'health', '💊', 'piece', red),
+  oneTap(preset('take-medication', 'health', '💊', 'piece', red)),
   preset('save-money', 'order', '💰', 'currency', green, 'savings'),
   preset('no-fast-food', 'quit', '🍔', 'times', red),
   preset('write-to-do-list', 'order', '✅', 'times', blue),
@@ -121,7 +129,7 @@ export const HABIT_PRESETS: HabitPreset[] = [
   preset('savor-life', 'mind', '🌸', 'minute', pink),
   preset('call-parents', 'social', '📞', 'times', pink),
   preset('no-coffee', 'quit', '☕', 'times', red),
-  preset('water-first-thing', 'food', '🚰', 'glass', blue, 'water'),
+  oneTap(preset('water-first-thing', 'food', '🚰', 'glass', blue, 'water')),
   preset('intermittent-fasting', 'food', '⏳', 'hour', green),
   preset('eat-fruits-vegetables', 'food', '🥦', 'piece', green),
   preset('no-sugar', 'quit', '🍭', 'times', red),
@@ -183,11 +191,11 @@ export function findPresetId(name: string): string | undefined {
 const legacyName = (item: HabitPreset) =>
   OLD_PRESET_NAMES[item.id] ?? ((tr as Record<string, unknown>)[nameKey(item.id)] as string);
 
-/** Bu isim, hazır listede miktar sorulmayan bir alışkanlık mı? */
+/** Bu isim, hazır listede "kez" ile sayılan bir alışkanlık mı? Tek dokunuşa sonradan dönenler sayılmaz. */
 export function isSkipAmountPreset(name: string): boolean {
   return (
     REMOVED_SKIP_AMOUNT_NAMES.includes(name) ||
-    HABIT_PRESETS.some((item) => item.skipAmount && legacyName(item) === name)
+    HABIT_PRESETS.some((item) => isCountedInTimes(item.unit) && legacyName(item) === name)
   );
 }
 

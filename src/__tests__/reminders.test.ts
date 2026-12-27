@@ -1,5 +1,7 @@
 import { setLanguage } from '../i18n';
-import { planReminders } from '../reminders';
+import en from '../i18n/locales/en.json';
+import tr from '../i18n/locales/tr.json';
+import { planReminders, reminderBody } from '../reminders';
 import type { Habit } from '../storage';
 import { doneOn, makeHabit } from '../testHabit';
 
@@ -88,13 +90,41 @@ describe('güne göre saat', () => {
   });
 });
 
+describe('güne göre cümle', () => {
+  test.each([
+    ['tr', ['Sen yaparsın!', 'Damlaya damlaya göl olur.', 'Aynen devam!']],
+    ['en', ["You've got this today.", 'Small steps add up.', "Let's make today count."]],
+  ] as const)('%s: üç cümle sırayla gelir', (lang, bodies) => {
+    setLanguage(lang);
+    // Gün sayımı 1 Ocak 1970'te başlar.
+    expect(['1970-01-01', '1970-01-02', '1970-01-03'].map(reminderBody)).toEqual(bodies);
+  });
+
+  test.each([
+    ['ay içinde', ['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24']],
+    ['yıl dönümünde', ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02']],
+    ['artık yılın şubatında', ['2028-02-28', '2028-02-29', '2028-03-01', '2028-03-02']],
+    ['saat değişen günlerde', ['2027-03-27', '2027-03-28', '2027-03-29', '2027-03-30']],
+  ])('%s üç gün farklıdır, dördüncü başa döner', (_, list) => {
+    const bodies = list.map(reminderBody);
+    expect(new Set(bodies.slice(0, 3)).size).toBe(3);
+    expect(bodies[3]).toBe(bodies[0]);
+  });
+
+  test('kurulan her bildirim kendi gününün cümlesini taşır', () => {
+    const plans = planReminders([habit], NOW, 4);
+    expect(plans.map(({ body }) => body)).toEqual(plans.map(({ day }) => reminderBody(day)));
+    expect(new Set(plans.map(({ body }) => body)).size).toBe(3);
+  });
+});
+
 describe('dile göre hatırlatıcı', () => {
   const plan = () => planReminders([habit], NOW, 1)[0];
 
   test('kimlik, dil değişince değişir', () => {
-    const tr = plan();
+    const before = plan();
     setLanguage('en');
-    expect(plan().id).not.toBe(tr.id);
+    expect(plan().id).not.toBe(before.id);
   });
 
   test('kimlik başlığı ve gövdeyi içerir', () => {
@@ -105,17 +135,19 @@ describe('dile göre hatırlatıcı', () => {
   });
 
   test('gövde etkin dilde yazılır', () => {
-    expect(plan().body).toBe('Bugünkü adımını atmaya ne dersin?');
+    const { day } = plan();
+    expect(plan().body).toBe(reminderBody(day));
+    expect(tr['reminder.bodies']).toContain(plan().body);
     setLanguage('en');
-    expect(plan().body).toBe("Ready for today's step?");
+    expect(en['reminder.bodies']).toContain(plan().body);
   });
 
   test('hazır alışkanlığın başlığı etkin dildeki adı taşır', () => {
     const preset = { ...habit, presetId: 'drink-more-water', name: 'Daha çok su iç' };
     const title = () => planReminders([preset], NOW, 1)[0].title;
-    const tr = title();
+    const before = title();
     setLanguage('en');
-    expect(title()).not.toBe(tr);
+    expect(title()).not.toBe(before);
     expect(title()).toBe(`${habit.emoji} Drink water`);
   });
 });

@@ -65,6 +65,22 @@ describe('hazır alışkanlık kimlikleri', () => {
   });
 });
 
+describe('hazır gelen ayarlar', () => {
+  const byId = (id: string) => HABIT_PRESETS.find((item) => item.id === id);
+
+  it('su içme günde 8 bardak hedefle gelir', () => {
+    expect(byId('drink-more-water')).toMatchObject({ unit: 'glass', dailyTarget: 8, skipAmount: false });
+  });
+
+  it.each([
+    ['water-first-thing', 'glass'],
+    ['take-vitamins', 'piece'],
+    ['take-medication', 'piece'],
+  ])('%s tek dokunuşla işaretlenir, birimi hazır durur', (id, unit) => {
+    expect(byId(id)).toMatchObject({ unit, skipAmount: true });
+  });
+});
+
 describe('habitName', () => {
   it('hazır kimlik etkin dildeki adı verir', () => {
     expect(habitName({ name: 'Kitap oku', presetId: 'read-book' })).toBe('Kitap oku');
@@ -153,6 +169,13 @@ describe('eski kayıtların eşleşmesi', () => {
     expect(isSkipAmountPreset('Yavaş karbonhidrat diyeti yap')).toBe(true);
     expect(getPresetTemplate('Meditasyon yap', 'dakika')).toBe('meditation');
     expect(getPresetTemplate('Daha çok su iç', 'bardak')).toBe('water');
+  });
+
+  it('sonradan tek dokunuşa dönenlerin eski kaydı miktarlı kalır', () => {
+    for (const name of ['Vitamin al', 'İlacını al', 'Güne su içerek başla']) {
+      expect(isSkipAmountPreset(name)).toBe(false);
+    }
+    expect(getPresetTemplate('Güne su içerek başla', 'bardak')).toBe('water');
   });
 
   it('İngilizce adı eski kayıt saymaz', () => {

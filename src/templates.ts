@@ -436,9 +436,8 @@ export const TEMPLATES: Template[] = [
       return t('template.water.edit');
     },
     unit: 'glass',
-    get keywords() {
-      return keywordsOf('water');
-    },
+    // Formda önerilmez; eski kayıtlar ve hazır alışkanlıklar için durur.
+    keywords: [],
     fields: [
       {
         kind: 'number',
@@ -680,6 +679,7 @@ function hasSameLetters(word: string, keyword: string): boolean {
 /**
  * Formda önerilecek türler. Alışkanlıkla ilgili tür yoksa boş döner.
  * @param selected Kayıtlı tür; ilgisiz görünse de ayar sessizce değişmesin diye listede kalır.
+ * Su türü bunun dışındadır: tek alanı miktarla aynıdır, seçtirmenin anlamı yoktur.
  */
 export function getRelevantTemplates(name: string, selected: TemplateId): Template[] {
   // fold harf sayısını değiştirmez; kelimelerin yazıldığı hâli aynı yerden alınır.
@@ -688,7 +688,7 @@ export function getRelevantTemplates(name: string, selected: TemplateId): Templa
     written: name.slice(index, index + text.length),
   }));
   const matches = ({ id, keywords }: Template) =>
-    (id === selected && id !== 'amount') ||
+    (id === selected && id !== 'amount' && id !== 'water') ||
     keywords.some((keyword) => {
       const text = fold(keyword);
       const stem = text.replace('*', '');

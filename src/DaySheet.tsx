@@ -72,7 +72,7 @@ function Content({ habits, day, today, theme, onClose }: Omit<Props, 'visible'>)
       <SheetHeader
         title={formatLong(day)}
         theme={theme}
-        right={{ label: t('common.close'), onPress: onClose }}
+        right={{ kind: 'close', onPress: onClose }}
       />
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         {section(t('daySheet.done'), done, true)}
