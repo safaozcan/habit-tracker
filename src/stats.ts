@@ -88,7 +88,7 @@ export function getHabitStats(
   };
 }
 
-/** İki gün arasında hedeflenen gün sayısı; hedef arada değiştiyse her gün kendi hedefiyle sayılır. */
+/** İki gün arasında hedeflenen gün sayısı; hedef arada değiştiyse her gün haftasının hedefiyle sayılır. */
 function getPlannedDays(habit: Habit, from: string, to: string): number {
   if (!habit.goalHistory && !habit.weekdays && !habit.pauses) return (habit.weeklyTarget * daysBetween(from, to)) / 7;
   // Yuvarlama hatası birikmesin diye günlerin payı yedide bir cinsinden toplanır.

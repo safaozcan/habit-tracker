@@ -1,7 +1,15 @@
 import { getBuckets, getDailyTargets, getWeeks, getWeekTargets } from '../charts';
-import { changeDailyTarget, changeGoal, dailyTargetOn, getWeekTarget, goalOn } from '../goals';
+import { weekDays } from '../dates';
+import {
+  changeDailyTarget,
+  changeGoal,
+  dailyTargetOn,
+  getWeekTarget,
+  goalOn,
+  isExpected,
+} from '../goals';
 import { getDailyGoal, setRecord } from '../records';
-import { getHabitStats, getWeeklyStreak } from '../stats';
+import { getHabitStats, getStreak, getWeeklyStreak } from '../stats';
 import { doneOn, makeHabit } from '../testHabit';
 
 // 21 Aralık 2026 Pazartesi'dir.
@@ -10,7 +18,7 @@ const TODAY = '2026-12-21';
 describe('hedef değişikliği', () => {
   const habit = makeHabit({ weeklyTarget: 3 });
 
-  test('yalnızca değiştiği günden sonrasını etkiler', () => {
+  test('değiştiği haftadan öncekileri etkilemez', () => {
     const changed = changeGoal(habit, { weeklyTarget: 5 }, TODAY);
     expect(changed.weeklyTarget).toBe(5);
     expect(goalOn(changed, '2026-12-20').weeklyTarget).toBe(3);
@@ -23,8 +31,8 @@ describe('hedef değişikliği', () => {
     expect(getHabitStats(changed, ...november, TODAY)).toEqual(
       getHabitStats(habit, ...november, TODAY),
     );
-    // 14 gün haftada 3 (6) + 7 gün her gün (7)
-    expect(getHabitStats(changed, '2026-12-01', '2026-12-31', TODAY)?.planned).toBe(13);
+    // Değiştiği hafta 14 Aralık'ta başlar: 13 gün haftada 3 (39/7) + 8 gün her gün (8) = 95/7
+    expect(getHabitStats(changed, '2026-12-01', '2026-12-31', TODAY)?.planned).toBe(14);
   });
 
   test('aynı gün içindeki denemeler geçmişte iz bırakmaz', () => {
@@ -38,7 +46,8 @@ describe('hedef değişikliği', () => {
   test('birden çok değişiklik sırayla saklanır', () => {
     const second = changeGoal(habit, { weeklyTarget: 5 }, '2026-11-01');
     const third = changeGoal(second, { weeklyTarget: 2 }, '2026-12-01');
-    const targets = ['2026-10-31', '2026-11-01', '2026-11-30', '2026-12-01'];
+    // 1 Kasım pazardır, haftası 26 Ekim'de başlar; 1 Aralık salıdır, haftası 30 Kasım'da başlar.
+    const targets = ['2026-10-25', '2026-10-26', '2026-11-29', '2026-11-30'];
     expect(targets.map((day) => goalOn(third, day).weeklyTarget)).toEqual([3, 5, 5, 2]);
   });
 
@@ -59,20 +68,48 @@ test('haftalık seri, her haftayı kendi hedefiyle değerlendirir', () => {
 });
 
 describe('hafta ortasında değişen hedef', () => {
-  // 14 Aralık 2026 Pazartesi, 17 Aralık Perşembe'dir.
-  test('haftanın her günü kendi hedefiyle sayılır', () => {
-    const changed = changeGoal(makeHabit({ weeklyTarget: 3 }), { weeklyTarget: 5 }, '2026-12-17');
-    expect(getWeekTarget(changed, '2026-12-07')).toBe(3);
-    // 3 gün haftada 3 + 4 gün haftada 5 = 29/7
-    expect(getWeekTarget(changed, '2026-12-14')).toBe(4);
-    expect(getWeekTarget(changed, '2026-12-21')).toBe(5);
+  // 14, 21 Aralık 2026 Pazartesi, 27 Aralık Pazar'dır.
+  const everyDay = makeHabit({ weeklyTarget: 7 });
+
+  test('pazar günü değişse de haftanın tamamı yeni hedefle sayılır', () => {
+    const changed = changeGoal(everyDay, { weeklyTarget: 4 }, '2026-12-27');
+    expect(getWeekTarget(changed, '2026-12-21')).toBe(4);
+    expect(getWeekTarget(changed, '2026-12-14')).toBe(7);
   });
 
-  test('belirli günlerde önceki günlerin planı aynı kalır', () => {
+  test.each(weekDays('2026-12-21'))('%s günü değişince de sonuç aynıdır', (day) => {
+    const changed = changeGoal(everyDay, { weeklyTarget: 4 }, day);
+    expect(getWeekTarget(changed, '2026-12-14')).toBe(7);
+    expect(getWeekTarget(changed, '2026-12-21')).toBe(4);
+    expect(getWeekTarget(changed, '2026-12-28')).toBe(4);
+  });
+
+  test('belirli günlerde haftanın hedefi yeni günlerle sayılır, geçmiş günlerin planı aynı kalır', () => {
     const habit = makeHabit({ weeklyTarget: 3, weekdays: [0, 2, 4] });
     const changed = changeGoal(habit, { weeklyTarget: 2, weekdays: [1, 3] }, '2026-12-17');
+    const expected = (monday: string) =>
+      weekDays(monday).flatMap((day, index) => (isExpected(changed, day) ? [index] : []));
+    expect(getWeekTarget(changed, '2026-12-07')).toBe(3);
+    expect(expected('2026-12-07')).toEqual([0, 2, 4]);
+    expect(getWeekTarget(changed, '2026-12-14')).toBe(2);
     // Pazartesi ve Çarşamba eski plandan, Perşembe yenisinden
-    expect(getWeekTarget(changed, '2026-12-14')).toBe(3);
+    expect(expected('2026-12-14')).toEqual([0, 2, 3]);
+    expect(expected('2026-12-21')).toEqual([1, 3]);
+  });
+
+  test('plan değişince günlük seri bozulmaz', () => {
+    // Pzt, Çar, Cum yapılıyor; Cuma günü her güne çevriliyor. Salı ve Perşembe kaçırılmış sayılmaz.
+    const done = doneOn('2026-12-14', '2026-12-16', '2026-12-18');
+    const habit = makeHabit({ weeklyTarget: 3, weekdays: [0, 2, 4], createdOn: '2026-12-14', done });
+    const changed = changeGoal(habit, { weeklyTarget: 7 }, '2026-12-18');
+    expect(getStreak(changed, '2026-12-18')).toBe(3);
+  });
+
+  test('aynı haftanın iki ayrı gününde değişince son hedef geçerlidir, eski haftalar ilk hedefte kalır', () => {
+    const second = changeGoal(everyDay, { weeklyTarget: 5 }, '2026-12-22');
+    const third = changeGoal(second, { weeklyTarget: 2 }, '2026-12-24');
+    expect(getWeekTarget(third, '2026-12-14')).toBe(7);
+    expect(getWeekTarget(third, '2026-12-21')).toBe(2);
   });
 });
 
@@ -119,7 +156,8 @@ test('grafikteki hedef çizgisi değiştiği yerde değişir', () => {
   const weekly = changeGoal(makeHabit({ weeklyTarget: 3 }), { weeklyTarget: 5 }, '2026-12-17');
   const weeks = getWeeks('2026-12-01', '2026-12-31');
   expect(getWeekTargets(weekly, weeks, '2026-12-01', TODAY)).toEqual({
-    values: [3, 3, 4, 5, 5],
+    // 17 Aralık'ta değişti; 14 Aralık haftasının tamamı yeni hedefle sayılır.
+    values: [3, 3, 5, 5, 5],
     label: 'Haftalık hedef: 3 → 5 gün',
   });
   const daily = changeDailyTarget(makeHabit({ dailyTarget: 8 }), 10, TODAY);

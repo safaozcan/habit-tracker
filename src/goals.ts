@@ -1,4 +1,4 @@
-import { addDays, weekdayLabels, weekdayIndex } from './dates';
+import { addDays, weekdayLabels, weekdayIndex, weekStart } from './dates';
 import { t } from './i18n';
 import type { DailyTarget, Goal, Habit } from './storage';
 
@@ -14,9 +14,15 @@ export function toGoal(weekdays: number[] | null, weeklyTarget: number): Goal | 
 export const isSameGoal = (a: Goal, b: Goal) =>
   a.weeklyTarget === b.weeklyTarget && a.weekdays?.join() === b.weekdays?.join();
 
-/** O gün geçerli olan hedef */
+/**
+ * Günün haftasında geçerli olan hedef. Haftanın tamamı, pazar günü geçerli olan hedefle sayılır;
+ * hafta içindeki değişiklik o haftanın önceki günlerini de kapsar.
+ */
 export function goalOn(habit: Habit, day: string): Goal {
-  return habit.goalHistory?.find(({ until }) => day <= until) ?? habit;
+  // Yıllık grafikler her gün için sorar; hedefi hiç değişmeyende hafta hesaplanmaz.
+  if (!habit.goalHistory) return habit;
+  const sunday = addDays(weekStart(day), 6);
+  return habit.goalHistory.find(({ until }) => sunday <= until) ?? habit;
 }
 
 type Pause = { from: string; to?: string };
@@ -51,8 +57,8 @@ export function resumeFrom(habit: Habit, day: string): Habit {
 
 /**
  * Pazartesiyle başlayan haftada yapılması gereken gün sayısı. Ara verilen günlerin payı düşer;
- * haftanın tamamında ara verildiyse 0'dır. Hedef hafta içinde değiştiyse her gün kendi hedefiyle
- * sayılır.
+ * haftanın tamamında ara verildiyse 0'dır. Hedef hafta içinde değiştiyse haftanın tamamı yeni
+ * hedefle sayılır.
  */
 export function getWeekTarget(habit: Habit, monday: string): number {
   // Yuvarlama hatası birikmesin diye günlerin payı yedide bir cinsinden toplanır.
@@ -76,9 +82,12 @@ export function isExpected(habit: Habit, day: string): boolean {
   return !isPaused(habit, day) && isScheduled(habit, day);
 }
 
-/** Hedef o günü kapsıyor mu? Ara verilmiş olmasına bakmaz. */
+/**
+ * Hedef o günü kapsıyor mu? Ara verilmiş olmasına bakmaz. `goalOn`'dan farklı olarak o günkü plana
+ * bakar: hafta ortasında değişen plan, geçmiş boş günleri kaçırılmış saydırıp seriyi bozmaz.
+ */
 export function isScheduled(habit: Habit, day: string): boolean {
-  const { weekdays } = goalOn(habit, day);
+  const { weekdays } = habit.goalHistory?.find(({ until }) => day <= until) ?? habit;
   return !weekdays || weekdays.includes(weekdayIndex(day));
 }
 
@@ -114,7 +123,10 @@ function extendHistory<T extends object>(
   return next.length > 0 ? next : undefined;
 }
 
-/** Hedefi bugünden itibaren değiştirir; önceki günler eski hedefiyle hesaplanmaya devam eder. */
+/**
+ * Hedefi değiştirir. Eskisi düne kadar geçerli diye saklanır ama `goalOn` haftaya göre okur:
+ * bu haftanın tamamı yeni hedefle, önceki haftalar eski hedefleriyle hesaplanır.
+ */
 export function changeGoal(habit: Habit, goal: Goal, today: string): Habit {
   if (isSameGoal(habit, goal)) return habit;
   const { weeklyTarget, weekdays, goalHistory = [] } = habit;

@@ -14,7 +14,7 @@ import {
   weekDays,
   weekStart,
 } from './dates';
-import { formatWeekdays, getWeekTarget, isPaused } from './goals';
+import { formatWeekdays, getWeekTarget, goalOn, isPaused } from './goals';
 import { getCardColors } from './habitColors';
 import { useT } from './i18n';
 import { OneLine } from './OneLine';
@@ -77,6 +77,7 @@ export function HabitCard({
   const isThisWeek = monday === weekStart(today);
   const weekCount = countWeek(habit.done, monday);
   const weekTarget = getWeekTarget(habit, monday);
+  const { weekdays } = goalOn(habit, monday);
   const paused = isPaused(habit, selectedDay);
   const weeklyStreak = getWeeklyStreak(habit, today);
   const streakText = [
@@ -134,7 +135,7 @@ export function HabitCard({
                   { value: weekTarget > 0 ? `${weekCount}/${weekTarget}` : weekCount },
                 )}
                 {weekTarget > 0 && weekCount >= weekTarget ? ' ✓' : ''}
-                {habit.weekdays ? ` · ${formatWeekdays(habit.weekdays)}` : ''}
+                {weekdays ? ` · ${formatWeekdays(weekdays)}` : ''}
               </OneLine>
             )}
             {shows('streak') && streakText !== '' && (
