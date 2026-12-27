@@ -368,7 +368,6 @@
   "template.water.label": "Su içme",
   "template.water.add": "Miktar ekle",
   "template.water.edit": "Miktarı düzenle",
-  "template.water.keywords": "su",
   "template.water.glasses.label": "İçilen su",
   "template.study.label": "Ders ve alıştırma",
   "template.study.add": "Detay ekle",
@@ -884,7 +883,11 @@
   "reminder.time": "Saat",
   "reminder.onGoalDays": "Hedefindeki günlerde gelir: {days}",
   "reminder.channel": "Hatırlatıcılar",
-  "reminder.body": "Bugünkü adımını atmaya ne dersin?",
+  "reminder.bodies": [
+    "Sen yaparsın!",
+    "Damlaya damlaya göl olur.",
+    "Aynen devam!"
+  ],
   "reminder.timeLabel": "{label}, hatırlatma saati {time}",
   "picker.search": "Ara ya da kendin yaz",
   "picker.add": "“{name}” ekle",
@@ -943,7 +946,7 @@
     "one": "Haftada {count} gün",
     "other": "Haftada {count} gün"
   },
-  "form.goalChangeNote": "Bugünden başlar, önceki günler aynı kalır.",
+  "form.goalChangeNote": "Bu haftadan başlar, eski haftalar aynı kalır.",
   "form.dailyTarget": "Günlük hedef (isteğe bağlı)",
   "form.dailyTargetPlaceholder": "Örn. 8",
   "form.dailyTargetLabel": "Günlük hedef, {unit}",

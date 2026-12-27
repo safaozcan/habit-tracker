@@ -2,7 +2,7 @@ import { addDays, countWeek, isDone, toKey, weekdayIndex, weekStart } from './da
 import { getWeekTarget, isExpected, isPaused } from './goals';
 import type { Habit } from './storage';
 import { habitName } from './habitName';
-import { t } from './i18n';
+import { tl } from './i18n';
 
 export type Reminder = {
   /** Gün, saat ve yazıları içerir; biri (dil dahil) değişince bildirim yeniden kurulur. */
@@ -15,6 +15,15 @@ export type Reminder = {
 };
 
 const MAX_DAYS = 60;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** O günün cümlesi; cümleler gün gün sırayla döner. UTC ile sayılır, saat dilimi sırayı bozmaz. */
+export function reminderBody(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  const bodies = tl('reminder.bodies');
+  return bodies[(Date.UTC(year, month - 1, date) / DAY_MS) % bodies.length];
+}
 
 /** O günün hatırlatma saati; o gün hatırlatılmayacaksa null */
 export function getReminderTime(habit: Habit, day: string): string | null {
@@ -41,7 +50,6 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
     const isWeekMet =
       !habit.weekdays && habit.weeklyTarget < 7 && countWeek(habit.done, thisWeek) >= weekTarget;
     const title = `${habit.emoji} ${habitName(habit)}`;
-    const body = t('reminder.body');
 
     for (let i = 0; i < MAX_DAYS; i += 1) {
       const day = addDays(today, i);
@@ -52,6 +60,7 @@ export function planReminders(habits: Habit[], now: Date, limit: number): Remind
       const [hour, minute] = time.split(':').map(Number);
       const at = new Date(year, month - 1, date, hour, minute);
       if (at <= now) continue;
+      const body = reminderBody(day);
       const id = `reminder|${habit.id}|${day}|${time}|${title}|${body}`;
       reminders.push({ id, habitId: habit.id, day, date: at, title, body });
     }

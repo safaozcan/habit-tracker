@@ -38,6 +38,16 @@ describe('tür tahmini', () => {
   it('ilgisiz adda öneri yapmaz', () => {
     expect(ids('Make bed')).toEqual([]);
   });
+
+  it('su türü seçili olsa da önerilmez; tek alanı miktarla aynıdır', () => {
+    const selected = (name: string) => getRelevantTemplates(name, 'water').map(({ id }) => id);
+    expect(ids('Su iç')).toEqual([]);
+    expect(selected('Su iç')).toEqual([]);
+    expect(selected('Drink water')).toEqual([]);
+    expect(selected('Su iç ve koş')).toEqual(['amount', 'run']);
+    // Eski kayıtlar için tanımı durur.
+    expect(getTemplate('water').id).toBe('water');
+  });
 });
 
 describe('İngilizce metinler', () => {
