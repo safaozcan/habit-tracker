@@ -21,7 +21,47 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+This project uses npm (`package-lock.json`):
+
+```bash
+npm ci                                  # clean install from the lockfile
+npm test                                # all Jest tests
+npm test -- src/__tests__/goals.test.ts # one test file
+```
+
+On Windows PowerShell, if script execution is blocked, use `npx.cmd` and `npm.cmd` instead of `npx` and `npm`.
+
+## Definition of done
+
+- Typecheck, lint, `npm test` and `npx expo-doctor` pass before you open a PR. CI (`.github/workflows/kontroller.yml`) runs the same four.
+- New or changed logic has a test in `src/__tests__/`.
+- Never claim a check you did not run. If the change was not tried on a phone, say so in the PR and list what to look at under "Telefonda bakılacaklar". A browser build does not count as a phone.
+
+## Branches and PRs
+
+- Never commit to `main`. Start a short-lived branch from the latest `main`: `ozellik/...`, `duzeltme/...` or `altyapi/...`, unless your environment assigns a branch name.
+- One change per PR, kept small. Fill in `.github/pull_request_template.md`.
+- Merge only when the owner asks, with squash merge. When PRs depend on each other, merge them in order and update the next one from `main` before merging it.
+- Ask the owner before adding a new package.
+
+## Project map
+
+`README.md` ("Klasörler") has the longer list.
+
+- `src/app/`: screens. `(tabs)/index.tsx` is Today, `(tabs)/ozet.tsx` Summary, `(tabs)/ayarlar.tsx` Settings, `gecmis/[id].tsx` a habit's history, `paletler.tsx` color palettes.
+- `src/templates.ts`: habit detail types and their fields. `src/DetailSheet.tsx` draws the entry form from them.
+- `src/presets.ts`: ready-made habits.
+- `src/HabitCharts.tsx`: entry point for charts. Chart data is in `src/charts.ts`; detail types with their own charts use `src/*Charts.tsx` (Workout, Move, Session, Sleep, Savings). Charts are our own components on `react-native-svg`.
+- `src/HabitsContext.tsx`: shared state and saving. `src/storage.ts`: data format and migration of old records.
+- `src/i18n/`: translations.
+
+## Conventions
+
+- Turkish is the main interface language. Never hardcode visible text: add the key to both `src/i18n/locales/tr.json` and `en.json`.
+- Interface text is short, fits on one line and stays positive. Tests check much of this (`hardcodedText`, `locales`, `singleLine`, `positiveText`).
+- Do not use `Intl` in app code; Hermes on iPhone supports it only partly. Use `src/dates.ts` and `src/amount.ts`.
+- Identifiers and component file names are in English; code comments, test names, commit messages and PR text are in Turkish. Route files have Turkish names.
+- Habit data exists only on the user's phone. When its format changes, convert old records in `src/storage.ts` and test the conversion.
 
 ## Navigation & Routing
 
